@@ -22,7 +22,8 @@
     "api:check": "node scripts/check-api-generated.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm api:check"
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm api:check",
+    "check:full": "pnpm check && pnpm build"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.2",
@@ -61,6 +62,8 @@
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.0.1",
     "eslint": "^9.20.0",
+    "eslint-import-resolver-typescript": "^4.4.6",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "jsdom": "^29.1.1",
     "msw": "^3.0.10",
     "orval": "8.53.0",
