@@ -1,10 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { DEFAULT_THEME, ThemeContext } from '#/hooks/use-theme'
-import type {
-  ResolvedTheme,
-  Theme,
-  ThemeProviderState,
-} from '#/hooks/use-theme'
+import { DEFAULT_THEME, ThemeContext } from './theme-context'
+import type { ResolvedTheme, Theme, ThemeProviderState } from './theme-context'
 
 const THEME_STORAGE_KEY = 'console-theme'
 

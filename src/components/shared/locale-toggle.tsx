@@ -1,5 +1,5 @@
-import { useLocale } from '#/hooks/use-locale'
-import { useLocaleText } from '#/hooks/use-locale-text'
+import { useLocale } from '#/integrations/i18n/use-locale'
+import { useLocaleText } from '#/integrations/i18n/use-locale-text'
 import { Button } from '#/components/ui/button'
 
 export function LocaleToggle() {

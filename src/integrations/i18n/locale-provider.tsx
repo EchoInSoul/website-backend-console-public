@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { LocaleContext } from '#/hooks/use-locale'
-import { DEFAULT_LOCALE, SUPPORTED_LOCALES, initI18n } from '#/lib/i18n'
-import type { Locale } from '#/lib/i18n'
+import { DEFAULT_LOCALE, SUPPORTED_LOCALES, initI18n } from './i18n'
+import type { Locale } from './i18n'
+import { LocaleContext } from './locale-context'
 
 const LOCALE_STORAGE_KEY = 'console-locale'
 

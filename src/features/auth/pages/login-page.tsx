@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { useLocaleText } from '#/hooks/use-locale-text'
+import { useLocaleText } from '#/integrations/i18n/use-locale-text'
 import { AuthPage } from '../components/auth-page'
 import { LoginForm } from '../components/login-form'
 

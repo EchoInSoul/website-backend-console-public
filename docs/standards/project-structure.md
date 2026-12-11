@@ -27,11 +27,13 @@ src/
 ├── integrations/
 │   ├── api/                  # Axios 与 API 生成代码集成
 │   ├── auth/                 # 可选：凭据读取/会话适配器（如需要）
-│   └── query/                # QueryClient / Provider / 全局 Query 配置
+│   ├── i18n/                 # i18next 初始化、Locale Context/Provider、语言资源
+│   ├── query/                # QueryClient / Provider / 全局 Query 配置
+│   └── theme/                # Theme Context/Provider、useTheme
 ├── lib/                      # 无业务依赖的纯工具
 ├── app/                      # 可选：应用级组装
 │   ├── layouts/              # 公开区/认证区应用布局（实际需要时创建）
-│   └── providers/            # 应用级 Provider（实际需要时创建）
+│   └── providers/            # 应用级 Provider 组合（AppProviders）
 ├── router.tsx
 ├── styles.css
 └── routeTree.gen.ts          # 自动生成，禁止手工修改
@@ -87,6 +89,8 @@ src/
 
 只放跨多个 Feature 的通用 Hook，例如通用媒体查询或通用浏览器能力封装。只被一个 Feature 使用的 Hook 必须放在该 Feature 内。
 
+基础设施 Hook 不放在这里。`useTheme`、`useLocale` 这类与 Provider / Context 绑定的 Hook 必须和对应基础设施放在一起，位于 `integrations/theme/` 或 `integrations/i18n/`。Context 定义也不能放在 `hooks/`。
+
 ### `integrations/api/`
 
 负责 API 传输与生成代码的集成边界，包括 Axios 实例、拦截器、错误归一化、Orval 配置和生成产物。生成产物的细节目录由 API 契约阶段决定。
@@ -94,6 +98,18 @@ src/
 ### `integrations/query/`
 
 负责 QueryClient 创建、默认策略、Provider 和全局 Query 基础设施。具体业务 Query Options 不集中堆放到这里，而应归属对应 Feature，生成器产物除外。
+
+### `integrations/i18n/`
+
+负责 i18next 初始化、Locale Context、Locale Provider、`useLocale` / `useLocaleText` Hook 和语言资源文件。语言资源属于基础设施内容，不放入 `lib/`，Context 也不放入 `hooks/`。
+
+### `integrations/theme/`
+
+负责 Theme Context、Theme Provider 和 `useTheme` Hook。主题切换、持久化和 `theme-color` 同步属于基础设施，不放入 `lib/`。
+
+### `app/providers/`
+
+只负责应用级 Provider 的组合，例如 `AppProviders` 把 Theme、Locale、Query 等 Provider 按顺序包起来。具体 Provider 实现放在对应 `integrations/` 目录，Feature / 组件不得反向依赖 `app/`。
 
 ### `integrations/auth/`（可选）
 
@@ -148,6 +164,9 @@ features/projects/
 | 无业务语义纯工具             | `lib/`                                     |
 | Axios 与 API 生成基础设施    | `integrations/api/`                        |
 | QueryClient 与 Provider      | `integrations/query/`                      |
+| i18n 初始化、Context、资源   | `integrations/i18n/`                       |
+| 主题 Context、Provider、Hook | `integrations/theme/`                      |
+| 应用级 Provider 组合         | `app/providers/`                           |
 
 ## 5. API DTO 与领域类型
 

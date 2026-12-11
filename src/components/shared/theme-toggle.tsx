@@ -1,7 +1,7 @@
 import { Contrast, Moon, Sun } from 'lucide-react'
-import { useLocaleText } from '#/hooks/use-locale-text'
-import { useTheme } from '#/hooks/use-theme'
-import type { Theme } from '#/hooks/use-theme'
+import { useLocaleText } from '#/integrations/i18n/use-locale-text'
+import { useTheme } from '#/integrations/theme/use-theme'
+import type { Theme } from '#/integrations/theme/use-theme'
 import { Button } from '#/components/ui/button'
 
 const themeOrder: readonly Theme[] = ['light', 'dark', 'system']

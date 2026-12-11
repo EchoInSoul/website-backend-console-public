@@ -113,23 +113,31 @@ src/
     auth/                登录/注册页面、表单与校验 Schema
   app/
     layouts/             应用级布局（认证页布局）
+    providers/           AppProviders（组合 Theme / Locale / Query）
   components/
     ui/                  Shadcn 基础组件
     shared/              主题切换、语言切换等共享组件
-  providers/             ThemeProvider、LocaleProvider
-  hooks/                 use-theme、use-locale 等通用 Hook
   integrations/
     api/
       generated/         Orval 生成代码（禁止手改，Lint/Prettier 已排除）
       axios-instance.ts  统一 Axios 实例
       orval-mutator.ts   Orval 请求适配
       api-error.ts       API 错误归一化
+    i18n/
+      i18n.ts            i18next 初始化与支持语言
+      locale-context.ts  Locale Context
+      locale-provider.tsx LocaleProvider
+      use-locale.ts      useLocale Hook
+      use-locale-text.ts useLocaleText Hook
+      locales/           zh-CN / en 文案资源
     query/
       query-client.ts    QueryClient
       query-provider.tsx QueryClientProvider
+    theme/
+      theme-context.ts   Theme Context
+      theme-provider.tsx ThemeProvider
+      use-theme.ts       useTheme Hook
   lib/
-    i18n.ts              i18next 初始化与支持语言
-    locales/             zh-CN / en 文案资源
     utils.ts             cn() 工具函数
   styles.css             全局 slate 主题与 Shadcn 语义 Token
   test/setup.ts          测试初始化

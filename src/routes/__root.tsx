@@ -2,9 +2,7 @@ import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 
-import { QueryProvider } from '#/integrations/query/query-provider'
-import { LocaleProvider } from '#/providers/locale-provider'
-import { ThemeProvider } from '#/providers/theme-provider'
+import { AppProviders } from '#/app/providers/app-providers'
 import appCss from '../styles.css?url'
 
 const THEME_INIT_SCRIPT = `(function () {
@@ -61,11 +59,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body>
-        <ThemeProvider>
-          <LocaleProvider>
-            <QueryProvider>{children}</QueryProvider>
-          </LocaleProvider>
-        </ThemeProvider>
+        <AppProviders>{children}</AppProviders>
         <TanStackDevtools
           config={{
             position: 'bottom-right',
