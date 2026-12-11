@@ -61,6 +61,7 @@
 | ------------------- | ------------------------------------------------- |
 | `pnpm dev`          | 开发服务器（端口 3002）                           |
 | `pnpm build`        | 生产构建                                          |
+| `pnpm start`        | 以生产构建启动本地预览（端口 4173）               |
 | `pnpm preview`      | 预览生产构建                                      |
 | `pnpm format`       | Prettier 写入格式化                               |
 | `pnpm format:check` | Prettier 格式检查                                 |
