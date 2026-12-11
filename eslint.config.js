@@ -1,15 +1,25 @@
 //  @ts-check
 
+import { readdirSync } from 'node:fs'
 import { tanstackConfig } from '@tanstack/eslint-config'
 import reactHooks from 'eslint-plugin-react-hooks'
+import { createArchitectureZones } from './eslint.architecture.js'
+
+const featureNames = readdirSync(new URL('./src/features', import.meta.url), {
+  withFileTypes: true,
+})
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name)
 
 export default [
   {
     ignores: [
       'eslint.config.js',
+      'eslint.architecture.js',
       'prettier.config.js',
       'src/routeTree.gen.ts',
       'src/integrations/api/generated',
+      'tests/architecture',
       'dist',
       'coverage',
       '.output',
@@ -53,6 +63,21 @@ export default [
         },
       ],
       'pnpm/json-enforce-catalog': 'off',
+    },
+  },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      'import/no-restricted-paths': [
+        'error',
+        { zones: createArchitectureZones(featureNames) },
+      ],
+    },
+  },
+  {
+    files: ['src/**/*.test.{ts,tsx}'],
+    rules: {
+      'import/no-restricted-paths': 'off',
     },
   },
 ]

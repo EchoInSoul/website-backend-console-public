@@ -13,3 +13,6 @@ dist-ssr
 .vinxi
 __unconfig*
 todos.json
+tests/*
+!tests/architecture/
+!tests/architecture/**
