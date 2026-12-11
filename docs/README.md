@@ -1,0 +1,85 @@
+# Console 前端工程文档索引
+
+> 文档集：Console 前端工程规范与阶段计划
+>
+> 状态：维护中（Stage 2 规范基线 v1.1）
+>
+> 适用范围：本项目 `src/` 下的前端应用代码
+
+## 1. 文档目的
+
+本目录用于定义前端路由、应用架构、业务模块边界、代码组织和命名规则。它是后续功能开发、API 集成和代码审查的共同依据，避免路由文件承载业务实现、业务代码散落到全局目录，以及模块之间形成隐式耦合。
+
+## 2. 已确认的架构决策
+
+| 决策           | 结论                                                                                                                                                 |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D-001 路由组织 | 以 TanStack Router 目录式文件路由为主；通过 Pathless Layout 区分公开区域和认证区域；使用嵌套路由表达页面层级；路由树自动生成，禁止手工修改生成文件。 |
+| D-002 代码组织 | 采用 Feature-Based Architecture；业务代码归属对应 Feature；公共 UI 与业务组件严格分离；跨模块访问通过显式公开接口；明确依赖方向并禁止循环依赖。      |
+
+## 3. 文档目录
+
+### 3.1 架构与规范
+
+| 文档                                                  | 主要内容                                                                               |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| [前端总体架构](architecture/frontend-architecture.md) | 技术定位、SPA 边界、分层职责、Router / Query / Axios 关系、数据流及安全边界。          |
+| [文件路由规范](standards/routing-conventions.md)      | 路由目录、文件命名、Pathless Layout、动态参数、Search Params、路由文件职责及错误处理。 |
+| [项目结构规范](standards/project-structure.md)        | `src/` 目标结构、目录归属、Feature 内部结构、全局目录准入规则。                        |
+| [模块边界与依赖规范](standards/module-boundaries.md)  | Feature 边界、公开接口、依赖方向、跨 Feature 协作和循环依赖规则。                      |
+| [命名规范](standards/naming-conventions.md)           | 文件、目录、组件、Hook、变量、类型、常量、路由及测试命名。                             |
+| [代码组织与测试规范](standards/code-organization.md)  | 组件、Hook、类型、Schema、API、状态、样式、测试和质量门禁规则。                        |
+
+### 3.2 阶段计划与记录
+
+| 文档                                                                                            | 说明                                                     |
+| ----------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| [Stage 2 实施计划](plans/stage-2-routing-and-project-standards.md)                              | 文件路由与项目架构规范化的任务、边界、验收标准与交付物。 |
+| [Stage 2 实施记录](plans/stage-2-implementation-record.md)                                      | 基线检查、执行结果、验证记录与未解决问题。               |
+| [Stage 1 实施计划](plans/Stage-1-Engineering-Foundation-Standardization-Implementation-Plan.md) | 工程基础规范化阶段计划。                                 |
+| [Stage 1 实施记录](plans/Stage-1-Implementation-Record.md)                                      | Stage 1 执行、验证与验收记录。                           |
+
+## 4. 规范优先级
+
+发生规则冲突时，按以下顺序处理：
+
+1. 用户明确确认的架构决策（D-001、D-002 及后续登记的决策）。
+2. 本文档集中的强制规范（MUST / MUST NOT）。
+3. 本项目实际采用的框架版本与官方 API 约束。
+4. 推荐实践（SHOULD / SHOULD NOT）。
+5. 局部代码习惯。
+
+不得为了沿用旧代码习惯而违反已确认的架构决策。若实际框架版本与文档引用的最新官方文档存在差异，应以锁定版本对应的 API 为准，并提交文档修订，不得静默引入另一套风格。
+
+## 5. 规范用语
+
+- **必须 / MUST**：强制规则，代码审查必须阻止违反项进入主分支。
+- **禁止 / MUST NOT**：明确不可采用的做法。
+- **应该 / SHOULD**：默认采用；如有充分理由偏离，需在 PR 或决策记录中说明。
+- **可以 / MAY**：允许采用，但不是默认要求。
+
+## 6. 当前阶段范围
+
+Stage 2 的目标是建立规范与实施计划。它不等于立即迁移现有代码。本阶段不得擅自重写路由、移动业务文件、创建无内容占位目录、引入新依赖或实现新业务功能。具体代码迁移应在计划通过审查后单独执行，并以当时仓库实际状态为准。
+
+Stage 2 已按文档规范完成，未修改 `src/` 业务代码。
+
+## 7. 修订记录
+
+- v1.1（2026-12-11）：合并审查修订 R-01 至 R-09；修正 SPA 现状、Nitro 现状与 QueryClient API 表述；明确自动化检查仅评估、不修改 ESLint 配置。详见 [Stage 2 实施计划](plans/stage-2-routing-and-project-standards.md#0-修订说明)。
+- v1.0：初始规范基线。
+
+## 8. 官方参考
+
+- [TanStack Router — File-Based Routing](https://tanstack.com/router/latest/docs/routing/file-based-routing)
+- [TanStack Router — File Naming Conventions](https://tanstack.com/router/latest/docs/routing/file-naming-conventions)
+- [TanStack Router — Routing Concepts](https://tanstack.com/router/latest/docs/routing/routing-concepts)
+- [TanStack Router — Search Params](https://tanstack.com/router/latest/docs/guide/search-params)
+- [TanStack Router — Data Loading](https://tanstack.com/router/latest/docs/guide/data-loading)
+- [TanStack Router — External Data Loading](https://tanstack.com/router/latest/docs/guide/external-data-loading)
+- [TanStack Router — Authenticated Routes](https://tanstack.com/router/latest/docs/guide/authenticated-routes)
+- [TanStack Router — Router Context](https://tanstack.com/router/latest/docs/guide/router-context)
+- [TanStack Start — SPA Mode](https://tanstack.com/start/latest/docs/framework/react/guide/spa-mode)
+- [TanStack Query — Query Keys](https://tanstack.com/query/latest/docs/framework/react/guides/query-keys)
+
+> 官方文档链接使用 `latest` 路径，实际实施时必须对照项目锁定的 TanStack 版本验证，不应把不同大版本的配置混用。
