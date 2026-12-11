@@ -2,7 +2,7 @@
 
 > 文档集：Console 前端工程规范与阶段计划
 >
-> 状态：维护中（Stage 5.1 修订稿待复审）
+> 状态：维护中（Stage 5.3 现有代码整改完成，等待审查）
 >
 > 适用范围：本项目 `src/` 下的前端应用代码
 
@@ -48,9 +48,11 @@
 
 ### 3.3 报告
 
-| 文档                                                             | 说明                                                 |
-| ---------------------------------------------------------------- | ---------------------------------------------------- |
-| [Stage 5.0 现状审查报告](reports/stage-5-current-state-audit.md) | 工具链、代码抽样、基线命令、缺口与审查后工作区变化。 |
+| 文档                                                                     | 说明                                                             |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| [Stage 5.0 现状审查报告](reports/stage-5-current-state-audit.md)         | 工具链、代码抽样、基线命令、缺口与审查后工作区变化。             |
+| [Stage 5.2 工具链配置记录](reports/stage-5.2-toolchain-configuration.md) | ESLint / TypeScript / Prettier / 测试配置、Lint 结果与未解决项。 |
+| [Stage 5.3 代码整改记录](reports/stage-5.3-code-remediation.md)          | 边界修复、Lint 告警清零、API 测试补充与本地门禁结果。            |
 
 ## 4. 规范优先级
 
@@ -81,12 +83,16 @@ Stage 3 API 基础设施已完成：Axios、Orval、TanStack Query、MSW 已安�
 
 Stage 3 P0 契约已按后端实现（`f6e452e`）确认：Session Cookie、CSRF Header、CORS、401/403 错误码均已记录；API-003 登录 CSRF 策略仍待后端明确。
 
-Stage 5.0 只读审查已通过用户验收。Stage 5.1 已提交代码规范文档，等待审查确认；本阶段只写文档，不修改工程配置、依赖或业务代码。
+Stage 5.0 只读审查已通过用户验收。Stage 5.1 已完成并提交代码规范文档。
 
-注意：当前工作区已完成 i18n / 主题 / Provider 迁移（`integrations/i18n`、`integrations/theme`、`app/providers`），并包含登录/注册 UI 与 `src/features/auth`；这些改动尚未纳入 Stage 5.0 审查基线。Stage 5.2 前必须先按执行时的实际 HEAD 和工作区重新执行只读基线检查，不能把 Stage 5.0 的“没有 Feature / 组件 / Hooks”结论视为当前状态。详见 [Stage 5.0 报告](reports/stage-5-current-state-audit.md#13-审查后工作区变化未纳入本次审查)。
+Stage 5.2 工具链配置已完成：启用 React Hooks 官方 `recommended`、`import/order`、`import/no-cycle`、`no-explicit-any`、`ban-ts-comment` 和类型感知 Promise 规则；新增 `pnpm check:full`。记录见 [Stage 5.2 工具链配置记录](reports/stage-5.2-toolchain-configuration.md)。
+
+Stage 5.3 现有代码整改已完成：移除越过依赖边界的 `components/shared` 切换组件，将其归入 `app/layouts`；清零 16 条 Lint warning，并将 `lint` 固定为 `--max-warnings 0`；补充 API 错误归一化、baseURL 解析、mutator 返回值与 AbortSignal 透传测试。`pnpm check` 与 `pnpm check:full` 均通过。记录见 [Stage 5.3 代码整改记录](reports/stage-5.3-code-remediation.md)。
 
 ## 7. 修订记录
 
+- Stage 5.3（2026-12-12）：完成现有代码整改；修复 `components/shared` 依赖边界、清零 Lint warning、补充 API 基础测试并验证 AbortSignal 链路。
+- Stage 5.2（2026-12-12）：完成 ESLint / TypeScript / Prettier / 测试工具链配置；启用 React Hooks recommended、导入排序、循环依赖、类型感知规则；新增 `check:full`。
 - Stage 5.1（2026-12-12）：新增 Stage 5 代码规范索引、8 份代码规范文档、Stage 5.0 审查报告；Stage 5 计划移至 `docs/plans/`。
 - Stage 3 Draft 1.0（2026-12-11）：新增 API 集成架构、API 契约规范、当前契约审查与 Stage 3 实施计划；完成 OpenAPI 快照基线。
 - Stage 3 API 基础设施（2026-12-12）：安装 Axios、Orval、TanStack Query、MSW；接入生成客户端、统一 Axios、QueryClient / Provider 与 Router Context；增加 `api:check`。

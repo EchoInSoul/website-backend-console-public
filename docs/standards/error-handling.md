@@ -1,12 +1,12 @@
 # 错误处理规范
 
-> 状态：Stage 5.1 规范，待审查
+> 状态：Stage 5.1 规范；Stage 5.3 已完成代码整改
 >
 > 强制性：MUST / SHOULD 按条目说明
 >
 > 关联：Stage 3 [API 集成架构](../architecture/api-integration-architecture.md)、[当前 API 领域映射](../architecture/current-api-domain-map.md)
 >
-> 审查基线：当前状态结论以 Stage 5.0 审查快照为准；Stage 5.2 前必须重新审查当前工作区。
+> 审查基线：当前状态结论以 Stage 5.0 审查快照为历史基线；Stage 5.2 已复核当前工作区，Stage 5.3 已完成代码整改；后续以实际工作区为准。
 
 ## 1. 错误分类
 
@@ -35,7 +35,7 @@
 - `src/integrations/api/api-error.ts` 统一归一化为 `ApiError`。
 - 后端错误体为 `{ error: { code, message, details: [] } }`。
 - 后端当前没有 `requestId`；`ApiError.requestId` 为可选预留。
-- 该模块目前没有测试，Stage 5.3 应补充。
+- Stage 5.3 已补充 `api-error.test.ts`，覆盖标准 envelope、非标准错误体、普通 Error、无 response 网络错误和未知值。
 
 ### TanStack Query
 
@@ -86,7 +86,7 @@
 ## 4. 取消与并发
 
 - MUST：Query 的 `AbortSignal` 传递到生成 API 函数和 Axios。
-- Stage 5.2 必须实际验证链路：`queryFn` → `AbortSignal` → Orval 生成函数 → 自定义 mutator → Axios 请求配置；文档要求不等于已验证。若链路不支持，记录具体问题，不在规范整改中顺手改变 API 行为。
+- Stage 5.3 已验证链路：`queryFn` → `AbortSignal` → Orval 生成函数 → 自定义 mutator → Axios 请求配置；`orval-mutator.test.ts` 覆盖了 signal 透传。若链路不支持，记录具体问题，不在规范整改中顺手改变 API 行为。
 - MUST：取消请求不应作为用户可见错误提示。
 - MUST：并发 401 不得导致多次重复跳转；认证状态变化应集中协调。
 
@@ -122,13 +122,13 @@
 
 ## 9. 自动化与人工检查
 
-| 规则         | 工具            | 当前状态 |
-| ------------ | --------------- | -------- |
-| 错误归一化   | 单元测试        | 缺失     |
-| 401/403 分支 | 代码审查 + 测试 | 人工     |
-| 重复 Toast   | 代码审查        | 人工     |
-| 敏感信息泄露 | 代码审查        | 人工     |
-| 取消链路     | 代码审查        | 人工     |
+| 规则         | 工具            | 当前状态                        |
+| ------------ | --------------- | ------------------------------- |
+| 错误归一化   | 单元测试        | 已覆盖（Stage 5.3）             |
+| 401/403 分支 | 代码审查 + 测试 | 人工                            |
+| 重复 Toast   | 代码审查        | 人工                            |
+| 敏感信息泄露 | 代码审查        | 人工                            |
+| 取消链路     | 单元测试        | 已覆盖 signal 透传（Stage 5.3） |
 
 ## 10. 检查清单
 

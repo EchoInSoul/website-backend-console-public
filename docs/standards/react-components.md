@@ -1,16 +1,16 @@
 # React 组件规范
 
-> 状态：Stage 5.1 规范，待审查
+> 状态：Stage 5.1 规范；Stage 5.3 已完成代码整改
 >
 > 强制性：MUST / SHOULD 按条目说明
 >
 > 关联：Stage 2 [代码组织规范](code-organization.md)、[项目结构规范](project-structure.md)
 >
-> 审查基线：当前状态结论以 Stage 5.0 审查快照为准；Stage 5.2 前必须重新审查当前工作区。
+> 审查基线：当前状态结论以 Stage 5.0 审查快照为历史基线；Stage 5.2 已复核当前工作区，Stage 5.3 已完成代码整改；后续以实际工作区为准。
 
 ## 1. 适用范围
 
-适用于现有和未来的页面组件、业务组件、基础 UI 组件和应用级 Provider。当前工作区已包含登录/注册 UI，但这些组件尚未完成 Stage 5 审查；规范同样适用于它们，Stage 5.2 需要复核现有实现。
+适用于现有和未来的页面组件、业务组件、基础 UI 组件和应用级 Provider。当前工作区已包含登录/注册 UI；Stage 5.2 已复核现有实现，Stage 5.3 已按边界规范调整切换组件归属，但组件行为测试仍需在后续功能开发中补充。
 
 ## 2. 组件分层
 
@@ -24,7 +24,8 @@
 - MUST：`components/ui/` 不导入 Feature、领域类型、业务 API 或业务权限逻辑。
 - MUST：业务组件不得放入 `components/ui/` 或 `components/shared/` 规避 Feature 边界。
 - MUST：`components/shared/` 出现在 Stage 2 的目标结构中，但不是必须提前创建的强制约定；只放跨业务、无领域语义的通用组件，找不到归属的业务代码不得放入。
-- MUST：Stage 5 不新增类似共享目录；当前 HEAD 已存在的 `components/`、`features/` 目录需在 Stage 5.2 按 Stage 2 复核归属。
+- MUST：Stage 5 不为单一消费者新建 `components/shared`；当前主题/语言切换只在认证布局使用，暂留在 `app/layouts`。确有跨业务消费者时再按 Stage 2 创建 `components/shared`。
+- MUST：`components/shared` 不得依赖 `integrations`；需要主题、语言等 integration 状态时，由应用层组合，shared 组件只接收 props。
 
 ## 3. 组件职责与拆分
 
@@ -97,7 +98,7 @@ type ProjectCardProps = {
 - MUST：使用语义 HTML；交互元素具备可访问名称。
 - MUST：表单字段有关联 label；键盘可操作；焦点可见。
 - SHOULD：复杂交互（Dialog、菜单、Tabs）复用经过验证的基础组件。
-- 当前未启用 `jsx-a11y`，Stage 5.2 暂不引入；先按人工审查执行。
+- 当前未启用 `jsx-a11y`，Stage 5.2 / 5.3 均未引入；先按人工审查执行。
 
 ## 11. React 19
 
@@ -113,13 +114,13 @@ type ProjectCardProps = {
 
 ## 13. 自动化与人工检查
 
-| 规则                           | 工具                                           | 当前状态       |
-| ------------------------------ | ---------------------------------------------- | -------------- |
-| Hooks 调用规则                 | `eslint-plugin-react-hooks` 官方 `recommended` | Stage 5.2 计划 |
-| JSX 可访问性                   | `jsx-a11y` 或人工                              | 暂不启用       |
-| 组件边界                       | 代码审查                                       | 人工           |
-| 业务 UI 不进入 `components/ui` | 代码审查                                       | 人工           |
-| 异步状态完整                   | 代码审查 + 组件测试                            | 部分缺失       |
+| 规则                           | 工具                                           | 当前状态            |
+| ------------------------------ | ---------------------------------------------- | ------------------- |
+| Hooks 调用规则                 | `eslint-plugin-react-hooks` 官方 `recommended` | 已配置（Stage 5.2） |
+| JSX 可访问性                   | `jsx-a11y` 或人工                              | 暂不启用            |
+| 组件边界                       | 代码审查                                       | 人工                |
+| 业务 UI 不进入 `components/ui` | 代码审查                                       | 人工                |
+| 异步状态完整                   | 代码审查 + 组件测试                            | 部分缺失            |
 
 ## 14. 检查清单
 

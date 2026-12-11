@@ -47,6 +47,7 @@ src/
 - `app/layouts/` 用于跨路由区域的应用级布局实现，例如公开区域外壳、认证后台主布局；只在确有共享布局实现需要时创建。
 - `features/<feature>/` 中的布局只负责该业务域内部的页面结构，例如项目详情区域的 Tabs / Sidebar，不应承担全局后台布局。
 - `routes/_authenticated/route.tsx` 负责认证区域路由守卫与将认证区 Layout 接入路由树；复杂 Layout 实现可从该文件导入 `app/layouts/` 的组件。
+- 仅服务于某个布局的小型组合控件可以与其布局放在同一目录；一旦被第二个布局或 Feature 使用，再迁到 `components/shared/`（纯展示）或对应 Feature。
 - `routes/_public/route.tsx` 同理负责公开区路由挂载，不应承载大量完整 UI 实现。
 
 不要把所有 Layout 都放进 `app/layouts/`。只有跨多个路由、属于应用区域的布局才放这里。

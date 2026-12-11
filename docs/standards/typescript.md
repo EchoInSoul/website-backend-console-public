@@ -1,12 +1,12 @@
 # TypeScript 类型安全
 
-> 状态：Stage 5.1 规范，待审查
+> 状态：Stage 5.1 规范；Stage 5.3 已完成代码整改
 >
 > 强制性：MUST / SHOULD 按条目说明
 >
 > 关联：`tsconfig.json`、ESLint 类型规则、生成 API 类型
 >
-> 审查基线：当前状态结论以 Stage 5.0 审查快照为准；Stage 5.2 前必须重新审查当前工作区。
+> 审查基线：当前状态结论以 Stage 5.0 审查快照为历史基线；Stage 5.2 已复核当前工作区，Stage 5.3 已完成代码整改；后续以实际工作区为准。
 
 ## 1. 基本原则
 
@@ -28,7 +28,7 @@
 - `noUncheckedIndexedAccess`
 - `exactOptionalPropertyTypes`
 
-这两项会显著影响现有代码，Stage 5.2 必须提供影响评估、整改范围和验证结果，不能直接开启。
+这两项会显著影响现有代码。Stage 5.2 保持现有严格配置，未启用这两项；后续如需启用，必须单独提供影响评估、整改范围和验证结果，不能直接开启。
 
 ## 2. any 与 unknown
 
@@ -147,22 +147,17 @@ enum UserRoleEnum {
 
 ## 11. 自动化映射
 
-| 规则            | 工具                                               | 当前状态                                                          |
-| --------------- | -------------------------------------------------- | ----------------------------------------------------------------- |
-| 严格类型检查    | `pnpm typecheck`                                   | 已配置                                                            |
-| 类型导入        | `@typescript-eslint/consistent-type-imports`       | 已配置                                                            |
-| 未使用变量/参数 | TypeScript `noUnusedLocals` / `noUnusedParameters` | 已配置                                                            |
-| 无说明 `any`    | `@typescript-eslint/no-explicit-any`               | 未启用；Stage 5.2 决定 warn/error                                 |
-| `@ts-ignore`    | `@typescript-eslint/ban-ts-comment`                | Stage 5.2 必须配置为禁止；`@ts-expect-error` 允许有理由的局部使用 |
-| 未处理 Promise  | `@typescript-eslint/no-floating-promises`          | 未启用；Stage 5.2 评估类型感知检查                                |
-| Promise 误用    | `@typescript-eslint/no-misused-promises`           | 未启用；Stage 5.2 评估类型感知检查                                |
+| 规则            | 工具                                               | 当前状态                                            |
+| --------------- | -------------------------------------------------- | --------------------------------------------------- |
+| 严格类型检查    | `pnpm typecheck`                                   | 已配置                                              |
+| 类型导入        | `@typescript-eslint/consistent-type-imports`       | 已配置                                              |
+| 未使用变量/参数 | TypeScript `noUnusedLocals` / `noUnusedParameters` | 已配置                                              |
+| 无说明 `any`    | `@typescript-eslint/no-explicit-any`               | 已启用 `error`                                      |
+| `@ts-ignore`    | `@typescript-eslint/ban-ts-comment`                | 已配置禁止；`@ts-expect-error` 允许有理由的局部使用 |
+| 未处理 Promise  | `@typescript-eslint/no-floating-promises`          | 已启用 `warn`；类型感知检查                         |
+| Promise 误用    | `@typescript-eslint/no-misused-promises`           | 已启用 `warn`；Stage 5.3 已清零                     |
 
-Stage 5.2 必须明确以下事项，不能只保留“待评估”：
-
-- `no-explicit-any` 是否启用，severity 是 warn 还是 error。
-- `ban-ts-comment` 必须配置为禁止 `@ts-ignore`；`@ts-expect-error` 允许有充分理由的局部使用，并要求说明原因。
-- `no-floating-promises` / `no-misused-promises` 是否使用类型感知检查；`projectService` 覆盖范围、Lint 耗时和现有告警必须先测量。
-- `eslint-disable` 是否要求强制说明原因，或仅靠代码审查。
+Stage 5.2 已确定以上规则级别；Stage 5.3 整改后当前为 0 warning。类型感知检查启用后 Lint 约 4.36s（不含类型感知约 3.77s）。
 
 ## 12. 检查清单
 

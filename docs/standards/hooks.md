@@ -1,12 +1,12 @@
 # Hooks 规范
 
-> 状态：Stage 5.1 规范，待审查
+> 状态：Stage 5.1 规范；Stage 5.3 已完成代码整改
 >
 > 强制性：MUST / SHOULD 按条目说明
 >
 > 关联：`eslint-plugin-react-hooks`、TanStack Query、Stage 2 [代码组织规范](code-organization.md)
 >
-> 审查基线：当前状态结论以 Stage 5.0 审查快照为准；Stage 5.2 前必须重新审查当前工作区。
+> 审查基线：当前状态结论以 Stage 5.0 审查快照为历史基线；Stage 5.2 已复核当前工作区，Stage 5.3 已完成代码整改；后续以实际工作区为准。
 
 ## 1. 适用范围
 
@@ -17,11 +17,11 @@
 - MUST：只在 React 函数组件或自定义 Hook 顶层调用 Hooks。
 - MUST NOT：在条件分支、循环、嵌套函数或普通函数中调用 Hooks。
 - MUST：自定义 Hook 名称以 `use` 开头。
-- MUST：Stage 5.2 启用 `eslint-plugin-react-hooks` 的官方 `recommended` Flat Config。
+- MUST：已启用 `eslint-plugin-react-hooks` 的官方 `recommended` Flat Config（Stage 5.2）。
 - MUST NOT：启用实验性的 `recommended-latest`，除非经过单独评估和批准。
-- 使用官方 `recommended` 不代表只启用 `rules-of-hooks` 和 `exhaustive-deps`。Stage 5.2 必须审查当前安装版本的推荐规则范围，记录新增规则及现有代码诊断结果；对不兼容代码或第三方库先调查原因，不得通过大范围关闭规则解决。
+- 使用官方 `recommended` 不代表只启用 `rules-of-hooks` 和 `exhaustive-deps`。Stage 5.2 已审查当前安装版本的推荐规则范围，当前代码没有新增错误诊断；对不兼容代码或第三方库先调查原因，不得通过大范围关闭规则解决。
 
-当前仓库尚未启用 React Hooks ESLint 规则；在规则启用前，人工审查必须覆盖上述要求。
+当前已启用 React Hooks ESLint 规则；人工审查仍需覆盖规则无法判断的 Hook 设计问题。
 
 ## 3. 自定义 Hook 的职责
 
@@ -97,12 +97,12 @@ export function useNothing() {
 
 ## 10. 自动化映射
 
-| 规则           | 工具                                           | 当前状态       |
-| -------------- | ---------------------------------------------- | -------------- |
-| Hook 调用规则  | `eslint-plugin-react-hooks` 官方 `recommended` | Stage 5.2 计划 |
-| 依赖完整性     | 同一规则集                                     | Stage 5.2 计划 |
-| 类型检查       | TypeScript                                     | 已配置         |
-| 服务端状态归属 | 代码审查 + 测试                                | 人工           |
+| 规则           | 工具                                           | 当前状态 |
+| -------------- | ---------------------------------------------- | -------- |
+| Hook 调用规则  | `eslint-plugin-react-hooks` 官方 `recommended` | 已配置   |
+| 依赖完整性     | 同一规则集                                     | 已配置   |
+| 类型检查       | TypeScript                                     | 已配置   |
+| 服务端状态归属 | 代码审查 + 测试                                | 人工     |
 
 ## 11. 检查清单
 

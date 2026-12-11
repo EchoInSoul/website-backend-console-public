@@ -1,12 +1,12 @@
 # 状态管理规范
 
-> 状态：Stage 5.1 规范，待审查
+> 状态：Stage 5.1 规范；Stage 5.3 已完成代码整改
 >
 > 强制性：MUST / SHOULD 按条目说明
 >
 > 关联：Stage 2 [前端总体架构](../architecture/frontend-architecture.md)、Stage 3 [API 集成总体架构](../architecture/api-integration-architecture.md)
 >
-> 审查基线：当前状态结论以 Stage 5.0 审查快照为准；Stage 5.2 前必须重新审查当前工作区。
+> 审查基线：当前状态结论以 Stage 5.0 审查快照为历史基线；Stage 5.2 已复核当前工作区，Stage 5.3 已完成代码整改；后续以实际工作区为准。
 
 ## 1. 状态分类
 
@@ -72,7 +72,7 @@ const mediaDetailKey = ['media', 'detail', mediaId] as const
 - SHOULD：表单使用 `react-hook-form` + `zod` 校验；校验规则与后端契约一致。
 - MUST：表单错误、提交中、成功和失败状态明确。
 - MUST：主题、语言等应用级偏好可以使用轻量 Context + 浏览器存储，但不得复制服务端状态。
-- MUST：当前工作区新增的 `LocaleProvider` / `ThemeProvider` 属于客户端状态；其目录归属需与 Stage 2 结构规范对齐后再固化。
+- MUST：`LocaleProvider` / `ThemeProvider` 属于客户端状态；Stage 5.2 已复核其归属，当前位于 `integrations/i18n` 与 `integrations/theme`，应用级组合位于 `app/providers`。
 
 ## 6. 认证状态与 CSRF
 

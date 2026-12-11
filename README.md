@@ -70,14 +70,15 @@ pnpm dev
 | `pnpm preview`      | 预览生产构建                                        |
 | `pnpm format`       | Prettier 写入格式化                                 |
 | `pnpm format:check` | Prettier 格式检查（不修改文件）                     |
-| `pnpm lint`         | ESLint 检查                                         |
+| `pnpm lint`         | ESLint 检查（warning 视为失败）                     |
 | `pnpm lint:fix`     | ESLint 自动修复                                     |
 | `pnpm typecheck`    | TypeScript 类型检查                                 |
 | `pnpm api:generate` | 根据 `openapi/backend.openapi.json` 生成 API 客户端 |
 | `pnpm api:check`    | 校验生成代码是否与契约一致（不修改工作区）          |
 | `pnpm test`         | 运行测试                                            |
 | `pnpm test:watch`   | 监听模式运行测试                                    |
-| `pnpm check`        | 统一质量检查：格式、Lint、类型、测试（不修改文件）  |
+| `pnpm check`        | 快速质量检查：格式、Lint、类型、测试、API 生成检查  |
+| `pnpm check:full`   | 完整检查：执行 `check` 后再执行生产构建             |
 
 `format` 不执行 ESLint，`lint:fix` 不执行 Prettier；两者职责独立。
 
@@ -112,11 +113,10 @@ src/
   features/
     auth/                登录/注册页面、表单与校验 Schema
   app/
-    layouts/             应用级布局（认证页布局）
+    layouts/             应用级布局、语言与主题切换
     providers/           AppProviders（组合 Theme / Locale / Query）
   components/
     ui/                  Shadcn 基础组件
-    shared/              主题切换、语言切换等共享组件
   integrations/
     api/
       generated/         Orval 生成代码（禁止手改，Lint/Prettier 已排除）
@@ -128,7 +128,6 @@ src/
       locale-context.ts  Locale Context
       locale-provider.tsx LocaleProvider
       use-locale.ts      useLocale Hook
-      use-locale-text.ts useLocaleText Hook
       locales/           zh-CN / en 文案资源
     query/
       query-client.ts    QueryClient

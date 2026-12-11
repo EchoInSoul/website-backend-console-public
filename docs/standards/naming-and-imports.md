@@ -1,12 +1,12 @@
 # 命名与导入规范
 
-> 状态：Stage 5.1 规范，待审查
+> 状态：Stage 5.1 规范；Stage 5.3 已完成代码整改
 >
 > 强制性：MUST / SHOULD 按条目说明
 >
 > 关联：Stage 2 [命名规范](naming-conventions.md)、[项目结构规范](project-structure.md)、[模块边界规范](module-boundaries.md)
 >
-> 审查基线：当前状态结论以 Stage 5.0 审查快照为准；Stage 5.2 前必须重新审查当前工作区。
+> 审查基线：当前状态结论以 Stage 5.0 审查快照为历史基线；Stage 5.2 已复核当前工作区，Stage 5.3 已完成代码整改；后续以实际工作区为准。
 
 ## 1. 适用范围
 
@@ -80,17 +80,17 @@ import { useState } from 'react'
 - 项目安装的是 `eslint-plugin-import-x@4.19.0`。
 - `@tanstack/eslint-config` 将该插件注册为 `import` 命名空间，因此当前配置中的规则名是 `import/no-cycle`、`import/order` 等。
 - 插件包原生规则名是 `import-x/no-cycle`、`import-x/order`；若未来更改命名空间，规则前缀必须同步修改。
-- 当前 `import/order` 与 `sort-imports` 均为关闭状态。
+- 当前 `import/order` 已启用（warn），`sort-imports` 保持关闭。
 
-建议顺序（Stage 5.2 评估后决定）：
+当前采用的方案：
 
-1. 复用现有 `import` 命名空间启用 `import/order`。
+1. 使用现有 `import` 命名空间启用 `import/order`。
 2. 保持 `sort-imports` 关闭，避免重复职责。
-3. 测量启用前后的 Lint 耗时和告警数量。
+3. Stage 5.2 已测量启用前后的 Lint 耗时和告警数量；Stage 5.3 已清零排序告警。
 
 ## 7. 导入分组建议
 
-若启用 `import/order`，建议分组顺序：
+当前 `import/order` 的分组顺序：
 
 1. Node / 第三方包
 2. `#/` 别名导入
@@ -104,8 +104,8 @@ import { useState } from 'react'
 - MUST：跨 Feature 导入只能通过目标 Feature 的公开入口。
 - MUST NOT：跨 Feature 深层导入内部文件。
 - SHOULD：Feature 公开入口只在确有外部消费者时创建，不导出内部实现。
-- MUST：不创建空的公开入口或空模块；现有 `src/features/auth` 的公开入口需在 Stage 5.2 复核。
-- Stage 5.0 快照没有 `features/`；当前工作区已有 `src/features/auth`，但尚未完成架构复核。Stage 5.2 必须复核该 Feature 的公开入口、内部边界、深层导入和循环依赖，并评估 `import-x` 自动检查能力后再配置规则，不能直接套用历史结论。
+- MUST：不创建空的公开入口或空模块；`src/features/auth` 的公开入口已由 Stage 5.2 复核。
+- Stage 5.2 已复核 `src/features/auth` 的公开入口、内部边界、深层导入和循环依赖，并启用 `import/no-cycle`；当前路由只从 `#/features/auth` 导入页面，未发现深层导入。
 
 ## 9. 重复与未使用导入
 
@@ -115,15 +115,15 @@ import { useState } from 'react'
 
 ## 10. 自动化映射
 
-| 规则         | 工具                          | 当前状态                                  |
-| ------------ | ----------------------------- | ----------------------------------------- |
-| 类型导入     | ESLint                        | 已配置                                    |
-| 重复导入     | `import/no-duplicates`        | 已配置                                    |
-| 导入位置     | `import/first`                | 已配置                                    |
-| 导入后空行   | `import/newline-after-import` | 已配置                                    |
-| 排序         | `import/order`                | 关闭，Stage 5.2 评估                      |
-| 循环依赖     | `import/no-cycle`             | 关闭，Stage 5.2 评估                      |
-| Feature 边界 | ESLint / 人工                 | 首个 Feature 已出现；Stage 5.2 复核后配置 |
+| 规则         | 工具                          | 当前状态                                         |
+| ------------ | ----------------------------- | ------------------------------------------------ |
+| 类型导入     | ESLint                        | 已配置                                           |
+| 重复导入     | `import/no-duplicates`        | 已配置                                           |
+| 导入位置     | `import/first`                | 已配置                                           |
+| 导入后空行   | `import/newline-after-import` | 已配置                                           |
+| 排序         | `import/order`                | 已启用 `warn`；Stage 5.3 已清零                  |
+| 循环依赖     | `import/no-cycle`             | 已启用 `error`；TS resolver                      |
+| Feature 边界 | `import/no-cycle` / 人工      | 循环检查已启用；Stage 5.3 已移除越界 shared 组件 |
 
 ## 11. 检查清单
 
