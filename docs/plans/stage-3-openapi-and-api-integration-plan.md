@@ -332,7 +332,7 @@ Health 等后端接口仅作为契约条目记录，不在本阶段被调用或�
 - [ ] Feature Query Key / Options / Mutation 规范。
 - [ ] Cookie Session + CSRF 集成（需 P0 契约确认）。
 - [x] API 集成基础设施静态验收（无运行时调用、无 UI）。
-- [ ] API 生成与 CI 检查脚本。
+- [x] API 生成与 CI 检查脚本。
 - [x] 更新后的 API 架构和开发文档。
 
 ## 7. Definition of Done
@@ -361,7 +361,7 @@ Health 等后端接口仅作为契约条目记录，不在本阶段被调用或�
 - 统一 Axios 实例、Orval mutator 与 API 错误归一化。
 - QueryClient、QueryClientProvider 与 Router Context 接入。
 - 生成代码纳入 Git，ESLint / Prettier 已忽略。
-- `pnpm api:generate`、`pnpm typecheck`、`pnpm lint`、`pnpm test`、`pnpm build` 通过。
+- `pnpm api:generate`、`pnpm api:check`、`pnpm typecheck`、`pnpm lint`、`pnpm test`、`pnpm build` 通过。
 - Node 22.18.0（官方 portable，SHA256 校验）下安装、生成、类型检查、测试、构建全部通过。
 
 未完成 / 阻塞：
@@ -369,5 +369,4 @@ Health 等后端接口仅作为契约条目记录，不在本阶段被调用或�
 - API-001 至 API-022 后端契约确认。
 - Task 7 Cookie Session + CSRF（等待 P0）。
 - Feature Query Key / Options / Mutation 规范（等待首批业务模块）。
-- `api:check` CI 脚本。
 - 运行时 API 调用验证与 UI（明确不在本阶段）。

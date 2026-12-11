@@ -1,4 +1,10 @@
+import path from 'node:path'
+import process from 'node:process'
 import { defineConfig } from 'orval'
+
+const generatedDir = path.resolve(
+  process.env.ORVAL_OUTPUT_DIR ?? 'src/integrations/api/generated',
+)
 
 export default defineConfig({
   backend: {
@@ -6,8 +12,8 @@ export default defineConfig({
       target: './openapi/backend.openapi.json',
     },
     output: {
-      target: './src/integrations/api/generated/backend.ts',
-      schemas: './src/integrations/api/generated/model',
+      target: path.join(generatedDir, 'backend.ts'),
+      schemas: path.join(generatedDir, 'model'),
       client: 'axios-functions',
       mode: 'tags-split',
       clean: true,

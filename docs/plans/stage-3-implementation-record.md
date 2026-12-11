@@ -103,6 +103,7 @@
 - `pnpm test`：现有 2 个测试通过。
 - `pnpm build`：通过，`_shell.html` 正常生成。
 - `pnpm peers check`：仅保留既有 ESLint 9 与 `@eslint/js@10` 的 peer 提示。
+- `pnpm api:check`：通过（146 个文件）；人为注入生成代码漂移后正确失败（exit 1），恢复后再次通过；检查过程不修改工作区。
 - Node 22.18.0（官方 portable，SHA256 校验）下执行 install、`api:generate`、typecheck、test、build，全部通过。
 - 连续两次 `api:generate` 的生成目录哈希一致，生成结果可重复。
 
@@ -124,7 +125,6 @@
 
 ## 未开始事项
 
-- `api:check` CI 校验脚本。
 - Feature Query Key / Options / Mutation 规范（等待首批业务模块）。
 - Task 1 后端契约问题确认（API-001 至 API-022）。
 - Cookie Session + CSRF 集成（等待 P0）。
@@ -134,5 +134,4 @@
 
 1. 后端逐项回答 P0 契约问题。
 2. 首个业务模块创建后，补充 Feature Query Key / Options / Mutation。
-3. 实现 `api:check` 并在 CI 中比较生成代码。
-4. 本阶段继续不调用后端接口、不做 UI。
+3. 本阶段继续不调用后端接口、不做 UI。

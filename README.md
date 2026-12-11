@@ -67,6 +67,7 @@ pnpm dev
 | `pnpm lint:fix`     | ESLint 自动修复                                     |
 | `pnpm typecheck`    | TypeScript 类型检查                                 |
 | `pnpm api:generate` | 根据 `openapi/backend.openapi.json` 生成 API 客户端 |
+| `pnpm api:check`    | 校验生成代码是否与契约一致（不修改工作区）          |
 | `pnpm test`         | 运行测试                                            |
 | `pnpm test:watch`   | 监听模式运行测试                                    |
 | `pnpm check`        | 统一质量检查：格式、Lint、类型、测试（不修改文件）  |

@@ -19,9 +19,10 @@
     "lint:fix": "eslint . --fix",
     "typecheck": "tsc --noEmit",
     "api:generate": "orval --config ./orval.config.ts",
+    "api:check": "node scripts/check-api-generated.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test"
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm api:check"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.18",
