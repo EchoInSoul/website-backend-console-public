@@ -2,7 +2,7 @@
 
 > 文档集：Console 前端工程规范与阶段计划
 >
-> 状态：维护中（Stage 2 规范基线 v1.1）
+> 状态：维护中（Stage 3 前置基线已建立）
 >
 > 适用范围：本项目 `src/` 下的前端应用代码
 
@@ -21,19 +21,24 @@
 
 ### 3.1 架构与规范
 
-| 文档                                                  | 主要内容                                                                               |
-| ----------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| [前端总体架构](architecture/frontend-architecture.md) | 技术定位、SPA 边界、分层职责、Router / Query / Axios 关系、数据流及安全边界。          |
-| [文件路由规范](standards/routing-conventions.md)      | 路由目录、文件命名、Pathless Layout、动态参数、Search Params、路由文件职责及错误处理。 |
-| [项目结构规范](standards/project-structure.md)        | `src/` 目标结构、目录归属、Feature 内部结构、全局目录准入规则。                        |
-| [模块边界与依赖规范](standards/module-boundaries.md)  | Feature 边界、公开接口、依赖方向、跨 Feature 协作和循环依赖规则。                      |
-| [命名规范](standards/naming-conventions.md)           | 文件、目录、组件、Hook、变量、类型、常量、路由及测试命名。                             |
-| [代码组织与测试规范](standards/code-organization.md)  | 组件、Hook、类型、Schema、API、状态、样式、测试和质量门禁规则。                        |
+| 文档                                                               | 主要内容                                                                               |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| [前端总体架构](architecture/frontend-architecture.md)              | 技术定位、SPA 边界、分层职责、Router / Query / Axios 关系、数据流及安全边界。          |
+| [API 集成总体架构](architecture/api-integration-architecture.md)   | OpenAPI、Orval、Axios、TanStack Query 职责、数据流、Session / CSRF 与生成策略。        |
+| [文件路由规范](standards/routing-conventions.md)                   | 路由目录、文件命名、Pathless Layout、动态参数、Search Params、路由文件职责及错误处理。 |
+| [项目结构规范](standards/project-structure.md)                     | `src/` 目标结构、目录归属、Feature 内部结构、全局目录准入规则。                        |
+| [模块边界与依赖规范](standards/module-boundaries.md)               | Feature 边界、公开接口、依赖方向、跨 Feature 协作和循环依赖规则。                      |
+| [命名规范](standards/naming-conventions.md)                        | 文件、目录、组件、Hook、变量、类型、常量、路由及测试命名。                             |
+| [代码组织与测试规范](standards/code-organization.md)               | 组件、Hook、类型、Schema、API、状态、样式、测试和质量门禁规则。                        |
+| [API 契约规范](standards/api-contract-conventions.md)              | OpenAPI operationId、Schema、安全、错误、分页、Settings、媒体与生成规范。              |
+| [当前 API 领域映射与契约审查](standards/current-api-domain-map.md) | 当前接口清单、候选 Feature 映射、API-001 至 API-022 契约问题及确认状态。               |
 
 ### 3.2 阶段计划与记录
 
 | 文档                                                                                            | 说明                                                     |
 | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| [Stage 3 实施计划](plans/stage-3-openapi-and-api-integration-plan.md)                           | OpenAPI 契约审查与 API 集成任务、门禁与验收标准。        |
+| [Stage 3 实施记录](plans/stage-3-implementation-record.md)                                      | 快照基线、文档拆分、契约确认状态与验证记录。             |
 | [Stage 2 实施计划](plans/stage-2-routing-and-project-standards.md)                              | 文件路由与项目架构规范化的任务、边界、验收标准与交付物。 |
 | [Stage 2 实施记录](plans/stage-2-implementation-record.md)                                      | 基线检查、执行结果、验证记录与未解决问题。               |
 | [Stage 1 实施计划](plans/Stage-1-Engineering-Foundation-Standardization-Implementation-Plan.md) | 工程基础规范化阶段计划。                                 |
@@ -64,8 +69,11 @@ Stage 2 的目标是建立规范与实施计划。它不等于立即迁移现有
 
 Stage 2 已按文档规范完成，未修改 `src/` 业务代码。
 
+Stage 3 前置工作已完成：已保存 OpenAPI 契约快照（`openapi/backend.openapi.json`），建立 API 集成架构与契约规范，并记录 API-001 至 API-022 的待确认状态。依赖安装、`src/integrations` 实现与业务接入尚未开始，需单独批准。
+
 ## 7. 修订记录
 
+- Stage 3 Draft 1.0（2026-12-11）：新增 API 集成架构、API 契约规范、当前契约审查与 Stage 3 实施计划；完成 OpenAPI 快照基线。
 - v1.1（2026-12-11）：合并审查修订 R-01 至 R-09；修正 SPA 现状、Nitro 现状与 QueryClient API 表述；明确自动化检查仅评估、不修改 ESLint 配置。详见 [Stage 2 实施计划](plans/stage-2-routing-and-project-standards.md#0-修订说明)。
 - v1.0：初始规范基线。
 
