@@ -1,5 +1,4 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { clearCsrfToken } from '#/integrations/auth/csrf-token'
 import { login, logout, register } from './auth-api'
 import { authKeys } from './auth-queries'
 
@@ -27,7 +26,6 @@ export function useLogoutMutation() {
   return useMutation({
     mutationFn: logout,
     onSuccess: () => {
-      clearCsrfToken()
       queryClient.removeQueries({ queryKey: authKeys.all })
     },
   })

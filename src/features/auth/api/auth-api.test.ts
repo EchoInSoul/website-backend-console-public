@@ -9,6 +9,7 @@ import {
 import {
   clearCsrfToken,
   getCsrfToken,
+  getSessionGeneration,
   setCsrfToken,
 } from '#/integrations/auth/csrf-token'
 import {
@@ -57,6 +58,30 @@ describe('auth API', () => {
     expect(getCsrfToken()).toBe('csrf-token')
   })
 
+  it('keeps an existing token when login fails with invalid credentials', async () => {
+    setCsrfToken('existing-token')
+    const generation = getSessionGeneration()
+    vi.mocked(postApiV1UserAuthLogin).mockRejectedValue({
+      isAxiosError: true,
+      message: 'Invalid credentials',
+      response: {
+        data: {
+          error: {
+            code: 'INVALID_CREDENTIALS',
+            message: 'Invalid credentials',
+          },
+        },
+        status: 401,
+      },
+    })
+
+    await expect(
+      login({ email: user.email, password: 'wrong-password' }),
+    ).rejects.toBeDefined()
+    expect(getCsrfToken()).toBe('existing-token')
+    expect(getSessionGeneration()).toBe(generation)
+  })
+
   it('returns the current user', async () => {
     vi.mocked(getApiV1UserMe).mockResolvedValue({ data: { user } })
 
@@ -102,6 +127,19 @@ describe('auth API', () => {
 
     await expect(syncCsrfToken()).resolves.toBe('fresh-token')
     expect(getCsrfToken()).toBe('fresh-token')
+  })
+
+  it('does not write a stale CSRF token after the session changes', async () => {
+    setCsrfToken('old-token')
+    vi.mocked(getApiV1UserAuthCsrf).mockImplementation(async () => {
+      clearCsrfToken()
+      return { data: { csrfToken: 'late-token' } }
+    })
+
+    await expect(syncCsrfToken()).rejects.toThrow(
+      'Session changed while syncing the CSRF token.',
+    )
+    expect(getCsrfToken()).toBeNull()
   })
 
   it('logs out and clears the CSRF token', async () => {

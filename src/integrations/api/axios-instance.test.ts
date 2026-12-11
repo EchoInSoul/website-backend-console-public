@@ -22,6 +22,9 @@ describe('resolveBaseUrl', () => {
     expect(() => resolveBaseUrl('not a valid url')).toThrow(
       'VITE_API_BASE_URL must be an absolute URL or a root-relative path.',
     )
+    expect(() => resolveBaseUrl('//evil.example')).toThrow(
+      'VITE_API_BASE_URL must be an absolute URL or a root-relative path.',
+    )
   })
 })
 

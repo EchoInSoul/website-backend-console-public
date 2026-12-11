@@ -1,5 +1,10 @@
 import axios from 'axios'
-import { clearCsrfToken, getCsrfToken, setCsrfToken } from '../auth/csrf-token'
+import {
+  clearCsrfToken,
+  getCsrfToken,
+  getSessionGeneration,
+  setCsrfToken,
+} from '../auth/csrf-token'
 import type { AxiosError, InternalAxiosRequestConfig } from 'axios'
 
 const CSRF_HEADER = 'X-CSRF-Token'
@@ -9,9 +14,18 @@ const CSRF_EXEMPT_PATHS = new Set([
   '/api/v1/user/auth/register',
 ])
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
+const API_PATH_PREFIX = '/api'
 
 type CsrfRetryConfig = InternalAxiosRequestConfig & {
   _csrfRetry?: boolean
+  _csrfGeneration?: number
+}
+
+class CsrfSessionChangedError extends Error {
+  constructor() {
+    super('Session changed while refreshing the CSRF token.')
+    this.name = 'CsrfSessionChangedError'
+  }
 }
 
 export function resolveBaseUrl(value: string | undefined): string {
@@ -19,6 +33,12 @@ export function resolveBaseUrl(value: string | undefined): string {
 
   if (!normalized) {
     return ''
+  }
+
+  if (normalized.startsWith('//')) {
+    throw new Error(
+      'VITE_API_BASE_URL must be an absolute URL or a root-relative path.',
+    )
   }
 
   if (!normalized.startsWith('/')) {
@@ -46,15 +66,174 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
-function isCsrfError(error: AxiosError): boolean {
+function getErrorCode(error: unknown): string | undefined {
+  if (!axios.isAxiosError(error)) {
+    return undefined
+  }
+
   const data = error.response?.data
 
+  if (!isRecord(data)) {
+    return undefined
+  }
+
+  const envelope = isRecord(data.error) ? data.error : data
+
+  return typeof envelope.code === 'string' ? envelope.code : undefined
+}
+
+function isCsrfError(error: AxiosError): boolean {
   return (
     error.response?.status === 403 &&
-    isRecord(data) &&
-    isRecord(data.error) &&
-    data.error.code === 'CSRF_TOKEN_INVALID'
+    getErrorCode(error) === 'CSRF_TOKEN_INVALID'
   )
+}
+
+function isAuthRequiredError(error: AxiosError): boolean {
+  return (
+    error.response?.status === 401 && getErrorCode(error) === 'AUTH_REQUIRED'
+  )
+}
+
+function isAbsoluteRequestUrl(url: string): boolean {
+  const normalized = url.trim()
+
+  return (
+    normalized.startsWith('//') ||
+    normalized.startsWith('\\\\') ||
+    /^[a-z][a-z\d+.-]*:/i.test(normalized)
+  )
+}
+
+function normalizePath(pathname: string): string {
+  const withoutTrailingSlash = pathname.replace(/\/+$/, '')
+
+  return withoutTrailingSlash || '/'
+}
+
+function getBasePath(baseURL: string): string {
+  if (!baseURL) {
+    return ''
+  }
+
+  try {
+    const parsed = isAbsoluteRequestUrl(baseURL)
+      ? new URL(baseURL)
+      : new URL(baseURL, 'http://localhost')
+
+    return normalizePath(parsed.pathname)
+  } catch {
+    return ''
+  }
+}
+
+function getApiPathPrefix(baseURL: string): string {
+  const basePath = getBasePath(baseURL)
+
+  return basePath && basePath !== '/' ? basePath : API_PATH_PREFIX
+}
+
+function resolveRequestPath(url: string, baseURL: string): string {
+  const combined = baseURL
+    ? `${baseURL.replace(/\/+$/, '')}/${url.replace(/^\/+/, '')}`
+    : url
+
+  try {
+    return normalizePath(new URL(combined, 'http://localhost').pathname)
+  } catch {
+    return ''
+  }
+}
+
+function matchesPathPrefix(pathname: string, prefix: string): boolean {
+  return pathname === prefix || pathname.startsWith(`${prefix}/`)
+}
+
+function isTrustedCsrfTarget(config: InternalAxiosRequestConfig): boolean {
+  const url = config.url
+
+  if (!url || isAbsoluteRequestUrl(url)) {
+    return false
+  }
+
+  const configuredBaseUrl = axiosInstance.defaults.baseURL ?? ''
+
+  // A request-level baseURL can redirect an otherwise relative URL to another
+  // origin, so only the instance's configured base URL is trusted.
+  if (config.baseURL && config.baseURL !== configuredBaseUrl) {
+    return false
+  }
+
+  const prefix = getApiPathPrefix(configuredBaseUrl)
+  const pathname = resolveRequestPath(url, configuredBaseUrl)
+
+  return matchesPathPrefix(pathname, prefix)
+}
+
+function isStreamLike(data: unknown): boolean {
+  if (!isRecord(data)) {
+    return false
+  }
+
+  if (
+    (typeof Blob !== 'undefined' && data instanceof Blob) ||
+    (typeof FormData !== 'undefined' && data instanceof FormData) ||
+    (typeof URLSearchParams !== 'undefined' && data instanceof URLSearchParams)
+  ) {
+    return false
+  }
+
+  return typeof data.getReader === 'function' || typeof data.pipe === 'function'
+}
+
+function canReplayRequestBody(data: unknown): boolean {
+  return !isStreamLike(data)
+}
+
+let csrfRefreshPromise: Promise<string> | null = null
+let csrfRefreshGeneration = -1
+
+function refreshCsrfToken(): Promise<string> {
+  const generation = getSessionGeneration()
+
+  if (csrfRefreshPromise && csrfRefreshGeneration === generation) {
+    return csrfRefreshPromise
+  }
+
+  const refreshRequest = axiosInstance
+    .get<{ data: { csrfToken: string } }>(CSRF_ENDPOINT)
+    .then((response) => {
+      if (getSessionGeneration() !== generation) {
+        throw new CsrfSessionChangedError()
+      }
+
+      const token = response.data.data.csrfToken
+      setCsrfToken(token)
+
+      return token
+    })
+    .catch((error: unknown) => {
+      if (
+        getSessionGeneration() === generation &&
+        getErrorCode(error) !== 'INVALID_CREDENTIALS'
+      ) {
+        clearCsrfToken()
+      }
+
+      throw error
+    })
+
+  const trackedRequest = refreshRequest.finally(() => {
+    if (csrfRefreshPromise === trackedRequest) {
+      csrfRefreshPromise = null
+      csrfRefreshGeneration = -1
+    }
+  })
+
+  csrfRefreshPromise = trackedRequest
+  csrfRefreshGeneration = generation
+
+  return trackedRequest
 }
 
 export const axiosInstance = axios.create({
@@ -67,9 +246,22 @@ export const axiosInstance = axios.create({
 })
 
 axiosInstance.interceptors.request.use((config) => {
+  const retryConfig = config as CsrfRetryConfig
+
+  if (
+    retryConfig._csrfGeneration !== undefined &&
+    retryConfig._csrfGeneration !== getSessionGeneration()
+  ) {
+    return Promise.reject(new CsrfSessionChangedError())
+  }
+
   const method = config.method?.toUpperCase() ?? 'GET'
 
-  if (!SAFE_METHODS.has(method) && !isCsrfExempt(config.url)) {
+  if (
+    !SAFE_METHODS.has(method) &&
+    !isCsrfExempt(config.url) &&
+    isTrustedCsrfTarget(config)
+  ) {
     const token = getCsrfToken()
 
     if (token) {
@@ -85,12 +277,12 @@ axiosInstance.interceptors.response.use(undefined, async (error: unknown) => {
     return Promise.reject(error)
   }
 
-  if (error.response?.status === 401) {
-    clearCsrfToken()
-  }
-
   const config = error.config as CsrfRetryConfig | undefined
   const method = config?.method?.toUpperCase()
+
+  if (config && isTrustedCsrfTarget(config) && isAuthRequiredError(error)) {
+    clearCsrfToken()
+  }
 
   if (
     !config ||
@@ -98,6 +290,8 @@ axiosInstance.interceptors.response.use(undefined, async (error: unknown) => {
     SAFE_METHODS.has(method) ||
     isCsrfExempt(config.url) ||
     config._csrfRetry ||
+    !isTrustedCsrfTarget(config) ||
+    !canReplayRequestBody(config.data) ||
     !isCsrfError(error)
   ) {
     return Promise.reject(error)
@@ -105,16 +299,19 @@ axiosInstance.interceptors.response.use(undefined, async (error: unknown) => {
 
   config._csrfRetry = true
 
+  const generation = getSessionGeneration()
+
   try {
-    const response = await axiosInstance.get<{
-      data: { csrfToken: string }
-    }>(CSRF_ENDPOINT)
-
-    setCsrfToken(response.data.data.csrfToken)
-
-    return await axiosInstance.request(config)
-  } catch {
-    clearCsrfToken()
-    return Promise.reject(error)
+    await refreshCsrfToken()
+  } catch (refreshError) {
+    return Promise.reject(refreshError)
   }
+
+  if (getSessionGeneration() !== generation) {
+    return Promise.reject(new CsrfSessionChangedError())
+  }
+
+  config._csrfGeneration = generation
+
+  return axiosInstance.request(config)
 })

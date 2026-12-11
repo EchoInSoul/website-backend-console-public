@@ -6,7 +6,12 @@ import {
   postApiV1UserAuthLogout,
   postApiV1UserAuthRegister,
 } from '#/integrations/api/generated/user/user'
-import { clearCsrfToken, setCsrfToken } from '#/integrations/auth/csrf-token'
+import {
+  beginSession,
+  clearCsrfToken,
+  getSessionGeneration,
+  setCsrfToken,
+} from '#/integrations/auth/csrf-token'
 import type {
   GetApiV1UserMe200DataUser,
   PostApiV1UserAuthLogin200Data,
@@ -30,7 +35,10 @@ export async function fetchCurrentUser(): Promise<AuthUser | null> {
     const apiError = normalizeApiError(error)
 
     if (apiError.status === 401) {
-      clearCsrfToken()
+      if (apiError.code === 'AUTH_REQUIRED') {
+        clearCsrfToken()
+      }
+
       return null
     }
 
@@ -41,6 +49,7 @@ export async function fetchCurrentUser(): Promise<AuthUser | null> {
 export async function login(input: LoginInput): Promise<LoginResult> {
   const response = await postApiV1UserAuthLogin(input)
 
+  beginSession()
   setCsrfToken(response.data.csrfToken)
 
   return response.data
@@ -58,7 +67,13 @@ export async function logout(): Promise<void> {
 }
 
 export async function syncCsrfToken(): Promise<string> {
+  const generation = getSessionGeneration()
   const response = await getApiV1UserAuthCsrf()
+
+  if (getSessionGeneration() !== generation) {
+    throw new Error('Session changed while syncing the CSRF token.')
+  }
+
   const token = response.data.csrfToken
 
   setCsrfToken(token)

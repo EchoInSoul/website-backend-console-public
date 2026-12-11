@@ -100,7 +100,9 @@ describe('auth queries and mutations', () => {
   })
 
   it('clears auth queries and CSRF token after logout', async () => {
-    vi.mocked(logout).mockResolvedValue(undefined)
+    vi.mocked(logout).mockImplementation(async () => {
+      clearCsrfToken()
+    })
     const { queryClient, Wrapper } = createWrapper()
     queryClient.setQueryData(authKeys.currentUser, user)
     queryClient.setQueryData(authKeys.csrf, 'csrf-token')
