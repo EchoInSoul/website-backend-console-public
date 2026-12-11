@@ -119,6 +119,8 @@ Cookie 名称未知时不得填入猜测值。OpenAPI 的 Security Scheme 不能
 - 登录前 CSRF 保护方式必须单独说明。
 - CSRF 失败必须使用稳定错误码，不得与权限不足共用无法区分的错误表示。
 
+当前后端契约已确认：登录/注册不要求 CSRF；登录响应返回后续写请求所需 Token；认证后的不安全方法使用 `X-CSRF-Token`。详见 [当前 API 领域映射](../architecture/current-api-domain-map.md)。
+
 ### 8.3 CORS
 
 CORS 不是仅靠 OpenAPI Security Scheme 就能完整表达的行为。后端必须在部署配置或 API 接入文档中明确允许的 Origin、Credentials、允许 Header、预检行为及 Cookie 策略。

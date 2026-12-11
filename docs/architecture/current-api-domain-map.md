@@ -10,7 +10,7 @@
 >
 > 统计：24 paths / 31 HTTP operations / 5 tags；`components.schemas` 0；`securitySchemes` 0；未声明 `servers`
 >
-> 确认状态：P0 已按后端实现（`f6e452e`）确认；API-003 登录 CSRF 策略待后端决定；P1/P2 见 §7.4
+> 确认状态：P0 已按后端实现（`f6e452e`）确认；API-003 登录 CSRF 已确认契约策略（登录/注册不要求 CSRF，登录响应返回后续写请求所需 Token）；P1/P2 见 §7.4
 
 ## 1. 当前接口覆盖
 
@@ -67,29 +67,37 @@ features/
 - 部分写操作声明 403 CSRF Token invalid。
 - 注册成功只创建用户，不创建 Session。
 
-当前 OpenAPI 尚不能确认：
+当前 OpenAPI 尚不能完整表达，但后端实现已确认（2026-12-12）：
 
-- Session Cookie 实际名称及 Cookie 属性。
-- CSRF Header 名称。
-- 哪些写操作必须携带 CSRF Token。
-- 登录请求本身如何防御 Login CSRF。
-- 跨源部署 CORS 允许的 Origin 与 Credentials 策略。
-- Session 失效与 CSRF 失败的稳定机器错误码。
+- Session Cookie：`__Host-website_session`，`Path=/`、`HttpOnly`、`Secure`、`SameSite=Lax`、无 `Domain`，有效期 7 天。
+- CSRF Header：`X-CSRF-Token`；认证后的不安全方法需要携带，安全方法跳过。
+- 受保护写操作：`PATCH /user/me`、`POST /user/me/password`、`DELETE /user/me/sessions/{id}`、`POST /user/auth/logout`、管理员写接口、媒体上传/删除/私有内容等。
+- 登录/注册：**不要求认证，也不要求 CSRF**；登录成功响应返回 `csrfToken`，供后续认证写请求使用。
+- `GET /user/auth/csrf`：需要认证，返回当前 Session 绑定的 CSRF Token。
+- 跨源：精确 Origin 白名单、允许 Credentials；预检允许 `Content-Type` 与 `X-CSRF-Token`。
+- 401：`INVALID_CREDENTIALS` 与 `AUTH_REQUIRED`；403：`CSRF_TOKEN_INVALID`、`ROLE_FORBIDDEN`、账号状态、注册关闭等。
+- 错误体：`{ error: { code, message, details } }`，没有 `requestId`。
 
-这些是认证集成的后端契约待确认项，不能由前端自行猜测。
+Login CSRF 的当前策略：
+
+- 后端登录路由没有预认证 CSRF Token，也没有显式 Origin/Referer 校验。
+- 风险缓解依赖：JSON Content-Type、浏览器 CORS 预检、精确 Origin 白名单、`SameSite=Lax` Session Cookie。
+- 这是后端当前的安全取舍；前端不能自行补出 Login CSRF Token。若需要更强的 Login CSRF 防护，应由后端新增 Origin/Referer 校验或预认证 CSRF 流程。
+
+这些结论来自后端实现 `f6e452e` 的只读审查，不替代后端安全评审。
 
 ## 4. OpenAPI 契约问题清单
 
 ### P0：认证与安全集成前必须确认
 
-| 编号    | 问题                                  | 影响                                       | 需要后端提供                                                                              |
-| ------- | ------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| API-001 | Session Cookie 未声明 security scheme | OpenAPI 无法表达需登录操作                 | Cookie 名称及 `apiKey` in `cookie` 安全方案；按操作声明 `security`。                      |
-| API-002 | CSRF Header 名称与适用操作未定义      | Axios 无法可靠附加 Token                   | 精确 Header 名称、所有受保护写操作清单、Token 失败错误码。                                |
-| API-003 | 登录前 CSRF 机制未说明                | 当前 CSRF 端点需要认证，无法解释登录前防护 | 明确 Login CSRF 的服务端防护策略。                                                        |
-| API-004 | 跨源 Cookie / CORS 行为未说明         | 可能出现浏览器不保存或不发送 Cookie        | 前端 Origin、Credentials、Cookie SameSite/Secure/HttpOnly/Domain/Path 策略。              |
-| API-005 | 403 未区分 CSRF 与权限失败            | 前端可能错误刷新 Token 或误导用户          | 稳定机器错误码，例如 CSRF_INVALID 与 INSUFFICIENT_ROLE（名称由后端确定）。                |
-| API-006 | 401 语义不够结构化                    | 登录失败与 Session 过期不能可靠区分        | 错误 Schema / 错误码区分 INVALID_CREDENTIALS、AUTH_REQUIRED、SESSION_EXPIRED 等实际场景。 |
+| 编号    | 问题                                  | 影响                                | 需要后端提供                                                                              |
+| ------- | ------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------- |
+| API-001 | Session Cookie 未声明 security scheme | OpenAPI 无法表达需登录操作          | Cookie 名称及 `apiKey` in `cookie` 安全方案；按操作声明 `security`。                      |
+| API-002 | CSRF Header 名称与适用操作未定义      | Axios 无法可靠附加 Token            | 精确 Header 名称、所有受保护写操作清单、Token 失败错误码。                                |
+| API-003 | 登录前 CSRF 机制未说明                | 前端不能假设登录需要 CSRF Token     | 已确认：登录/注册不要求 CSRF；登录响应返回后续写请求所需 Token。                          |
+| API-004 | 跨源 Cookie / CORS 行为未说明         | 可能出现浏览器不保存或不发送 Cookie | 前端 Origin、Credentials、Cookie SameSite/Secure/HttpOnly/Domain/Path 策略。              |
+| API-005 | 403 未区分 CSRF 与权限失败            | 前端可能错误刷新 Token 或误导用户   | 稳定机器错误码，例如 CSRF_INVALID 与 INSUFFICIENT_ROLE（名称由后端确定）。                |
+| API-006 | 401 语义不够结构化                    | 登录失败与 Session 过期不能可靠区分 | 错误 Schema / 错误码区分 INVALID_CREDENTIALS、AUTH_REQUIRED、SESSION_EXPIRED 等实际场景。 |
 
 ### P1：生成代码质量和契约可维护性
 
@@ -174,11 +182,11 @@ features/
 
 ### 7.2 确认进度
 
-| 范围 | 项目                                                             | 状态                             |
-| ---- | ---------------------------------------------------------------- | -------------------------------- |
-| P0   | API-001 至 API-006（认证、Session Cookie、CSRF、CORS、错误码）   | 已确认（API-003 待后端策略决定） |
-| P1   | API-007 至 API-011（operationId、Schema、错误体、servers、Tags） | 部分确认                         |
-| P2   | API-012 至 API-022（字段约束、分页、时间戳、Settings、Storage）  | 已确认主要项                     |
+| 范围 | 项目                                                             | 状态                 |
+| ---- | ---------------------------------------------------------------- | -------------------- |
+| P0   | API-001 至 API-006（认证、Session Cookie、CSRF、CORS、错误码）   | 已确认（含 API-003） |
+| P1   | API-007 至 API-011（operationId、Schema、错误体、servers、Tags） | 部分确认             |
+| P2   | API-012 至 API-022（字段约束、分页、时间戳、Settings、Storage）  | 已确认主要项         |
 
 ### 7.3 P0 确认结果（基于后端实现）
 
@@ -214,10 +222,11 @@ features/
 
 #### API-003：登录 CSRF
 
-- 注册与登录不挂认证和 CSRF。
-- 未发现显式 Origin / Referer 校验；CORS 只控制响应头，不拒绝请求。
-- 当前依靠 JSON Content-Type 与浏览器 CORS 预检降低跨站登录风险，但没有显式 Login CSRF 防护。
-- 需要后端明确策略（Origin 校验或预认证 CSRF）；在此之前前端不假设存在 Login CSRF Token。
+- 后端已确认：注册与登录不挂认证，也不要求 CSRF；登录成功响应返回 `csrfToken`。
+- 后续认证写请求使用该 Token，通过 `X-CSRF-Token` 发送；`GET /user/auth/csrf` 可在已有 Session 时重新获取。
+- 未发现登录路由的显式 Origin / Referer 校验；CORS 只控制响应头，不直接拒绝请求。
+- 当前风险缓解：JSON Content-Type、浏览器 CORS 预检、精确 Origin 白名单、`SameSite=Lax` Session Cookie。
+- 前端实现不得为登录/注册自行发明 Login CSRF Token；如需更强防护，应由后端新增 Origin/Referer 校验或预认证 CSRF。
 
 #### API-004：CORS
 
@@ -282,6 +291,6 @@ features/
 
 说明：
 
-- P0 已确认，Auth / CSRF 可以进入设计阶段；但本阶段仍不调用后端接口，也不实现 UI。
-- API-003 需要后端明确登录 CSRF 策略后才能实现完整认证流程。
+- P0 已确认，Auth / CSRF 可以进入设计与实现；但本阶段仍不调用后端接口，也不实现 UI。
+- API-003 已确认登录/注册不要求 CSRF；登录响应返回后续写请求所需 Token。后端未提供显式 Login CSRF Token，剩余风险见 §7.3。
 - 所有未解决项必须保持“未知”，不得通过前端猜测补齐字段、错误码或安全配置。

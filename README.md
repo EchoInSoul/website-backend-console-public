@@ -1,6 +1,6 @@
 # Console
 
-Console 是项目管理系统的前端应用，基于 TanStack Start 的 SPA 模式构建。当前包含工程基础、API 集成基础设施，以及登录/注册 UI（暂未接入后端）。业务页面和权限体系在后续阶段实现。
+Console 是项目管理系统的前端应用，基于 TanStack Start 的 SPA 模式构建。当前包含工程基础、API 集成基础设施，以及已接入 Auth API 的登录/注册 UI。业务页面和权限体系在后续阶段实现。
 
 ## 技术栈
 
@@ -18,7 +18,7 @@ Console 是项目管理系统的前端应用，基于 TanStack Start 的 SPA 模
 - Axios + Orval + TanStack Query
 - Vitest + jsdom + React Testing Library
 
-登录/注册 UI 使用本地占位提交，不调用后端接口；真实 API 接入等待登录 CSRF 策略确认。
+登录表单已接入真实 Auth API，成功后跳转 `/`；`/` 受登录守卫保护并渲染空白占位页。注册成功回到 `/login`，因为当前后端注册不建立 Session。登出 UI、业务页面和完整权限体系尚未实现。
 
 ## 架构边界
 
@@ -112,11 +112,11 @@ openapi/
 src/
   routes/
     _public/             公开区路由：login / register
-    index.tsx            暂时重定向到 /login
+    index.tsx            受登录守卫保护的空白根页面
   router.tsx             Router 工厂与全局路由配置
   routeTree.gen.ts       TanStack Router 自动生成（禁止手改）
   features/
-    auth/                登录/注册页面、表单与校验 Schema
+    auth/                登录/注册页面、表单、Schema、Auth API 与 Query/Mutation
   app/
     layouts/             应用级布局、语言与主题切换
     providers/           AppProviders（组合 Theme / Locale / Query）
@@ -128,6 +128,8 @@ src/
       axios-instance.ts  统一 Axios 实例
       orval-mutator.ts   Orval 请求适配
       api-error.ts       API 错误归一化
+    auth/
+      csrf-token.ts      CSRF Token 内存存储
     i18n/
       i18n.ts            i18next 初始化与支持语言
       locale-context.ts  Locale Context

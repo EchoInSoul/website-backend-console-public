@@ -4,7 +4,7 @@
 >
 > 开始时间：2026-12-11
 >
-> 状态：API 基础设施与 P0 契约确认已完成（2026-12-12）；API-003 待后端策略；运行时验证与 UI 未开始
+> 状态：API 基础设施、P0 契约确认、CSRF Hardening、Auth Data Layer Hardening 与最小 Auth Flow Integration 已完成（2026-12-12）；运行时验证、登出 UI 与业务页面未开始
 
 ---
 
@@ -129,20 +129,192 @@
   - 401：`INVALID_CREDENTIALS` 与 `AUTH_REQUIRED` 可区分。
   - 403：`CSRF_TOKEN_INVALID` 与 `ROLE_FORBIDDEN` 等可区分。
   - 错误体：`{ error: { code, message, details: [] } }`，无 `requestId`。
-  - API-003：注册/登录没有显式 Login CSRF 或 Origin 校验，需要后端明确策略。
+  - API-003：注册/登录不要求 CSRF；登录成功响应返回后续写请求所需 Token；登录路由无显式 Origin/Referer 校验，残余风险见 API 集成架构。
 - P1 / P2 结果见 `current-api-domain-map.md` §7.4：分页、时间戳、Settings、Storage 行为已确认；operationId、`components.schemas`、错误 Schema 仍是 OpenAPI 质量缺口。
 - 前端仍未调用任何后端接口，未实现 UI。
+
+---
+
+## Task 7A：CSRF Token 适配层（2026-12-12）
+
+### 实现
+
+- 新增 `src/integrations/auth/csrf-token.ts`：内存保存、读取、清除 CSRF Token，不写 localStorage。
+- `src/integrations/api/axios-instance.ts` 增加请求拦截器：
+  - 仅对非安全方法附加 `X-CSRF-Token`。
+  - 登录/注册路径不附加 CSRF。
+- 增加响应处理：
+  - 401 清理 CSRF Token（Task 7C 修正为仅 `AUTH_REQUIRED`）。
+  - `403 CSRF_TOKEN_INVALID` 时重新获取 `/api/v1/user/auth/csrf`，更新 Token 后重试一次。
+- 新增 `src/integrations/api/csrf-interceptor.test.ts`，覆盖安全/不安全方法、登录/注册豁免、403 重试和 401 清理。
+
+### 验证
+
+- `pnpm typecheck`：通过。
+- `pnpm lint`：通过。
+- `pnpm test`：8 个测试文件 / 26 个测试通过。
+- `pnpm check`：通过。
+
+未开始：登录/注册 Mutation、当前用户 Query、Session 恢复、路由守卫和真实 UI 提交。
+
+---
+
+## Task 7B：Auth API / Query / Mutation（2026-12-12）
+
+### 实现
+
+- `src/features/auth/api/auth-api.ts`：
+  - 封装生成客户端中的登录、注册、登出、当前用户和 CSRF 请求。
+  - 登录成功写入 CSRF Token。
+  - 当前用户 401 归一化为未认证。
+- `src/features/auth/api/auth-queries.ts`：
+  - `authKeys`、`currentUserQueryOptions`、`useCurrentUser`。
+  - `useAuthSession` 在存在用户时同步 CSRF Token。
+- `src/features/auth/api/auth-mutations.ts`：
+  - `useLoginMutation`：写入当前用户和 CSRF Query。
+  - `useRegisterMutation`：注册不建立 Session。
+  - `useLogoutMutation`：清除 CSRF 和 auth Query。
+- 新增 API 与 Query/Mutation 测试，覆盖登录 Token、401、注册、登出和 Session 恢复。
+
+### 验证
+
+- `pnpm typecheck`：通过。
+- `pnpm lint`：通过。
+- `pnpm test`：10 个测试文件 / 36 个测试通过。
+- `pnpm check:full`：通过。
+
+未开始：真实表单提交、登录后跳转、`_authenticated` 路由守卫和运行时后端联调。
+
+---
+
+## Task 7C：CSRF Interceptor Hardening（2026-12-12）
+
+### 实现
+
+- `src/integrations/auth/csrf-token.ts`：
+  - 增加 `sessionGeneration`、`beginSession()`、`clearCsrfToken()` 递增规则和 `getSessionGeneration()`。
+  - 登录成功开始新 generation；登出、`AUTH_REQUIRED` 和认证重置递增 generation。
+- `src/integrations/api/axios-instance.ts`：
+  - 401 仅在错误码为 `AUTH_REQUIRED` 且目标可信时清除 Token；`INVALID_CREDENTIALS` 保留 Token。
+  - 仅对相对 API 路径或实例配置的绝对 Base URL + 相对路径附加 CSRF；拒绝调用方绝对 URL、协议相对 URL、请求级 `baseURL` 覆盖及 API 前缀边界外路径。
+  - 路径匹配使用 URL 规范化并按下一段边界判断，拒绝 `/api-evil` 和 `..` 越界。
+  - 自动重试前检查请求体：JSON、FormData、Blob/File、ArrayBuffer 等允许；Stream / ReadableStream 不重试。
+  - CSRF 刷新按 generation single-flight；并发 403 共享同一刷新 Promise。
+  - 刷新成功仅在 generation 未变化时写入 Token；旧请求不会在新 Session 中重试。
+  - 旧刷新 Promise 的 `finally` 只清理自身，不清理新 generation 的刷新 Promise。
+  - 刷新错误和重试错误分别传播，不再用原始 403 掩盖后续错误。
+- `src/features/auth/api/auth-api.ts`：
+  - 登录成功调用 `beginSession()` 后写入响应 Token。
+  - 当前用户 401 归一化为未认证；Token 失效由 Axios 拦截器统一处理。
+  - `syncCsrfToken()` 在请求前记录 generation，写入响应 Token 前再次比对；Session 恢复期间发生登出/登录时拒绝迟到写入。
+- `src/features/auth/api/auth-mutations.ts`：
+  - 登出清理 Token 的唯一职责保留在 `logout()` API，Mutation 只移除 Auth Query，避免重复递增 generation。
+
+### 验证
+
+- 新增/调整测试覆盖：
+  - 401 错误码语义、登录失败保留 Token。
+  - Origin、协议相对 URL、请求级 baseURL、路径前缀与规范化边界。
+  - JSON / FormData / Blob / File 重试；Stream 不重试。
+  - 刷新 401/500、重试 500、最多重试一次。
+  - 并发刷新共享、并发失败共享、登出/重置后旧刷新失效、旧 Promise 不清理新 Promise。
+  - Session 恢复期间登出，`syncCsrfToken` 不写回旧 Token。
+- `pnpm test`：10 个测试文件 / 59 个测试通过。
+- `pnpm check`：通过。
+- `pnpm check:full`：通过。
+
+未开始：运行时后端联调、登录后跳转与路由守卫。
+
+---
+
+## Task 7D：Auth Data Layer Hardening（2026-12-12）
+
+### 实现
+
+- CSRF Token 单一数据源：
+  - `src/integrations/auth/csrf-token.ts` 继续独占 Token 存储、读取、更新与清理。
+  - `useCsrfSync` 的 Query Data 改为布尔同步完成标记，不保存 Token 字符串。
+  - `useLoginMutation` 只写入 `currentUser` 和同步完成标记，不写入 `csrfToken`。
+- Session 状态拆分：
+  - `useAuthSession` 区分 `isAuthenticated`、`isPending`、`isSessionReady`、`csrfError` 和 `error`。
+  - CSRF 同步失败不再伪装成未登录；用户已确认但 CSRF 未完成时 `isAuthenticated=true`、`isSessionReady=false`。
+- 统一认证失效：
+  - 新增 `src/integrations/auth/auth-events.ts`，只提供认证失效订阅/通知，不依赖 QueryClient。
+  - Axios 在可信 API 返回 `AUTH_REQUIRED` 时清除 Token 并发出通知；`INVALID_CREDENTIALS` 和未知 401 不触发。
+  - 新增 `AuthSessionBridge`，位于 `app/providers`，订阅通知并清理 `currentUser` 和 CSRF 同步 Query。
+  - Bridge 随 `AppProviders` 挂载，不产生可见 UI，也避免把 Auth API/页面拖入主 chunk。
+- 登出策略：
+  - 服务端成功和 `AUTH_REQUIRED`：清除本地认证状态。
+  - 网络错误、5xx、`INVALID_CREDENTIALS`：保留状态并向 Mutation 抛错，允许重试。
+  - `useLogoutMutation` 只在成功（包括 `AUTH_REQUIRED`）后清理 Auth Query。
+- 登录：
+  - 登录成功写入 Token、用户和同步标记。
+  - 登录失败不修改既有 Token、用户和 Query Cache。
+  - 当前没有其他 Feature 私有缓存；后续用户私有缓存清理约束已记录在计划中。
+
+### 验证
+
+- 新增/调整测试覆盖：
+  - Query Cache 不保存 Token，登录后只存在同步标记。
+  - `useAuthSession` 的已认证、未就绪、CSRF 失败、未登录和用户查询失败状态。
+  - `AUTH_REQUIRED` 清理 Token、currentUser 和 CSRF Query；`INVALID_CREDENTIALS` 不清理。
+  - 登出成功、`AUTH_REQUIRED`、网络错误、500 和 `INVALID_CREDENTIALS`。
+  - 登录失败保留认证状态。
+  - 真实 Axios 拦截器 + Auth API 的登录写 Token、AUTH_REQUIRED、登出错误路径。
+- `pnpm test`：12 个测试文件 / 78 个测试通过。
+- `pnpm check`：通过。
+- `pnpm build`：通过。
+- `pnpm check:full`：通过。
+
+未开始：登录/注册表单接线、登录后跳转和路由守卫（由 Task 7E 完成）。
+
+---
+
+## Task 7E：Auth Flow Integration（最小范围，2026-12-12）
+
+### 实现
+
+- 登录表单接入 `useLoginMutation`：
+  - 成功后跳转 `/`。
+  - `INVALID_CREDENTIALS` 与通用失败使用 `toast.info`。
+  - 使用 Mutation pending 状态禁用提交。
+- 注册表单接入 `useRegisterMutation`：
+  - 成功后回到 `/login`；当前后端注册不建立 Session。
+  - `EMAIL_TAKEN` 与通用失败使用 `toast.info`。
+- `/` 增加登录守卫：
+  - `beforeLoad` 通过 Router Context 的 QueryClient 调用 `currentUserQueryOptions`。
+  - 未认证重定向 `/login`。
+  - 已认证渲染空白根页面，不包含用户状态组件。
+- 保留现有字段校验与“只提示第一个失败字段”的 `toast.info` 行为。
+- 未实现登出 UI、路由守卫之外的权限控制、业务页面或用户状态组件。
+
+### 验证
+
+- 表单测试：
+  - 登录成功跳转 `/`。
+  - 登录失败提示且不跳转。
+  - 注册成功跳转 `/login`。
+  - 注册邮箱冲突提示且不跳转。
+  - 原有登录/注册字段校验顺序保持。
+- 根路由守卫测试：
+  - 未认证重定向 `/login`。
+  - 已认证允许进入。
+- `pnpm test`：13 个测试文件 / 84 个测试通过。
+- `pnpm check`：通过。
+- `pnpm build`：通过。
+
+未开始：登出 UI、业务页面、完整权限体系和运行时后端联调。
 
 ---
 
 ## 未开始事项
 
 - Feature Query Key / Options / Mutation 规范（等待首批业务模块）。
-- Cookie Session + CSRF 集成（等待 API-003 登录 CSRF 策略）。
+- 真实登录/注册表单提交、登录后跳转、`_authenticated` 路由守卫与运行时后端联调。
 - 任何后端接口的运行时调用验证与 UI 实现（明确不做）。
 
 ## 下一步门禁
 
-1. 后端明确 API-003 登录 CSRF 策略。
+1. Auth API 与 CSRF Hardening 已完成；新增受保护写接口必须复用统一 Axios 实例，不得绕过 CSRF 目标与重试策略。
 2. 首个业务模块创建后，补充 Feature Query Key / Options / Mutation。
 3. 本阶段继续不调用后端接口、不做 UI。

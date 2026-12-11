@@ -110,7 +110,7 @@
 - **Axios**：`timeout`、`withCredentials`、`Accept` 和错误请求行为保持不变；`resolveBaseUrl` 仅提取为可测试纯函数，空值、相对路径、绝对 URL、非法地址均有测试。
 - **Orval 生成代码**：`src/integrations/api/generated/**` 无改动，`pnpm api:check` 通过（146 文件）。
 - **Mutator**：仅导入顺序调整；请求配置合并与 `return response.data` 行为不变，signal 透传和返回值均有测试。
-- **Session / CSRF**：没有修改认证、Cookie 或 CSRF 请求处理；没有接入真实登录/注册请求，API-003 仍待后端明确。
+- **Session / CSRF**：没有修改认证、Cookie 或 CSRF 请求处理；没有接入真实登录/注册请求。Stage 5.4 时 API-003 仍待确认；后续已按后端实现确认登录/注册不要求 CSRF。
 - **401 / 403**：错误归一化逻辑未改变；标准 envelope、非标准错误体、普通 Error、无 response 网络错误和未知值均有测试。
 - **TanStack Query**：`query-client` 未修改；`query-provider` 仅调整导入顺序，没有改变 Provider 或缓存语义。
 - **媒体 / Range**：本阶段未修改媒体、二进制或 Range 相关代码。
@@ -136,7 +136,7 @@
 | `check:architecture` | 当前依赖人工检查，新增 Feature 后可能漏掉深层导入          | Feature 增加或出现跨模块依赖时评估专用规则/脚本           |
 | MSW 未接入           | 没有 HTTP 边界测试；当前 API 测试以单元测试和 adapter 为主 | 首个 Query / Mutation 集成测试出现时评估                  |
 | 覆盖率门槛未设置     | 无法用数字阻止测试覆盖回退                                 | 测试量和业务风险增长后再评估                              |
-| API-003 登录 CSRF    | 登录/注册仍为占位提交，不能接入真实后端                    | 后端明确策略后再接真实 API                                |
+| API-003 登录 CSRF    | 策略已确认：登录/注册不要求 CSRF；登录/注册仍为占位提交    | 接入真实 API 时使用登录响应返回的 Token                   |
 | 路由 pending UI      | 默认 pending fallback 已被用户移除，当前没有全局 pending   | 使用 loader / beforeLoad 前补路由级 pending，避免导航空白 |
 | 表单错误处理         | 当前 `void` 只适用于占位提交，真实请求失败会被静默丢弃     | 接 API 时改为 `.catch()` + `form.setError('root', ...)`   |
 | 认证页容器契约       | `AuthPage` 仍隐含必须放在 Card 内                          | 后续认证页布局重构时再解耦                                |

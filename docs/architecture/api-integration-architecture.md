@@ -226,9 +226,11 @@ Query 的 queryFn 应把 TanStack Query 提供的 AbortSignal 传递至生成 AP
 
 若跨站部署需要 `SameSite=None`，还必须使用 `Secure`，并考虑浏览器第三方 Cookie 限制。具体属性只能由后端真实配置确认，不能从当前 OpenAPI 推断。
 
-### 6.5 登录 CSRF 待确认
+### 6.5 登录 CSRF 策略
 
-目前 CSRF 获取接口描述为需要认证（401），但登录前尚无已认证 Session。后端必须说明登录请求本身如何防范 Login CSRF（例如 Origin 校验或专门的预认证 CSRF 流程）。不能简单假设登录请求可使用登录成功后才返回的 Token。
+后端已确认：注册与登录不挂认证，也不要求 CSRF；登录成功响应返回 `csrfToken`，后续认证写请求通过 `X-CSRF-Token` 使用该 Token。`GET /user/auth/csrf` 可在已有 Session 时重新获取 Token。
+
+Login CSRF 的当前风险缓解是 JSON Content-Type、浏览器 CORS 预检、精确 Origin 白名单和 `SameSite=Lax` Session Cookie。后端没有对登录路由提供显式 Origin/Referer 校验或预认证 CSRF Token；前端不得自行发明 Login CSRF Token。若需要更强防护，应由后端新增对应策略。
 
 ## 7. TanStack Query 层
 
@@ -339,9 +341,11 @@ src/
 
 ## 11. 不在本规范中提前决定的内容
 
+> 以下事项已由 Stage 3 对后端实现的确认覆盖，当前契约以 [当前 API 领域映射](./current-api-domain-map.md) 为准；本节保留“规范阶段不提前决定”的历史边界。
+
 - Session Cookie 的名称、Domain、SameSite、Secure、HttpOnly、Path 与 Max-Age。
 - CSRF Header 的精确名称和受保护操作清单。
-- 登录前 CSRF 防护机制。
+- 登录前 CSRF 防护机制（已确认：登录/注册不要求 CSRF；登录响应返回后续写请求 Token）。
 - 后端最终错误 JSON schema 与错误码体系。
 - 时间戳是 Unix 秒还是毫秒。
 - 媒体 Range 响应的确切 Header 和 Content-Type。

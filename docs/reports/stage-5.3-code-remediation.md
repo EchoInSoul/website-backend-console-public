@@ -107,7 +107,7 @@
 | `check:architecture` | 当前 Feature 数量少，专用规则收益低；边界暂由 `import/no-cycle` 和人工审查 | 前端工程            | Feature 增加或出现跨模块深层导入时重新评估                         |
 | MSW                  | 当前测试集中在纯逻辑和配置，没有 HTTP 边界场景                             | 后续 Feature 开发   | 首个 Query / Mutation 集成测试出现时评估是否接入                   |
 | 覆盖率门槛           | 当前测试量小，过早设门槛容易诱导低价值测试                                 | 前端工程            | 测试量和业务风险增长后再评估                                       |
-| API-003 登录 CSRF    | 后端策略未明确；登录/注册保持占位提交，不发起真实请求                      | 后端 / API 接入     | 后端明确策略后接入真实 API                                         |
+| API-003 登录 CSRF    | 本阶段时后端策略未明确；后续已确认登录/注册不要求 CSRF                     | 后端 / API 接入     | 按已确认策略接入真实 API                                           |
 | 表单 Promise 错误    | 当前 `void` 只适用于占位提交；真实请求失败会被静默丢弃                     | API 接入            | 接入 API 时改为 `.catch()`，并用 `form.setError('root', ...)` 展示 |
 | 路由 pending UI      | 用户已移除默认 pending fallback，当前没有全局 pending 占位                 | 路由 / 后续 Feature | 使用 loader / beforeLoad 前设计路由级 pending，避免导航长时间空白  |
 | AuthPage 容器契约    | `AuthPage` 仍渲染 `CardHeader` / `CardContent`，隐含必须放在 Card 内       | 后续认证页重构      | 重新设计认证页布局时再解耦，不在本次整改扩大范围                   |

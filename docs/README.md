@@ -41,6 +41,8 @@
 | [Stage 5 实施计划](plans/stage-5-code-standards-and-local-quality.md)                           | 代码规范与本地质量体系的任务、边界、调整意见与验收标准。 |
 | [Stage 3 实施计划](plans/stage-3-openapi-and-api-integration-plan.md)                           | OpenAPI 契约审查与 API 集成任务、门禁与验收标准。        |
 | [Stage 3 实施记录](plans/stage-3-implementation-record.md)                                      | 快照基线、文档拆分、契约确认状态与验证记录。             |
+| [CSRF Interceptor Hardening 计划](plans/csrf-interceptor-hardening-plan.md)                     | CSRF 401 语义、目标限制、请求体重放与 Session generation |
+| [Auth Data Layer Hardening 计划](plans/auth-data-layer-hardening-plan.md)                       | Token 单一数据源、Session 状态、认证失效与登出语义       |
 | [Stage 2 实施计划](plans/stage-2-routing-and-project-standards.md)                              | 文件路由与项目架构规范化的任务、边界、验收标准与交付物。 |
 | [Stage 2 实施记录](plans/stage-2-implementation-record.md)                                      | 基线检查、执行结果、验证记录与未解决问题。               |
 | [Stage 1 实施计划](plans/Stage-1-Engineering-Foundation-Standardization-Implementation-Plan.md) | 工程基础规范化阶段计划。                                 |
@@ -85,7 +87,11 @@ Stage 2 已按文档规范完成，未修改 `src/` 业务代码。
 
 Stage 3 API 基础设施已完成：Axios、Orval、TanStack Query、MSW 已安装；Orval 客户端、统一 Axios、错误归一化、QueryClient / Provider 与 Router Context 已接入。本阶段不调用后端接口、不实现 UI。
 
-Stage 3 P0 契约已按后端实现（`f6e452e`）确认：Session Cookie、CSRF Header、CORS、401/403 错误码均已记录；API-003 登录 CSRF 策略仍待后端明确。
+Stage 3 P0 契约已按后端实现（`f6e452e`）确认：Session Cookie、CSRF Header、CORS、401/403 错误码均已记录；API-003 已确认登录/注册不要求 CSRF，登录响应返回后续写请求所需 Token。
+
+Stage 3 CSRF Interceptor Hardening 已完成：401 按错误码清理、CSRF 目标 Origin/路径限制、请求体重放检查、Session 恢复迟到写入保护，以及带 Session generation 的 single-flight 刷新均已实现；当前 10 个测试文件 / 59 个测试通过。记录见 [Stage 3 实施记录](plans/stage-3-implementation-record.md#task-7ccsrf-interceptor-hardening2026-12-12)。
+
+Stage 3 Auth Data Layer Hardening 已完成：CSRF Token 只保留在内存 Module 中，Query 仅保存同步完成标记；`useAuthSession` 拆分 `isAuthenticated`、`isPending`、`isSessionReady` 和 `csrfError`；`AUTH_REQUIRED` 通过认证失效通知清理 currentUser 与认证 Query；登出网络错误和 5xx 保留本地状态。当前 12 个测试文件 / 78 个测试通过。记录见 [Stage 3 实施记录](plans/stage-3-implementation-record.md#task-7dauth-data-layer-hardening2026-12-12)。
 
 Stage 5.0 只读审查已通过用户验收。Stage 5.1 已完成并提交代码规范文档。
 
@@ -95,10 +101,11 @@ Stage 5.3 现有代码整改已完成：移除越过依赖边界的 `components/
 
 Stage 5.4 本地质量验收已完成：格式、Lint、类型、测试、API 生成检查和构建全部通过；架构边界与 API 数据层回归项已人工复核；已验证 `pnpm check` 失败时返回非零退出码。验收报告见 [Stage 5 本地质量验收报告](reports/stage-5-local-quality-acceptance.md)，等待用户最终确认。
 
-Stage 5.5.3 Architecture Guard 已实施：`import/no-restricted-paths` 已接入主 ESLint 配置，Feature/Routes/Integrations/基础层边界和 i18n 公开 Hook 已纳入检查；fixture 测试覆盖正向与反向场景。`pnpm check` 与 `pnpm check:full` 均通过（7 个测试文件 / 21 个测试）。记录见 [Stage 5.5.3 Guard 实施记录](reports/stage-5.5.3-architecture-guard-implementation.md)。
+Stage 5.5.3 Architecture Guard 已实施：`import/no-restricted-paths` 已接入主 ESLint 配置，Feature/Routes/Integrations/基础层边界和 i18n 公开 Hook 已纳入检查；fixture 测试覆盖正向与反向场景。`pnpm check` 与 `pnpm check:full` 均通过（10 个测试文件 / 36 个测试）。记录见 [Stage 5.5.3 Guard 实施记录](reports/stage-5.5.3-architecture-guard-implementation.md)。
 
 ## 7. 修订记录
 
+- Stage 3 Auth Data Layer Hardening（2026-12-12）：CSRF Token 单一数据源；拆分 `isAuthenticated` / `isSessionReady`；增加认证失效通知与 Auth 缓存 Bridge；明确登出错误策略。
 - Stage 5.5.3（2026-12-12）：实施 Architecture Guard；接入 ESLint，增加 Zone 规则、fixture 测试和动态 Feature 约束。
 - Stage 5.5（2026-12-12）：完成质量体系长期维护审查，识别 Architecture Guard 缺口并确定收尾条件。
 - Stage 5.4（2026-12-12）：完成本地质量验收；所有检查命令通过，生成验收报告并确认无远程 CI/CD。
@@ -107,7 +114,7 @@ Stage 5.5.3 Architecture Guard 已实施：`import/no-restricted-paths` 已接�
 - Stage 5.1（2026-12-12）：新增 Stage 5 代码规范索引、8 份代码规范文档、Stage 5.0 审查报告；Stage 5 计划移至 `docs/plans/`。
 - Stage 3 Draft 1.0（2026-12-11）：新增 API 集成架构、API 契约规范、当前契约审查与 Stage 3 实施计划；完成 OpenAPI 快照基线。
 - Stage 3 API 基础设施（2026-12-12）：安装 Axios、Orval、TanStack Query、MSW；接入生成客户端、统一 Axios、QueryClient / Provider 与 Router Context；增加 `api:check`。
-- Stage 3 契约确认（2026-12-12）：按后端 `f6e452e` 确认 P0 的 Session Cookie、CSRF、CORS 与错误码；API-003 登录 CSRF 策略待后端明确。
+- Stage 3 契约确认（2026-12-12）：按后端 `f6e452e` 确认 P0 的 Session Cookie、CSRF、CORS 与错误码；API-003 确认登录/注册不要求 CSRF，登录响应返回后续写请求 Token。
 - v1.1（2026-12-11）：合并审查修订 R-01 至 R-09；修正 SPA 现状、Nitro 现状与 QueryClient API 表述；明确自动化检查仅评估、不修改 ESLint 配置。详见 [Stage 2 实施计划](plans/stage-2-routing-and-project-standards.md#0-修订说明)。
 - v1.0：初始规范基线。
 

@@ -10,14 +10,15 @@
 
 ## 1. 状态分类
 
-| 状态类型                   | 示例                                   | 首选归属                                  |
-| -------------------------- | -------------------------------------- | ----------------------------------------- |
-| 服务端数据、缓存、请求状态 | 当前用户、列表、详情、统计             | TanStack Query                            |
-| 路由状态                   | 路径参数、分页、筛选、排序             | TanStack Router Search Params             |
-| 页面局部交互状态           | 弹窗、菜单、输入焦点                   | React 本地 state                          |
-| 表单状态                   | 字段值、校验错误、提交中               | 项目表单方案（`react-hook-form` + `zod`） |
-| 跨页面客户端状态           | 主题、语言、经批准的应用级偏好         | 明确的 Provider / 轻量状态方案            |
-| 认证状态                   | 当前用户、Session 恢复状态、CSRF Token | 认证 Feature 或经批准的认证适配层         |
+| 状态类型                   | 示例                           | 首选归属                                  |
+| -------------------------- | ------------------------------ | ----------------------------------------- |
+| 服务端数据、缓存、请求状态 | 当前用户、列表、详情、统计     | TanStack Query                            |
+| 路由状态                   | 路径参数、分页、筛选、排序     | TanStack Router Search Params             |
+| 页面局部交互状态           | 弹窗、菜单、输入焦点           | React 本地 state                          |
+| 表单状态                   | 字段值、校验错误、提交中       | 项目表单方案（`react-hook-form` + `zod`） |
+| 跨页面客户端状态           | 主题、语言、经批准的应用级偏好 | 明确的 Provider / 轻量状态方案            |
+| 认证状态                   | 当前用户、Session 恢复状态     | 认证 Feature                              |
+| CSRF 凭证                  | CSRF Token                     | `integrations/auth/csrf-token.ts`         |
 
 - MUST：状态由最接近其生命周期的层管理。
 - MUST NOT：为了“统一”把所有状态放进全局 Store 或 Context。
@@ -78,9 +79,11 @@ const mediaDetailKey = ['media', 'detail', mediaId] as const
 
 - MUST：Session Cookie 由浏览器管理，前端不读取或伪造 HttpOnly Cookie。
 - MUST：CSRF Token 与 Session Cookie 是不同概念；当前后端使用 `X-CSRF-Token`。
+- MUST：`integrations/auth/csrf-token.ts` 是 CSRF Token 的唯一事实来源；Query Data 不得保存第二份 Token。
+- MUST：认证状态与 Session 就绪状态分开表达；CSRF 同步失败不能伪装成未登录。
 - MUST：认证状态恢复、登出和 401 处理集中管理，不在页面重复实现。
 - MUST NOT：在 Stage 5 整改中改变现有认证、CSRF 或 API 错误协议。
-- 当前后端 P0 契约已确认；登录 CSRF 策略仍待后端明确，前端不猜测。
+- 当前后端 P0 契约已确认；登录/注册不要求 CSRF，登录响应返回后续写请求所需 Token。登录路由没有显式 Login CSRF Token，风险缓解和残余风险见 [API 集成架构](../architecture/api-integration-architecture.md#65-登录-csrf-策略)。
 
 ## 7. 全局状态准入
 
@@ -98,13 +101,13 @@ const mediaDetailKey = ['media', 'detail', mediaId] as const
 
 ## 9. 自动化与人工检查
 
-| 规则                 | 工具                | 当前状态       |
-| -------------------- | ------------------- | -------------- |
-| 类型安全             | TypeScript          | 已配置         |
-| Query Key / 缓存行为 | 代码审查 + 测试     | 部分缺失       |
-| 服务端状态唯一来源   | 代码审查            | 人工           |
-| Loader / Query 边界  | 代码审查            | 人工           |
-| 认证 / CSRF 协议     | 代码审查 + 后端契约 | 已确认，未实现 |
+| 规则                 | 工具                | 当前状态                            |
+| -------------------- | ------------------- | ----------------------------------- |
+| 类型安全             | TypeScript          | 已配置                              |
+| Query Key / 缓存行为 | 代码审查 + 测试     | 部分缺失                            |
+| 服务端状态唯一来源   | 代码审查            | 人工                                |
+| Loader / Query 边界  | 代码审查            | 人工                                |
+| 认证 / CSRF 协议     | 代码审查 + 后端契约 | 已确认；登录/注册与根路由守卫已接入 |
 
 ## 10. 检查清单
 
