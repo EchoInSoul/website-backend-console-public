@@ -35,7 +35,8 @@ export function LoginForm({ className }: LoginFormProps) {
   })
 
   async function onSubmit(_values: LoginFormValues) {
-    // UI-only placeholder. Wire this to the API layer after API-003 is resolved.
+    // UI-only placeholder. When wiring the API, catch failures and surface them
+    // via form.setError('root', ...) instead of discarding the promise.
     setNotice(null)
     setIsLoading(true)
     await new Promise((resolve) => setTimeout(resolve, 300))
@@ -47,7 +48,7 @@ export function LoginForm({ className }: LoginFormProps) {
     <Form {...form}>
       <form
         noValidate
-        onSubmit={form.handleSubmit(onSubmit)}
+        onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
         className={cn('flex flex-col gap-4', className)}
       >
         <FormField

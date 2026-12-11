@@ -1,3 +1,4 @@
+import { Languages } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '#/components/ui/button'
 import { useLocale } from '#/integrations/i18n/use-locale'
@@ -11,12 +12,13 @@ export function LocaleToggle() {
     <Button
       type="button"
       variant="ghost"
-      size="sm"
+      size="icon"
       onClick={() => void setLocale(nextLocale)}
       aria-label={t('common.language.toggle')}
-      className="h-8 px-2 text-xs font-medium"
+      title={t('common.language.toggle')}
+      className="size-8"
     >
-      {locale === 'zh-CN' ? 'EN' : '中'}
+      <Languages className="size-[18px]" aria-hidden="true" />
     </Button>
   )
 }

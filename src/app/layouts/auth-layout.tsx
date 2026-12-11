@@ -1,6 +1,8 @@
-import type { ReactNode } from 'react'
 import { Logo } from '#/assets/logo'
 import { Card } from '#/components/ui/card'
+import { LocaleToggle } from './locale-toggle'
+import { ThemeToggle } from './theme-toggle'
+import type { ReactNode } from 'react'
 
 type AuthLayoutProps = {
   children: ReactNode
@@ -14,7 +16,13 @@ export function AuthLayout({ children }: AuthLayoutProps) {
           <Logo aria-hidden="true" />
           <span className="text-xl font-medium">Console</span>
         </div>
-        <Card className="w-full rounded-[7px]">{children}</Card>
+        <Card className="relative w-full rounded-[7px]">
+          <div className="absolute right-4 top-4 z-10 flex items-center gap-1">
+            <LocaleToggle />
+            <ThemeToggle />
+          </div>
+          {children}
+        </Card>
       </div>
     </main>
   )

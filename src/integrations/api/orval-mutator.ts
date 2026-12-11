@@ -1,5 +1,5 @@
-import type { AxiosRequestConfig } from 'axios'
 import { axiosInstance } from './axios-instance'
+import type { AxiosRequestConfig } from 'axios'
 
 export const customInstance = async <T>(
   config: AxiosRequestConfig,

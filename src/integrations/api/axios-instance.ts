@@ -1,15 +1,15 @@
 import axios from 'axios'
 
-function resolveBaseUrl(): string {
-  const value = import.meta.env.VITE_API_BASE_URL?.trim()
+export function resolveBaseUrl(value: string | undefined): string {
+  const normalized = value?.trim()
 
-  if (!value) {
+  if (!normalized) {
     return ''
   }
 
-  if (!value.startsWith('/')) {
+  if (!normalized.startsWith('/')) {
     try {
-      new URL(value)
+      new URL(normalized)
     } catch {
       throw new Error(
         'VITE_API_BASE_URL must be an absolute URL or a root-relative path.',
@@ -17,11 +17,11 @@ function resolveBaseUrl(): string {
     }
   }
 
-  return value.replace(/\/+$/, '')
+  return normalized.replace(/\/+$/, '')
 }
 
 export const axiosInstance = axios.create({
-  baseURL: resolveBaseUrl(),
+  baseURL: resolveBaseUrl(import.meta.env.VITE_API_BASE_URL),
   timeout: 30_000,
   withCredentials: true,
   headers: {

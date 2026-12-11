@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react'
 import { LocaleProvider } from '#/integrations/i18n/locale-provider'
 import { QueryProvider } from '#/integrations/query/query-provider'
 import { ThemeProvider } from '#/integrations/theme/theme-provider'
+import type { ReactNode } from 'react'
 
 type AppProvidersProps = {
   children: ReactNode
