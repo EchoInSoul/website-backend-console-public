@@ -1,9 +1,30 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { LoginForm } from './login-form'
 import { RegisterForm } from './register-form'
+import type { ReactNode } from 'react'
+import type { AuthUser } from '../api/auth-api'
+
+const { loginMock, registerMock, navigateMock } = vi.hoisted(() => ({
+  loginMock: vi.fn(),
+  registerMock: vi.fn(),
+  navigateMock: vi.fn(),
+}))
+
+vi.mock('../api/auth-api', () => ({
+  fetchCurrentUser: vi.fn(),
+  login: loginMock,
+  logout: vi.fn(),
+  register: registerMock,
+  syncCsrfToken: vi.fn(),
+}))
+
+vi.mock('@tanstack/react-router', () => ({
+  useNavigate: () => navigateMock,
+}))
 
 vi.mock('sonner', () => ({
   toast: {
@@ -17,6 +38,31 @@ vi.mock('react-i18next', () => ({
   }),
 }))
 
+const user: AuthUser = {
+  id: 'user-1',
+  username: 'user_name',
+  email: 'user@example.com',
+  nickname: 'User',
+  avatar: null,
+  role: 'user',
+  status: 'active',
+  createdAt: 1_700_000_000,
+  updatedAt: 1_700_000_000,
+}
+
+function renderWithQuery(children: ReactNode) {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      mutations: { retry: false },
+      queries: { retry: false },
+    },
+  })
+
+  return render(
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>,
+  )
+}
+
 describe('auth form validation feedback', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -27,25 +73,25 @@ describe('auth form validation feedback', () => {
   })
 
   it('shows only the first login message and advances in field order', async () => {
-    const user = userEvent.setup()
-    render(<LoginForm />)
+    const userEventInstance = userEvent.setup()
+    renderWithQuery(<LoginForm />)
 
     const submit = screen.getByRole('button', {
       name: 'auth.login.submit',
     })
 
-    await user.click(submit)
+    await userEventInstance.click(submit)
 
     await waitFor(() => {
       expect(toast.info).toHaveBeenCalledTimes(1)
       expect(toast.info).toHaveBeenLastCalledWith('auth.login.missingEmail')
     })
 
-    await user.type(
+    await userEventInstance.type(
       screen.getByLabelText('auth.login.email'),
       'user@example.com',
     )
-    await user.click(submit)
+    await userEventInstance.click(submit)
 
     await waitFor(() => {
       expect(toast.info).toHaveBeenCalledTimes(2)
@@ -56,14 +102,14 @@ describe('auth form validation feedback', () => {
   })
 
   it('shows the next register message only after previous fields are filled', async () => {
-    const user = userEvent.setup()
-    render(<RegisterForm />)
+    const userEventInstance = userEvent.setup()
+    renderWithQuery(<RegisterForm />)
 
     const submit = screen.getByRole('button', {
       name: 'auth.register.submit',
     })
 
-    await user.click(submit)
+    await userEventInstance.click(submit)
 
     await waitFor(() => {
       expect(toast.info).toHaveBeenCalledTimes(1)
@@ -72,23 +118,26 @@ describe('auth form validation feedback', () => {
       )
     })
 
-    await user.type(screen.getByLabelText('auth.register.nickname'), 'tester')
-    await user.click(submit)
+    await userEventInstance.type(
+      screen.getByLabelText('auth.register.nickname'),
+      'tester',
+    )
+    await userEventInstance.click(submit)
 
     await waitFor(() => {
       expect(toast.info).toHaveBeenCalledTimes(2)
       expect(toast.info).toHaveBeenLastCalledWith('auth.register.missingEmail')
     })
 
-    await user.type(
+    await userEventInstance.type(
       screen.getByLabelText('auth.register.email'),
       'user@example.com',
     )
-    await user.type(
+    await userEventInstance.type(
       screen.getByLabelText('auth.register.password'),
       'password123',
     )
-    await user.click(submit)
+    await userEventInstance.click(submit)
 
     await waitFor(() => {
       expect(toast.info).toHaveBeenCalledTimes(3)
@@ -98,5 +147,149 @@ describe('auth form validation feedback', () => {
     })
 
     expect(document.querySelector('[data-slot="form-message"]')).toBeNull()
+  })
+})
+
+describe('auth form submission', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  afterEach(() => {
+    cleanup()
+  })
+
+  it('logs in and redirects to the blank root page', async () => {
+    loginMock.mockResolvedValue({ user, csrfToken: 'csrf-token' })
+    const userEventInstance = userEvent.setup()
+    renderWithQuery(<LoginForm />)
+
+    await userEventInstance.type(
+      screen.getByLabelText('auth.login.email'),
+      user.email,
+    )
+    await userEventInstance.type(
+      screen.getByLabelText('auth.login.password'),
+      'password123',
+    )
+    await userEventInstance.click(
+      screen.getByRole('button', { name: 'auth.login.submit' }),
+    )
+
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith({ to: '/' }))
+    expect(loginMock).toHaveBeenCalledWith(
+      {
+        email: user.email,
+        password: 'password123',
+      },
+      expect.any(Object),
+    )
+    expect(toast.info).not.toHaveBeenCalled()
+  })
+
+  it('shows an invalid credentials message without navigating', async () => {
+    loginMock.mockRejectedValue({
+      isAxiosError: true,
+      response: {
+        data: { error: { code: 'INVALID_CREDENTIALS' } },
+        status: 401,
+      },
+    })
+    const userEventInstance = userEvent.setup()
+    renderWithQuery(<LoginForm />)
+
+    await userEventInstance.type(
+      screen.getByLabelText('auth.login.email'),
+      user.email,
+    )
+    await userEventInstance.type(
+      screen.getByLabelText('auth.login.password'),
+      'wrong-password',
+    )
+    await userEventInstance.click(
+      screen.getByRole('button', { name: 'auth.login.submit' }),
+    )
+
+    await waitFor(() =>
+      expect(toast.info).toHaveBeenLastCalledWith(
+        'auth.login.invalidCredentials',
+      ),
+    )
+    expect(navigateMock).not.toHaveBeenCalled()
+  })
+
+  it('registers and redirects to login', async () => {
+    registerMock.mockResolvedValue(user)
+    const userEventInstance = userEvent.setup()
+    renderWithQuery(<RegisterForm />)
+
+    await userEventInstance.type(
+      screen.getByLabelText('auth.register.nickname'),
+      user.nickname,
+    )
+    await userEventInstance.type(
+      screen.getByLabelText('auth.register.email'),
+      user.email,
+    )
+    await userEventInstance.type(
+      screen.getByLabelText('auth.register.password'),
+      'password123',
+    )
+    await userEventInstance.type(
+      screen.getByLabelText('auth.register.confirmPassword'),
+      'password123',
+    )
+    await userEventInstance.click(
+      screen.getByRole('button', { name: 'auth.register.submit' }),
+    )
+
+    await waitFor(() =>
+      expect(navigateMock).toHaveBeenCalledWith({ to: '/login' }),
+    )
+    expect(registerMock).toHaveBeenCalledWith(
+      {
+        nickname: user.nickname,
+        email: user.email,
+        password: 'password123',
+      },
+      expect.any(Object),
+    )
+  })
+
+  it('shows an email-taken message without navigating', async () => {
+    registerMock.mockRejectedValue({
+      isAxiosError: true,
+      response: {
+        data: { error: { code: 'EMAIL_TAKEN' } },
+        status: 409,
+      },
+    })
+    const userEventInstance = userEvent.setup()
+    renderWithQuery(<RegisterForm />)
+
+    await userEventInstance.type(
+      screen.getByLabelText('auth.register.nickname'),
+      user.nickname,
+    )
+    await userEventInstance.type(
+      screen.getByLabelText('auth.register.email'),
+      user.email,
+    )
+    await userEventInstance.type(
+      screen.getByLabelText('auth.register.password'),
+      'password123',
+    )
+    await userEventInstance.type(
+      screen.getByLabelText('auth.register.confirmPassword'),
+      'password123',
+    )
+    await userEventInstance.click(
+      screen.getByRole('button', { name: 'auth.register.submit' }),
+    )
+
+    await waitFor(() =>
+      expect(toast.info).toHaveBeenLastCalledWith('auth.register.emailTaken'),
+    )
+    expect(navigateMock).not.toHaveBeenCalled()
   })
 })

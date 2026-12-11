@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from '@tanstack/react-router'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
 import { Button } from '#/components/ui/button'
@@ -12,7 +13,9 @@ import {
   FormLabel,
 } from '#/components/ui/form'
 import { Input } from '#/components/ui/input'
+import { normalizeApiError } from '#/integrations/api/api-error'
 import { cn } from '#/lib/utils'
+import { useLoginMutation } from '../api/auth-mutations'
 import { createLoginFormSchema } from '../schemas/login-schema'
 import type { FieldErrors } from 'react-hook-form'
 import type { LoginFormValues } from '../schemas/login-schema'
@@ -23,8 +26,8 @@ type LoginFormProps = {
 
 export function LoginForm({ className }: LoginFormProps) {
   const { t } = useTranslation()
-  const [isLoading, setIsLoading] = useState(false)
-  const [notice, setNotice] = useState<string | null>(null)
+  const navigate = useNavigate()
+  const loginMutation = useLoginMutation()
   const formSchema = useMemo(() => createLoginFormSchema(t), [t])
 
   const form = useForm<LoginFormValues>({
@@ -35,14 +38,25 @@ export function LoginForm({ className }: LoginFormProps) {
     },
   })
 
-  async function onSubmit(_values: LoginFormValues) {
-    // UI-only placeholder. When wiring the API, catch failures and surface them
-    // via form.setError('root', ...) instead of discarding the promise.
-    setNotice(null)
-    setIsLoading(true)
-    await new Promise((resolve) => setTimeout(resolve, 300))
-    setNotice(t('auth.login.pendingIntegration'))
-    setIsLoading(false)
+  async function onSubmit(values: LoginFormValues) {
+    if (loginMutation.isPending) {
+      return
+    }
+
+    try {
+      await loginMutation.mutateAsync(values)
+    } catch (error) {
+      const apiError = normalizeApiError(error)
+
+      toast.info(
+        apiError.code === 'INVALID_CREDENTIALS'
+          ? t('auth.login.invalidCredentials')
+          : t('auth.login.failed'),
+      )
+      return
+    }
+
+    await navigate({ to: '/' })
   }
 
   function onInvalid(errors: FieldErrors<LoginFormValues>) {
@@ -96,16 +110,14 @@ export function LoginForm({ className }: LoginFormProps) {
             </FormItem>
           )}
         />
-        {notice ? (
-          <p
-            role="status"
-            className="text-center text-sm text-muted-foreground"
-          >
-            {notice}
-          </p>
-        ) : null}
-        <Button type="submit" className="rounded-[7px]" disabled={isLoading}>
-          {isLoading ? t('auth.login.submitting') : t('auth.login.submit')}
+        <Button
+          type="submit"
+          className="rounded-[7px]"
+          disabled={loginMutation.isPending}
+        >
+          {loginMutation.isPending
+            ? t('auth.login.submitting')
+            : t('auth.login.submit')}
         </Button>
       </form>
     </Form>

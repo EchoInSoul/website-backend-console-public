@@ -31,7 +31,8 @@
       "missingEmail": "Please enter your email.",
       "invalidEmail": "Please enter a valid email address.",
       "missingPassword": "Please enter your password.",
-      "pendingIntegration": "Sign-in is not connected to the API yet."
+      "invalidCredentials": "Invalid email or password.",
+      "failed": "Invalid email or password."
     },
     "register": {
       "pageTitle": "Console Sign Up",
@@ -54,7 +55,8 @@
       "passwordWhitespace": "Password must not contain whitespace.",
       "missingConfirmPassword": "Please confirm your password.",
       "passwordMismatch": "Passwords don't match.",
-      "pendingIntegration": "Registration is not connected to the API yet."
+      "emailTaken": "This email is already registered.",
+      "failed": "Registration failed. Please try again."
     }
   }
 }

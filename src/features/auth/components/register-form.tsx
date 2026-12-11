@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from '@tanstack/react-router'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
 import { Button } from '#/components/ui/button'
@@ -12,7 +13,9 @@ import {
   FormLabel,
 } from '#/components/ui/form'
 import { Input } from '#/components/ui/input'
+import { normalizeApiError } from '#/integrations/api/api-error'
 import { cn } from '#/lib/utils'
+import { useRegisterMutation } from '../api/auth-mutations'
 import { createRegisterFormSchema } from '../schemas/register-schema'
 import type { FieldErrors } from 'react-hook-form'
 import type { RegisterFormValues } from '../schemas/register-schema'
@@ -23,8 +26,8 @@ type RegisterFormProps = {
 
 export function RegisterForm({ className }: RegisterFormProps) {
   const { t } = useTranslation()
-  const [isLoading, setIsLoading] = useState(false)
-  const [notice, setNotice] = useState<string | null>(null)
+  const navigate = useNavigate()
+  const registerMutation = useRegisterMutation()
   const formSchema = useMemo(() => createRegisterFormSchema(t), [t])
 
   const form = useForm<RegisterFormValues>({
@@ -37,14 +40,29 @@ export function RegisterForm({ className }: RegisterFormProps) {
     },
   })
 
-  async function onSubmit(_values: RegisterFormValues) {
-    // UI-only placeholder. When wiring the API, catch failures and surface them
-    // via form.setError('root', ...) instead of discarding the promise.
-    setNotice(null)
-    setIsLoading(true)
-    await new Promise((resolve) => setTimeout(resolve, 300))
-    setNotice(t('auth.register.pendingIntegration'))
-    setIsLoading(false)
+  async function onSubmit(values: RegisterFormValues) {
+    if (registerMutation.isPending) {
+      return
+    }
+
+    try {
+      await registerMutation.mutateAsync({
+        nickname: values.nickname,
+        email: values.email,
+        password: values.password,
+      })
+    } catch (error) {
+      const apiError = normalizeApiError(error)
+
+      toast.info(
+        apiError.code === 'EMAIL_TAKEN'
+          ? t('auth.register.emailTaken')
+          : t('auth.register.failed'),
+      )
+      return
+    }
+
+    await navigate({ to: '/login' })
   }
 
   function onInvalid(errors: FieldErrors<RegisterFormValues>) {
@@ -137,16 +155,12 @@ export function RegisterForm({ className }: RegisterFormProps) {
             </FormItem>
           )}
         />
-        {notice ? (
-          <p
-            role="status"
-            className="text-center text-sm text-muted-foreground"
-          >
-            {notice}
-          </p>
-        ) : null}
-        <Button type="submit" className="rounded-[7px]" disabled={isLoading}>
-          {isLoading
+        <Button
+          type="submit"
+          className="rounded-[7px]"
+          disabled={registerMutation.isPending}
+        >
+          {registerMutation.isPending
             ? t('auth.register.submitting')
             : t('auth.register.submit')}
         </Button>

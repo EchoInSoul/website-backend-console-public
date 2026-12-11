@@ -31,7 +31,8 @@
       "missingEmail": "请填写邮箱。",
       "invalidEmail": "请输入有效的邮箱地址。",
       "missingPassword": "请填写密码。",
-      "pendingIntegration": "登录接口尚未接入。"
+      "invalidCredentials": "邮箱或密码错误。",
+      "failed": "邮箱或密码错误。"
     },
     "register": {
       "pageTitle": "Console 注册",
@@ -54,7 +55,8 @@
       "passwordWhitespace": "密码不能包含空白字符。",
       "missingConfirmPassword": "请确认密码。",
       "passwordMismatch": "两次输入的密码不一致。",
-      "pendingIntegration": "注册接口尚未接入。"
+      "emailTaken": "该邮箱已被注册。",
+      "failed": "注册失败，请稍后重试。"
     }
   }
 }
