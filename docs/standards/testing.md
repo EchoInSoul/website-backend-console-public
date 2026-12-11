@@ -76,6 +76,13 @@ vi.mock('some-module')
 - MUST：API 测试不调用真实后端；优先使用单元测试，HTTP 边界需要时再评估 MSW。
 - SHOULD：Stage 5.3 已补充 mutator 请求配置与返回值、Axios `resolveBaseUrl` 各路径、`normalizeApiError`（含无 response 网络错误）和 AbortSignal 透传测试；后续继续覆盖 Feature 的 Query Key、缓存失效和 Mutation 行为。
 
+### 7.1 Architecture Guard 测试
+
+- Stage 5.5.3 已增加 `src/test/architecture.test.ts` 和 `tests/architecture/fixtures/`。
+- fixture 覆盖 Route -> 公开入口、同 Feature 内部导入、跨 Feature 深层导入、相对路径、`import type`、`export *`、字面量动态导入和反向依赖。
+- 测试断言 `import/no-restricted-paths` 的实际错误，不只检查 ESLint 退出码；被导入目标必须真实存在，避免 resolver 失败导致规则跳过。
+- 测试 fixture 不进入正常 ESLint 扫描；测试文件只关闭 Architecture Guard 规则，其他 ESLint 规则继续执行。
+
 ## 8. 生成代码
 
 - MUST：不手工修改 Orval 生成代码。
@@ -118,6 +125,7 @@ pnpm test:watch  # 本地监听
 | 测试执行        | Vitest          | 已配置                                 |
 | 非 watch 退出码 | `pnpm test`     | 已配置                                 |
 | 组件测试        | Testing Library | 已安装，未使用                         |
+| 架构约束        | ESLint fixture  | 已配置（Stage 5.5.3）                  |
 | HTTP Mock       | MSW（待评估）   | 已安装，未接入；暂无 HTTP 边界测试需求 |
 | 覆盖率          | Vitest coverage | 未配置                                 |
 | 测试质量        | 代码审查        | 人工                                   |

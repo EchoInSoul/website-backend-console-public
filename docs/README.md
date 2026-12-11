@@ -2,7 +2,7 @@
 
 > 文档集：Console 前端工程规范与阶段计划
 >
-> 状态：维护中（Stage 5.4 本地质量验收完成，等待最终确认）
+> 状态：维护中（Stage 5.5.3 Architecture Guard 已实施，等待最终确认）
 >
 > 适用范围：本项目 `src/` 下的前端应用代码
 
@@ -48,12 +48,15 @@
 
 ### 3.3 报告
 
-| 文档                                                                     | 说明                                                             |
-| ------------------------------------------------------------------------ | ---------------------------------------------------------------- |
-| [Stage 5.0 现状审查报告](reports/stage-5-current-state-audit.md)         | 工具链、代码抽样、基线命令、缺口与审查后工作区变化。             |
-| [Stage 5.2 工具链配置记录](reports/stage-5.2-toolchain-configuration.md) | ESLint / TypeScript / Prettier / 测试配置、Lint 结果与未解决项。 |
-| [Stage 5.3 代码整改记录](reports/stage-5.3-code-remediation.md)          | 边界修复、Lint 告警清零、API 测试补充与本地门禁结果。            |
-| [Stage 5 本地质量验收报告](reports/stage-5-local-quality-acceptance.md)  | 最终工具、命令、架构/API 回归结果与遗留风险。                    |
+| 文档                                                                               | 说明                                                             |
+| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| [Stage 5.0 现状审查报告](reports/stage-5-current-state-audit.md)                   | 工具链、代码抽样、基线命令、缺口与审查后工作区变化。             |
+| [Stage 5.2 工具链配置记录](reports/stage-5.2-toolchain-configuration.md)           | ESLint / TypeScript / Prettier / 测试配置、Lint 结果与未解决项。 |
+| [Stage 5.3 代码整改记录](reports/stage-5.3-code-remediation.md)                    | 边界修复、Lint 告警清零、API 测试补充与本地门禁结果。            |
+| [Stage 5.5 长期维护审查](reports/stage-5.5-maintenance-audit.md)                   | 质量体系审查、问题清单与 Stage 5 收尾判断。                      |
+| [Stage 5.5.2 Guard 设计](reports/stage-5.5-architecture-guard-design.md)           | Architecture Guard 规则、依赖矩阵与决策基线。                    |
+| [Stage 5.5.3 Guard 实施](reports/stage-5.5.3-architecture-guard-implementation.md) | Zone 实现、fixture 测试与门禁结果。                              |
+| [Stage 5 本地质量验收报告](reports/stage-5-local-quality-acceptance.md)            | 最终工具、命令、架构/API 回归结果与遗留风险。                    |
 
 ## 4. 规范优先级
 
@@ -92,8 +95,12 @@ Stage 5.3 现有代码整改已完成：移除越过依赖边界的 `components/
 
 Stage 5.4 本地质量验收已完成：格式、Lint、类型、测试、API 生成检查和构建全部通过；架构边界与 API 数据层回归项已人工复核；已验证 `pnpm check` 失败时返回非零退出码。验收报告见 [Stage 5 本地质量验收报告](reports/stage-5-local-quality-acceptance.md)，等待用户最终确认。
 
+Stage 5.5.3 Architecture Guard 已实施：`import/no-restricted-paths` 已接入主 ESLint 配置，Feature/Routes/Integrations/基础层边界和 i18n 公开 Hook 已纳入检查；fixture 测试覆盖正向与反向场景。`pnpm check` 与 `pnpm check:full` 均通过（6 个测试文件 / 19 个测试）。记录见 [Stage 5.5.3 Guard 实施记录](reports/stage-5.5.3-architecture-guard-implementation.md)。
+
 ## 7. 修订记录
 
+- Stage 5.5.3（2026-12-12）：实施 Architecture Guard；接入 ESLint，增加 Zone 规则、fixture 测试和动态 Feature 约束。
+- Stage 5.5（2026-12-12）：完成质量体系长期维护审查，识别 Architecture Guard 缺口并确定收尾条件。
 - Stage 5.4（2026-12-12）：完成本地质量验收；所有检查命令通过，生成验收报告并确认无远程 CI/CD。
 - Stage 5.3（2026-12-12）：完成现有代码整改；修复 `components/shared` 依赖边界、清零 Lint warning、补充 API 基础测试并验证 AbortSignal 链路。
 - Stage 5.2（2026-12-12）：完成 ESLint / TypeScript / Prettier / 测试工具链配置；启用 React Hooks recommended、导入排序、循环依赖、类型感知规则；新增 `check:full`。

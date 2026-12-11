@@ -115,15 +115,15 @@ import { useState } from 'react'
 
 ## 10. 自动化映射
 
-| 规则         | 工具                          | 当前状态                                         |
-| ------------ | ----------------------------- | ------------------------------------------------ |
-| 类型导入     | ESLint                        | 已配置                                           |
-| 重复导入     | `import/no-duplicates`        | 已配置                                           |
-| 导入位置     | `import/first`                | 已配置                                           |
-| 导入后空行   | `import/newline-after-import` | 已配置                                           |
-| 排序         | `import/order`                | 已启用 `warn`；Stage 5.3 已清零                  |
-| 循环依赖     | `import/no-cycle`             | 已启用 `error`；TS resolver                      |
-| Feature 边界 | `import/no-cycle` / 人工      | 循环检查已启用；Stage 5.3 已移除越界 shared 组件 |
+| 规则         | 工具                          | 当前状态                                        |
+| ------------ | ----------------------------- | ----------------------------------------------- |
+| 类型导入     | ESLint                        | 已配置                                          |
+| 重复导入     | `import/no-duplicates`        | 已配置                                          |
+| 导入位置     | `import/first`                | 已配置                                          |
+| 导入后空行   | `import/newline-after-import` | 已配置                                          |
+| 排序         | `import/order`                | 已启用 `warn`；Stage 5.3 已清零                 |
+| 循环依赖     | `import/no-cycle`             | 已启用 `error`；TS resolver                     |
+| Feature 边界 | `import/no-restricted-paths`  | 已启用 `error`（Stage 5.5.3）；未明确边人工审查 |
 
 ## 11. 检查清单
 

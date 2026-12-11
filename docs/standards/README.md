@@ -1,6 +1,6 @@
 # 前端代码规范索引（Stage 5）
 
-> 状态：Stage 5.4 本地质量验收完成，等待最终确认
+> 状态：Stage 5.5.3 Architecture Guard 已实施，等待最终确认
 >
 > 适用范围：`src/` 下手写前端代码
 >
@@ -75,6 +75,8 @@ Stage 5.2 / 5.3 均以执行时的实际工作区为准；本规范不保证捕�
 | [Stage 5.0 审查报告](../reports/stage-5-current-state-audit.md)                                | 现状、基线命令、缺口与审查后工作区变化 |
 | [Stage 5.2 工具链配置记录](../reports/stage-5.2-toolchain-configuration.md)                    | ESLint / TypeScript / 测试配置与结果   |
 | [Stage 5.3 代码整改记录](../reports/stage-5.3-code-remediation.md)                             | 边界修复、Lint 清零与 API 测试         |
+| [Stage 5.5.2 Guard 设计](../reports/stage-5.5-architecture-guard-design.md)                    | Architecture Guard 规则、矩阵与决策    |
+| [Stage 5.5.3 Guard 实施记录](../reports/stage-5.5.3-architecture-guard-implementation.md)      | Zone 实现、fixture 测试与门禁结果      |
 | [Stage 5 本地质量验收报告](../reports/stage-5-local-quality-acceptance.md)                     | 最终命令、架构/API 回归结果与遗留风险  |
 | [Stage 1 计划](../plans/Stage-1-Engineering-Foundation-Standardization-Implementation-Plan.md) | 工程基础                               |
 | [Stage 2 计划](../plans/stage-2-routing-and-project-standards.md)                              | 路由与 Feature 架构标准                |
@@ -103,21 +105,21 @@ Stage 5.2 / 5.3 均以执行时的实际工作区为准；本规范不保证捕�
 
 ## 4. 自动化与人工检查边界
 
-| 规则               | 执行方式                                                   | 当前状态                                       |
-| ------------------ | ---------------------------------------------------------- | ---------------------------------------------- |
-| 代码格式           | Prettier                                                   | 已配置                                         |
-| 类型安全           | `tsc --noEmit` + `strict`                                  | 已配置                                         |
-| 类型导入           | `@typescript-eslint/consistent-type-imports`               | 已配置                                         |
-| 未使用变量/参数    | TypeScript `noUnusedLocals` / `noUnusedParameters`         | 已配置                                         |
-| React Hooks        | `eslint-plugin-react-hooks` 官方 `recommended` Flat Config | 已配置（Stage 5.2）                            |
-| 导入排序           | `import/order`                                             | 已配置（warn；Stage 5.3 已清零）               |
-| 循环依赖           | `import/no-cycle`                                          | 已配置（error；TS resolver）                   |
-| Feature 边界       | `import/no-cycle` + 人工审查                               | 已启用循环检查；切换组件已移至 `app/layouts`   |
-| 可访问性           | 人工审查；后续评估 `jsx-a11y`                              | 暂不启用                                       |
-| API 错误与缓存语义 | 测试 + 代码审查                                            | API 错误归一化已测试；缓存语义仍以代码审查为主 |
-| 生成代码一致性     | `pnpm api:check`                                           | 已配置                                         |
+| 规则               | 执行方式                                                    | 当前状态                                        |
+| ------------------ | ----------------------------------------------------------- | ----------------------------------------------- |
+| 代码格式           | Prettier                                                    | 已配置                                          |
+| 类型安全           | `tsc --noEmit` + `strict`                                   | 已配置                                          |
+| 类型导入           | `@typescript-eslint/consistent-type-imports`                | 已配置                                          |
+| 未使用变量/参数    | TypeScript `noUnusedLocals` / `noUnusedParameters`          | 已配置                                          |
+| React Hooks        | `eslint-plugin-react-hooks` 官方 `recommended` Flat Config  | 已配置（Stage 5.2）                             |
+| 导入排序           | `import/order`                                              | 已配置（warn；Stage 5.3 已清零）                |
+| 循环依赖           | `import/no-cycle`                                           | 已配置（error；TS resolver）                    |
+| Feature 边界       | `import/no-restricted-paths` + `import/no-cycle` + 人工审查 | 已配置（Stage 5.5.3；未明确的依赖边仍人工审查） |
+| 可访问性           | 人工审查；后续评估 `jsx-a11y`                               | 暂不启用                                        |
+| API 错误与缓存语义 | 测试 + 代码审查                                             | API 错误归一化已测试；缓存语义仍以代码审查为主  |
+| 生成代码一致性     | `pnpm api:check`                                            | 已配置                                          |
 
-注意：本表描述目标与当前状态；Stage 5.2 已完成工具链配置，Stage 5.3 已完成代码整改。细节见 [Stage 5.2 记录](../reports/stage-5.2-toolchain-configuration.md) 与 [Stage 5.3 记录](../reports/stage-5.3-code-remediation.md)。
+注意：本表描述目标与当前状态；Stage 5.2 已完成工具链配置，Stage 5.3 已完成代码整改，Stage 5.5.3 已接入 Architecture Guard。细节见 [Stage 5.2 记录](../reports/stage-5.2-toolchain-configuration.md)、[Stage 5.3 记录](../reports/stage-5.3-code-remediation.md) 与 [Stage 5.5.3 实施记录](../reports/stage-5.5.3-architecture-guard-implementation.md)。
 
 ### 4.1 Stage 5.2 工具规则结果
 
@@ -181,9 +183,9 @@ Stage 5.2 已实现：
 
 - `pnpm check` 保持快速检查。
 - 已新增 `pnpm check:full`：执行 `check` 后再执行 `build`。
-- 未建立 `check:architecture`；Stage 5.3 复核后仍以 `import/no-cycle` 和人工审查覆盖边界，待 Feature 增长后重新评估。
-- 详细结果见 [Stage 5.2 工具链配置记录](../reports/stage-5.2-toolchain-configuration.md)。
-- Stage 5.3 已按整改结果更新手写代码，清除 Lint warning 并补充 API 基础测试；详见 [Stage 5.3 代码整改记录](../reports/stage-5.3-code-remediation.md)。
+- Architecture Guard 已通过 `import/no-restricted-paths` 接入主 ESLint 配置；`pnpm lint` / `pnpm check` 会执行，不新增重复的 `check:architecture`。
+- Feature -> i18n 仅允许 `use-locale`；Feature -> theme 默认禁止；其他未明确的 integration 子路径仍需人工审查。
+- 详细结果见 [Stage 5.2 工具链配置记录](../reports/stage-5.2-toolchain-configuration.md) 与 [Stage 5.5.3 实施记录](../reports/stage-5.5.3-architecture-guard-implementation.md)。
 
 ## 8. 与 Stage 2 / Stage 3 的关系
 

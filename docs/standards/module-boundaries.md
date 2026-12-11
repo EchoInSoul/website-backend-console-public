@@ -206,7 +206,9 @@ integrations/* ─────> lib / lower-level integration contracts (when ne
 
 因此，自动化规则不能替代本规范的代码评审清单。
 
-### 12.5 当前仓库评估（Stage 2）
+### 12.5 当前仓库评估（Stage 2 历史快照）
+
+> 以下是 Stage 2 制定规范时的评估记录，不代表 Stage 5.5.3 之后的当前配置。当前实现见 12.6。
 
 Stage 2 只做评估与方案记录，不修改 `eslint.config.js`，也不新增依赖。基于当前仓库的盘点结果：
 
@@ -224,3 +226,28 @@ Stage 2 只做评估与方案记录，不修改 `eslint.config.js`，也不新�
 - **保持人工审查**：业务边界划分、共享抽象是否过早、公开接口是否过度导出。
 
 实际启用规则时必须同时提交允许样例、违规样例和例外样例，并单独获得确认；Stage 2 只记录方案。
+
+### 12.6 当前实现（Stage 5.5.3）
+
+已启用：
+
+- `import/no-restricted-paths`，按解析后的目标路径检查：
+  - Route -> Feature 内部文件（只允许根 `index.ts`）。
+  - Feature A -> Feature B 内部文件（允许自身目录和其他 Feature 根入口）。
+  - 基础层 / Integrations -> Feature 的反向依赖。
+  - Feature -> app / routes。
+  - Feature -> `integrations/theme`；Feature -> i18n 仅允许 `use-locale`。
+  - `components/shared -> integrations`。
+- `import/no-cycle` 继续检查循环依赖。
+- 规则集中在 `eslint.architecture.js`，由 `eslint.config.js` 加载；Feature zone 从 `src/features/*` 动态生成。
+- `pnpm lint` / `pnpm check` 是架构门禁，没有单独的 `check:architecture` 命令。
+- `src/test/architecture.test.ts` 和 `tests/architecture/fixtures/` 提供正向/反向样例。
+
+仍依赖人工审查：
+
+- `integrations -> app`、`app/providers -> routes`、`components/ui -> integrations` 等待决策边。
+- API / Query / Auth 的 integration 内部子路径（尚未定义正式公开接口）。
+- 非字面量动态导入。
+- Feature 业务边界是否清晰、共享抽象是否过早、公开接口是否过度导出。
+
+详细规则和覆盖缺口见 [Stage 5.5.2 设计报告](../reports/stage-5.5-architecture-guard-design.md) 与 [Stage 5.5.3 实施记录](../reports/stage-5.5.3-architecture-guard-implementation.md)。
