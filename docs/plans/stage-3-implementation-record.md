@@ -243,6 +243,8 @@
   - Axios 在可信 API 返回 `AUTH_REQUIRED` 时清除 Token 并发出通知；`INVALID_CREDENTIALS` 和未知 401 不触发。
   - 新增 `AuthSessionBridge`，位于 `app/providers`，订阅通知并清理 `currentUser` 和 CSRF 同步 Query。
   - Bridge 随 `AppProviders` 挂载，不产生可见 UI，也避免把 Auth API/页面拖入主 chunk。
+  - 认证失效通知隔离单个监听器异常；Bridge 的取消查询 Promise 捕获拒绝，避免未处理拒绝。
+  - CSRF 刷新失败清除内存 Token 时发出 CSRF 清除通知，Bridge 同步移除同步标记，避免 `isSessionReady` 乐观误报。
 - 登出策略：
   - 服务端成功和 `AUTH_REQUIRED`：清除本地认证状态。
   - 网络错误、5xx、`INVALID_CREDENTIALS`：保留状态并向 Mutation 抛错，允许重试。
@@ -275,17 +277,21 @@
 ### 实现
 
 - 登录表单接入 `useLoginMutation`：
-  - 成功后跳转 `/`。
-  - `INVALID_CREDENTIALS` 与通用失败使用 `toast.info`。
+  - 成功后以 `replace` 跳转 `/`。
+  - `INVALID_CREDENTIALS`、`RATE_LIMITED`、账号封禁/停用/删除和通用失败分别映射文案，统一使用 `toast.info`。
   - 使用 Mutation pending 状态禁用提交。
 - 注册表单接入 `useRegisterMutation`：
-  - 成功后回到 `/login`；当前后端注册不建立 Session。
-  - `EMAIL_TAKEN` 与通用失败使用 `toast.info`。
+  - 成功后以 `replace` 回到 `/login`；当前后端注册不建立 Session。
+  - `EMAIL_TAKEN`、`REGISTRATION_DISABLED`、`RATE_LIMITED` 和通用失败分别映射文案。
 - `/` 增加登录守卫：
-  - `beforeLoad` 通过 Router Context 的 QueryClient 调用 `currentUserQueryOptions`。
-  - 未认证重定向 `/login`。
+  - Router Context 使用 `createRootRouteWithContext<RouterContext>`，路由代码不再使用 `context as`。
+  - 守卫逻辑抽为 `requireAuthenticatedRoute` / `requireGuestRoute`，测试直接调用纯函数，不使用 `as never`。
+  - 未认证以 `replace` 重定向 `/login`。
+  - 已认证后继续执行 `csrfSyncQueryOptions`，页面刷新恢复用户时同步 CSRF Token。
   - 已认证渲染空白根页面，不包含用户状态组件。
+- `_public` 增加已登录跳走守卫：已认证用户访问 `/login` 或 `/register` 时以 `replace` 跳转 `/`。
 - 保留现有字段校验与“只提示第一个失败字段”的 `toast.info` 行为。
+- `api-error.ts` 改为鸭子类型识别 Axios 错误，移除 Axios 静态依赖，避免根路由守卫把 Axios 拉入主包。
 - 未实现登出 UI、路由守卫之外的权限控制、业务页面或用户状态组件。
 
 ### 验证
@@ -299,7 +305,16 @@
 - 根路由守卫测试：
   - 未认证重定向 `/login`。
   - 已认证允许进入。
-- `pnpm test`：13 个测试文件 / 84 个测试通过。
+  - 刷新恢复用户后自动请求 `/user/auth/csrf` 并写入 Token。
+  - CSRF 同步返回 `AUTH_REQUIRED` 时重定向登录。
+  - CSRF 同步返回非 401 错误时向上抛出。
+  - 当前用户恢复返回 `AUTH_REQUIRED` 时重定向登录。
+  - 当前用户恢复返回 500 时向上抛出。
+- Public 路由守卫测试：
+  - 未认证允许访问登录/注册。
+  - 已认证以 `replace` 跳转 `/`。
+  - 当前用户恢复返回 `AUTH_REQUIRED` 时允许访问公开页。
+- `pnpm test`：15 个测试文件 / 100 个测试通过。
 - `pnpm check`：通过。
 - `pnpm build`：通过。
 

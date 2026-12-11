@@ -91,7 +91,9 @@ Stage 3 P0 契约已按后端实现（`f6e452e`）确认：Session Cookie、CSRF
 
 Stage 3 CSRF Interceptor Hardening 已完成：401 按错误码清理、CSRF 目标 Origin/路径限制、请求体重放检查、Session 恢复迟到写入保护，以及带 Session generation 的 single-flight 刷新均已实现；当前 10 个测试文件 / 59 个测试通过。记录见 [Stage 3 实施记录](plans/stage-3-implementation-record.md#task-7ccsrf-interceptor-hardening2026-12-12)。
 
-Stage 3 Auth Data Layer Hardening 已完成：CSRF Token 只保留在内存 Module 中，Query 仅保存同步完成标记；`useAuthSession` 拆分 `isAuthenticated`、`isPending`、`isSessionReady` 和 `csrfError`；`AUTH_REQUIRED` 通过认证失效通知清理 currentUser 与认证 Query；登出网络错误和 5xx 保留本地状态。当前 12 个测试文件 / 78 个测试通过。记录见 [Stage 3 实施记录](plans/stage-3-implementation-record.md#task-7dauth-data-layer-hardening2026-12-12)。
+Stage 3 Auth Data Layer Hardening 已完成：CSRF Token 只保留在内存 Module 中，Query 仅保存同步完成标记；`useAuthSession` 拆分 `isAuthenticated`、`isPending`、`isSessionReady` 和 `csrfError`；`AUTH_REQUIRED` 通过认证失效通知清理 currentUser 与认证 Query；登出网络错误和 5xx 保留本地状态。当时 12 个测试文件 / 78 个测试通过。记录见 [Stage 3 实施记录](plans/stage-3-implementation-record.md#task-7dauth-data-layer-hardening2026-12-12)。
+
+Stage 3 Auth Flow Integration 最小范围已完成：登录/注册表单接入真实 API；登录成功以 `replace` 跳转受守卫保护的空白 `/`，注册成功以 `replace` 回到 `/login`；未认证访问 `/` 重定向登录，已认证访问登录/注册页跳回 `/`；刷新恢复用户后守卫同步 CSRF Token。暂未实现登出 UI、业务页面和完整权限体系。当前 15 个测试文件 / 100 个测试通过。记录见 [Stage 3 实施记录](plans/stage-3-implementation-record.md#task-7eauth-flow-integration最小范围2026-12-12)。
 
 Stage 5.0 只读审查已通过用户验收。Stage 5.1 已完成并提交代码规范文档。
 
@@ -105,6 +107,7 @@ Stage 5.5.3 Architecture Guard 已实施：`import/no-restricted-paths` 已接�
 
 ## 7. 修订记录
 
+- Stage 3 Auth Flow Integration（2026-12-12）：登录/注册表单接入真实 API；根路由增加登录守卫并在刷新恢复用户后同步 CSRF Token；注册成功回到登录页。
 - Stage 3 Auth Data Layer Hardening（2026-12-12）：CSRF Token 单一数据源；拆分 `isAuthenticated` / `isSessionReady`；增加认证失效通知与 Auth 缓存 Bridge；明确登出错误策略。
 - Stage 5.5.3（2026-12-12）：实施 Architecture Guard；接入 ESLint，增加 Zone 规则、fixture 测试和动态 Feature 约束。
 - Stage 5.5（2026-12-12）：完成质量体系长期维护审查，识别 Architecture Guard 缺口并确定收尾条件。
