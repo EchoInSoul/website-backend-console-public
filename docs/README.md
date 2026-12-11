@@ -2,7 +2,7 @@
 
 > 文档集：Console 前端工程规范与阶段计划
 >
-> 状态：维护中（Stage 3 前置基线已建立）
+> 状态：维护中（Stage 3 API 基础设施已完成）
 >
 > 适用范围：本项目 `src/` 下的前端应用代码
 
@@ -69,11 +69,12 @@ Stage 2 的目标是建立规范与实施计划。它不等于立即迁移现有
 
 Stage 2 已按文档规范完成，未修改 `src/` 业务代码。
 
-Stage 3 前置工作已完成：已保存 OpenAPI 契约快照（`openapi/backend.openapi.json`），建立 API 集成架构与契约规范，并记录 API-001 至 API-022 的待确认状态。依赖安装、`src/integrations` 实现与业务接入尚未开始，需单独批准。
+Stage 3 API 基础设施已完成：Axios、Orval、TanStack Query、MSW 已安装；Orval 客户端、统一 Axios、错误归一化、QueryClient / Provider 与 Router Context 已接入。本阶段不调用后端接口、不实现 UI；认证集成等待后端 P0 契约确认。
 
 ## 7. 修订记录
 
 - Stage 3 Draft 1.0（2026-12-11）：新增 API 集成架构、API 契约规范、当前契约审查与 Stage 3 实施计划；完成 OpenAPI 快照基线。
+- Stage 3 API 基础设施（2026-12-12）：安装 Axios、Orval、TanStack Query、MSW；接入生成客户端、统一 Axios、QueryClient / Provider 与 Router Context。
 - v1.1（2026-12-11）：合并审查修订 R-01 至 R-09；修正 SPA 现状、Nitro 现状与 QueryClient API 表述；明确自动化检查仅评估、不修改 ESLint 配置。详见 [Stage 2 实施计划](plans/stage-2-routing-and-project-standards.md#0-修订说明)。
 - v1.0：初始规范基线。
 

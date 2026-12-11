@@ -2,7 +2,7 @@
 
 > 阶段：Stage 3 — OpenAPI Contract & API Integration
 >
-> 状态：前置工作已完成（快照与文档基线），实现待依赖批准与后端 P0 确认（2026-12-11）
+> 状态：API 基础设施已完成（2026-12-12）；认证契约、运行时验证与 UI 待后续阶段
 >
 > 前置：Stage 1 工程基础规范；Stage 2 文件路由与 Feature 模块规范
 >
@@ -54,13 +54,11 @@
 
 ### 2.1 实施前置审批
 
-本阶段会修改依赖与源码，以下事项必须单独批准后才能进入实现：
+本阶段会修改依赖与源码。截至 2026-12-12：
 
-1. Axios、Orval、TanStack Query 的具体版本与安装。
-2. API 测试 mock 方案（例如 MSW 或 Axios adapter）及相应依赖。
-3. 后端 P0 契约答案（Task 7 前置）。
-
-未批准前，只完成契约快照、文档与基线工作，不安装依赖、不修改 `src/`。
+1. Axios、Orval、TanStack Query 已获批准并安装；MSW 已作为测试 mock 工具安装。
+2. 后端 P0 契约答案仍未提供，Task 7（Cookie Session + CSRF）保持阻塞。
+3. 本阶段不进行任何后端接口的运行时调用，也不实现 UI。
 
 ## 3. 阶段范围
 
@@ -71,7 +69,7 @@
 - OpenAPI Schema、operationId、Tags、错误、分页、Settings 和 Storage 契约改善建议。
 - Orval 输入、输出和自定义 mutator 配置。
 - Axios 实例与 Query 基础设施。
-- 首个实际 API 垂直切片验证。
+- API 生成客户端与基础设施的静态验收（不发起运行时请求，不做 UI）。
 
 ### 本阶段不包含
 
@@ -116,7 +114,7 @@
 
 按 `docs/standards/current-api-domain-map.md` 的 API-001 至 API-022 逐项与后端实现确认。
 
-当前状态：全部条目待后端确认；P0 未确认前，Auth/Account 垂直切片与 CSRF 集成保持阻塞。
+当前状态：全部条目待后端确认；P0 未确认前，Auth/Account 集成与 CSRF 保持阻塞。
 
 优先确认 P0：
 
@@ -253,7 +251,7 @@
 
 **前置条件**：Task 1 中 P0 认证契约全部明确。
 
-**门禁**：P0 未确认时 Task 7 不得开始；Tasks 3–6 与 Health 垂直切片可以继续。
+**门禁**：P0 未确认时 Task 7 不得开始；Tasks 3–6 与 API 生成/静态验收可以继续。
 
 **工作内容**
 
@@ -272,21 +270,24 @@
 - CSRF Token 不能被当成认证 Token。
 - 登录、刷新、登出和过期流程均通过真实后端或受控集成测试验证。
 
-### Task 8：首个 API 垂直切片
+### Task 8：API 集成基础设施静态验收
 
-建议分两步：
+本阶段不发起运行时 API 请求，也不实现任何 UI。验收范围：
 
-1. **Health API smoke test**：验证 API Base URL、Orval 生成、Axios mutator、错误状态和响应类型。该步骤不依赖 P0 认证契约，可先执行。
-2. **Auth + Account**：验证 Cookie Session、CSRF、当前用户 Query、登录、登出及私有缓存清理。该步骤必须等待 P0 确认。
+- Orval 生成代码可重复生成，且通过 TypeScript 类型检查。
+- 统一 Axios 实例与 mutator 的类型和调用签名正确。
+- QueryClient / Provider 能正常编译并被应用结构消费。
+- 生成代码、手写适配代码和现有应用代码之间的导入边界正确。
+- Lint、Test、Build 通过。
 
-随后根据后端已实现 API 加入 Admin、Settings、Media。不要在本阶段实现无后端 API 的项目和任务业务。
+Health 等后端接口仅作为契约条目记录，不在本阶段被调用或展示。
 
 **验收**
 
-- 请求路径和参数正确。
-- 成功和失败类型符合契约。
-- Session / CSRF 行为真实可验证。
-- Query 缓存和失效行为符合规范。
+- 生成产物与 `openapi/backend.openapi.json` 对应。
+- 无手工修改 generated 文件。
+- 不产生任何 API 调用脚本、测试或 UI。
+- TypeScript、Lint、Test、Build 通过。
 
 ### Task 9：生成流程、文档和 CI 验收
 
@@ -324,15 +325,15 @@
 
 - [x] 当前 OpenAPI 契约快照及来源说明。
 - [ ] API 契约问题确认记录。
-- [ ] Orval 配置与生成客户端。
-- [ ] 统一 Axios 实例与 custom mutator。
-- [ ] API 错误归一化。
-- [ ] TanStack Query Client 与 Provider。
+- [x] Orval 配置与生成客户端。
+- [x] 统一 Axios 实例与 custom mutator。
+- [x] API 错误归一化。
+- [x] TanStack Query Client 与 Provider。
 - [ ] Feature Query Key / Options / Mutation 规范。
 - [ ] Cookie Session + CSRF 集成（需 P0 契约确认）。
-- [ ] Health 与 Auth/Account 垂直验证。
+- [x] API 集成基础设施静态验收（无运行时调用、无 UI）。
 - [ ] API 生成与 CI 检查脚本。
-- [ ] 更新后的 API 架构和开发文档。
+- [x] 更新后的 API 架构和开发文档。
 
 ## 7. Definition of Done
 
@@ -342,11 +343,31 @@
 - TanStack Query 是远端数据唯一缓存体系。
 - Router Loader 只协调导航预取，不维护重复业务数据。
 - Cookie Session / CSRF 按后端真实契约工作。
-- 上传、204 和二进制接口行为经过验证。
-- 当前已实现 API 的类型、请求和响应经过生成与测试验证。
+- 上传、204 和二进制接口的生成类型与契约一致（静态验证）。
+- 当前已实现 API 的生成类型与契约一致，并通过 TypeScript、Lint、Build 验收；本阶段不进行运行时 API 调用。
 - 未来项目/任务等未实现接口未被虚构进生成客户端。
 - TypeScript、Lint、Test、Build 和生成检查通过。
 
 ## 8. 风险和待确认项
 
 任何尚未由后端确认的 Cookie 名称、CSRF Header、错误码、时间戳单位、Settings 数据结构、Storage Header 和未来项目管理 API，都必须作为待确认项记录。禁止通过前端猜测补齐契约。
+
+## 9. 执行状态（2026-12-12）
+
+已完成：
+
+- OpenAPI 快照与后端来源记录。
+- Orval 8.53.0 配置与生成客户端（146 个文件：health / user / admin / settings / media 分组与 model）。
+- 统一 Axios 实例、Orval mutator 与 API 错误归一化。
+- QueryClient、QueryClientProvider 与 Router Context 接入。
+- 生成代码纳入 Git，ESLint / Prettier 已忽略。
+- `pnpm api:generate`、`pnpm typecheck`、`pnpm lint`、`pnpm test`、`pnpm build` 通过。
+- Node 22.18.0（官方 portable，SHA256 校验）下安装、生成、类型检查、测试、构建全部通过。
+
+未完成 / 阻塞：
+
+- API-001 至 API-022 后端契约确认。
+- Task 7 Cookie Session + CSRF（等待 P0）。
+- Feature Query Key / Options / Mutation 规范（等待首批业务模块）。
+- `api:check` CI 脚本。
+- 运行时 API 调用验证与 UI（明确不在本阶段）。

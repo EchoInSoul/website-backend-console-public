@@ -8,6 +8,7 @@ export default [
       'eslint.config.js',
       'prettier.config.js',
       'src/routeTree.gen.ts',
+      'src/integrations/api/generated',
       'dist',
       'coverage',
       '.output',

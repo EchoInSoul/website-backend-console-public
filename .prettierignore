@@ -4,6 +4,7 @@ coverage
 .output
 .tanstack
 src/routeTree.gen.ts
+src/integrations/api/generated
 openapi
 package-lock.json
 pnpm-lock.yaml

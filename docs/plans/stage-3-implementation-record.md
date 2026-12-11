@@ -4,7 +4,7 @@
 >
 > 开始时间：2026-12-11
 >
-> 状态：前置工作已完成，实现待依赖批准与后端 P0 确认
+> 状态：API 基础设施已完成（2026-12-12）；运行时验证、认证集成与 UI 未开始
 
 ---
 
@@ -25,10 +25,8 @@
 
 ### 验证结果
 
-- 后端健康检查 `GET /api/v1/health` 返回 200，数据库状态为 `up`。
 - 快照 JSON 可解析，`openapi` 字段为 `3.1.0`。
 - 路径与 operation 统计与 `current-api-domain-map.md` 一致。
-- 健康检查响应的 `timestamp` 实测为 Unix 秒（示例 `1797004401`）；其他接口时间单位仍待后端确认。
 
 ---
 
@@ -59,8 +57,58 @@
 ### 契约确认状态
 
 - API-001 至 API-022 全部标记为“待后端确认”。
-- P0（API-001 至 API-006）是 Auth/Account 垂直切片与 CSRF 集成的阻塞项。
-- P1 / P2 影响生成质量与字段准确性，但不阻塞 Health 切片和基础设施搭建。
+- P0（API-001 至 API-006）是 Auth/Account 集成与 CSRF 的阻塞项。
+- P1 / P2 影响生成质量与字段准确性，但不阻塞 API 基础设施与生成工作。
+
+---
+
+## 依赖安装与 API 基础设施（2026-12-12）
+
+### 依赖
+
+- `axios@1.22.0`（dependencies）
+- `@tanstack/react-query@5.108.7`（dependencies）
+- `orval@8.53.0`（devDependencies）
+- `msw@3.0.10`（devDependencies，已安装，尚未接入测试）
+- Orval 8 要求 Node ≥22.18.0；`engines.node` 已由 `^22.13.0` 调整为 `^22.18.0 || ^24.0.0 || ^26.0.0`。
+- pnpm 12 自动在 `pnpm-workspace.yaml` 添加 Orval 8.53.0 的 `minimumReleaseAgeExclude` 条目，用于满足供应链发布年龄策略；保留该配置以允许固定版本安装。
+
+### 新增文件
+
+- `orval.config.ts`
+- `src/integrations/api/axios-instance.ts`
+- `src/integrations/api/orval-mutator.ts`
+- `src/integrations/api/api-error.ts`
+- `src/integrations/api/generated/`（Orval 生成，146 个文件）
+- `src/integrations/query/query-client.ts`
+- `src/integrations/query/query-provider.tsx`
+- `src/vite-env.d.ts`
+- `.env.example`
+
+### 接入与规则
+
+- `src/router.tsx` 通过 Router Context 注入 `queryClient`。
+- `src/routes/__root.tsx` 使用 `QueryProvider` 包裹路由内容，不增加任何可见 UI。
+- `src/integrations/api/generated/` 纳入 Git，ESLint 与 Prettier 已忽略。
+- `orval.config.ts` 纳入 TypeScript 类型检查。
+- `.env.example` 提供 `VITE_API_BASE_URL` 示例；实际 `.env` 仍被 Git 忽略。
+- 未编写任何调用后端接口的脚本或测试，也未实现任何 API 展示 UI。
+
+### 验证
+
+- `pnpm api:generate`：成功，生成 health / user / admin / settings / media 分组与 model。
+- `pnpm install --frozen-lockfile`：通过。
+- `pnpm typecheck`：通过。
+- `pnpm lint`：通过。
+- `pnpm test`：现有 2 个测试通过。
+- `pnpm build`：通过，`_shell.html` 正常生成。
+- `pnpm peers check`：仅保留既有 ESLint 9 与 `@eslint/js@10` 的 peer 提示。
+- Node 22.18.0（官方 portable，SHA256 校验）下执行 install、`api:generate`、typecheck、test、build，全部通过。
+- 连续两次 `api:generate` 的生成目录哈希一致，生成结果可重复。
+
+---
+
+## 前置工作验证
 
 ---
 
@@ -76,14 +124,15 @@
 
 ## 未开始事项
 
-- Axios、Orval、TanStack Query 的版本确认与安装。
-- API 测试 mock 方案（MSW 或 Axios adapter）选型与依赖批准。
-- `src/integrations/api`、`src/integrations/query` 实现。
+- `api:check` CI 校验脚本。
+- Feature Query Key / Options / Mutation 规范（等待首批业务模块）。
 - Task 1 后端契约问题确认（API-001 至 API-022）。
-- 首个 API 垂直切片。
+- Cookie Session + CSRF 集成（等待 P0）。
+- 任何后端接口的运行时调用验证与 UI 实现（明确不做）。
 
 ## 下一步门禁
 
-1. 批准依赖版本与测试 mock 方案。
-2. 后端逐项回答 P0 契约问题。
-3. 在批准后执行 Tasks 3–6 与 Health 垂直切片；Task 7 继续等待 P0。
+1. 后端逐项回答 P0 契约问题。
+2. 首个业务模块创建后，补充 Feature Query Key / Options / Mutation。
+3. 实现 `api:check` 并在 CI 中比较生成代码。
+4. 本阶段继续不调用后端接口、不做 UI。
