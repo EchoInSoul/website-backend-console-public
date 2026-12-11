@@ -1,0 +1,116 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  getApiV1UserAuthCsrf,
+  getApiV1UserMe,
+  postApiV1UserAuthLogin,
+  postApiV1UserAuthLogout,
+  postApiV1UserAuthRegister,
+} from '#/integrations/api/generated/user/user'
+import {
+  clearCsrfToken,
+  getCsrfToken,
+  setCsrfToken,
+} from '#/integrations/auth/csrf-token'
+import {
+  fetchCurrentUser,
+  login,
+  logout,
+  register,
+  syncCsrfToken,
+} from './auth-api'
+import type { AuthUser } from './auth-api'
+
+vi.mock('#/integrations/api/generated/user/user', () => ({
+  getApiV1UserAuthCsrf: vi.fn(),
+  getApiV1UserMe: vi.fn(),
+  postApiV1UserAuthLogin: vi.fn(),
+  postApiV1UserAuthLogout: vi.fn(),
+  postApiV1UserAuthRegister: vi.fn(),
+}))
+
+const user: AuthUser = {
+  id: 'user-1',
+  username: 'user_name',
+  email: 'user@example.com',
+  nickname: 'User',
+  avatar: null,
+  role: 'user',
+  status: 'active',
+  createdAt: 1_700_000_000,
+  updatedAt: 1_700_000_000,
+}
+
+describe('auth API', () => {
+  beforeEach(() => {
+    clearCsrfToken()
+    vi.clearAllMocks()
+  })
+
+  it('logs in and stores the returned CSRF token', async () => {
+    vi.mocked(postApiV1UserAuthLogin).mockResolvedValue({
+      data: { user, csrfToken: 'csrf-token' },
+    })
+
+    await expect(
+      login({ email: user.email, password: 'password' }),
+    ).resolves.toEqual({ user, csrfToken: 'csrf-token' })
+    expect(getCsrfToken()).toBe('csrf-token')
+  })
+
+  it('returns the current user', async () => {
+    vi.mocked(getApiV1UserMe).mockResolvedValue({ data: { user } })
+
+    await expect(fetchCurrentUser()).resolves.toEqual(user)
+  })
+
+  it('treats a 401 current-user response as unauthenticated', async () => {
+    setCsrfToken('stale-token')
+    vi.mocked(getApiV1UserMe).mockRejectedValue({
+      isAxiosError: true,
+      message: 'Authentication required',
+      response: {
+        data: {
+          error: { code: 'AUTH_REQUIRED', message: 'Authentication required' },
+        },
+        status: 401,
+      },
+    })
+
+    await expect(fetchCurrentUser()).resolves.toBeNull()
+    expect(getCsrfToken()).toBeNull()
+  })
+
+  it('registers a user without creating a session', async () => {
+    vi.mocked(postApiV1UserAuthRegister).mockResolvedValue({
+      data: { user },
+    })
+
+    await expect(
+      register({
+        nickname: user.nickname,
+        email: user.email,
+        password: 'password',
+      }),
+    ).resolves.toEqual(user)
+    expect(getCsrfToken()).toBeNull()
+  })
+
+  it('refreshes and stores the CSRF token', async () => {
+    vi.mocked(getApiV1UserAuthCsrf).mockResolvedValue({
+      data: { csrfToken: 'fresh-token' },
+    })
+
+    await expect(syncCsrfToken()).resolves.toBe('fresh-token')
+    expect(getCsrfToken()).toBe('fresh-token')
+  })
+
+  it('logs out and clears the CSRF token', async () => {
+    setCsrfToken('csrf-token')
+    vi.mocked(postApiV1UserAuthLogout).mockResolvedValue(undefined)
+
+    await logout()
+
+    expect(postApiV1UserAuthLogout).toHaveBeenCalledOnce()
+    expect(getCsrfToken()).toBeNull()
+  })
+})
