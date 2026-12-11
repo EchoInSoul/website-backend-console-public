@@ -21,16 +21,13 @@ function readStoredLocale(): Locale {
 
 export function LocaleProvider({ children }: LocaleProviderProps) {
   const [locale, setLocaleState] = useState<Locale>(() => {
-    void initI18n(DEFAULT_LOCALE)
-    return DEFAULT_LOCALE
+    const initial = readStoredLocale()
+    void initI18n(initial)
+    return initial
   })
 
   useEffect(() => {
-    const stored = readStoredLocale()
-
-    if (stored !== locale) {
-      void initI18n(stored).then(() => setLocaleState(stored))
-    }
+    void initI18n(locale)
   }, [locale])
 
   const setLocale = async (next: Locale) => {

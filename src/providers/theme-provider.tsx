@@ -31,7 +31,9 @@ export function ThemeProvider({
   defaultTheme = DEFAULT_THEME,
   storageKey = THEME_STORAGE_KEY,
 }: ThemeProviderProps) {
-  const [theme, setThemeState] = useState<Theme>(defaultTheme)
+  const [theme, setThemeState] = useState<Theme>(
+    () => readStoredTheme(storageKey) ?? defaultTheme,
+  )
 
   const resolvedTheme = useMemo((): ResolvedTheme => {
     if (theme !== 'system') {
@@ -46,14 +48,6 @@ export function ThemeProvider({
       ? 'dark'
       : 'light'
   }, [theme])
-
-  useEffect(() => {
-    const stored = readStoredTheme(storageKey)
-
-    if (stored && stored !== theme) {
-      setThemeState(stored)
-    }
-  }, [storageKey, theme])
 
   useEffect(() => {
     if (typeof window === 'undefined') {
