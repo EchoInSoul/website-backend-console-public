@@ -1,5 +1,4 @@
-import { createFileRoute, redirect } from '@tanstack/react-router'
-import type { QueryClient } from '@tanstack/react-query'
+import { createFileRoute } from '@tanstack/react-router'
 
 function BlankHomePage() {
   return null
@@ -7,13 +6,8 @@ function BlankHomePage() {
 
 export const Route = createFileRoute('/')({
   beforeLoad: async ({ context }) => {
-    const { currentUserQueryOptions } = await import('#/features/auth')
-    const { queryClient } = context as { queryClient: QueryClient }
-    const user = await queryClient.ensureQueryData(currentUserQueryOptions)
-
-    if (!user) {
-      throw redirect({ to: '/login' })
-    }
+    const { requireAuthenticatedRoute } = await import('#/features/auth')
+    await requireAuthenticatedRoute(context.queryClient)
   },
   component: BlankHomePage,
 })

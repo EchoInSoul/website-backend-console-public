@@ -20,13 +20,17 @@ async function syncCsrfSession(): Promise<true> {
   return true
 }
 
+export const csrfSyncQueryOptions = queryOptions({
+  queryKey: authKeys.csrf,
+  queryFn: syncCsrfSession,
+  retry: false,
+  staleTime: Infinity,
+})
+
 export function useCsrfSync(enabled: boolean) {
   return useQuery({
-    queryKey: authKeys.csrf,
-    queryFn: syncCsrfSession,
+    ...csrfSyncQueryOptions,
     enabled,
-    retry: false,
-    staleTime: Infinity,
   })
 }
 

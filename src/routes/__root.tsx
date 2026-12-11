@@ -1,9 +1,14 @@
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
+import {
+  HeadContent,
+  Scripts,
+  createRootRouteWithContext,
+} from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 
 import { AppProviders } from '#/app/providers/app-providers'
 import appCss from '../styles.css?url'
+import type { RouterContext } from '#/integrations/query/router-context'
 
 const THEME_INIT_SCRIPT = `(function () {
   try {
@@ -26,7 +31,7 @@ const THEME_INIT_SCRIPT = `(function () {
   } catch (error) {}
 })();`
 
-export const Route = createRootRoute({
+export const Route = createRootRouteWithContext<RouterContext>()({
   head: () => ({
     meta: [
       {

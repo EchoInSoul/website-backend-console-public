@@ -10,5 +10,9 @@ function PublicLayout() {
 }
 
 export const Route = createFileRoute('/_public')({
+  beforeLoad: async ({ context }) => {
+    const { requireGuestRoute } = await import('#/features/auth')
+    await requireGuestRoute(context.queryClient)
+  },
   component: PublicLayout,
 })

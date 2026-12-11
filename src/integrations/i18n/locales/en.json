@@ -32,7 +32,11 @@
       "invalidEmail": "Please enter a valid email address.",
       "missingPassword": "Please enter your password.",
       "invalidCredentials": "Invalid email or password.",
-      "failed": "Invalid email or password."
+      "rateLimited": "Too many attempts. Please try again later.",
+      "accountBanned": "This account has been banned. Contact an administrator.",
+      "accountDisabled": "This account has been disabled. Contact an administrator.",
+      "accountDeleted": "This account has been deleted and cannot sign in.",
+      "failed": "Sign-in failed. Please try again."
     },
     "register": {
       "pageTitle": "Console Sign Up",
@@ -56,6 +60,8 @@
       "missingConfirmPassword": "Please confirm your password.",
       "passwordMismatch": "Passwords don't match.",
       "emailTaken": "This email is already registered.",
+      "registrationDisabled": "Registration is currently disabled.",
+      "rateLimited": "Too many requests. Please try again later.",
       "failed": "Registration failed. Please try again."
     }
   }

@@ -24,6 +24,23 @@ type LoginFormProps = {
   className?: string
 }
 
+function loginErrorKey(code: string | undefined) {
+  switch (code) {
+    case 'INVALID_CREDENTIALS':
+      return 'auth.login.invalidCredentials'
+    case 'RATE_LIMITED':
+      return 'auth.login.rateLimited'
+    case 'ACCOUNT_BANNED':
+      return 'auth.login.accountBanned'
+    case 'ACCOUNT_DISABLED':
+      return 'auth.login.accountDisabled'
+    case 'ACCOUNT_DELETED':
+      return 'auth.login.accountDeleted'
+    default:
+      return 'auth.login.failed'
+  }
+}
+
 export function LoginForm({ className }: LoginFormProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -48,15 +65,11 @@ export function LoginForm({ className }: LoginFormProps) {
     } catch (error) {
       const apiError = normalizeApiError(error)
 
-      toast.info(
-        apiError.code === 'INVALID_CREDENTIALS'
-          ? t('auth.login.invalidCredentials')
-          : t('auth.login.failed'),
-      )
+      toast.info(t(loginErrorKey(apiError.code)))
       return
     }
 
-    await navigate({ to: '/' })
+    await navigate({ to: '/', replace: true })
   }
 
   function onInvalid(errors: FieldErrors<LoginFormValues>) {

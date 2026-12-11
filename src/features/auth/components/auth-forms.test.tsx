@@ -176,7 +176,9 @@ describe('auth form submission', () => {
       screen.getByRole('button', { name: 'auth.login.submit' }),
     )
 
-    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith({ to: '/' }))
+    await waitFor(() =>
+      expect(navigateMock).toHaveBeenCalledWith({ to: '/', replace: true }),
+    )
     expect(loginMock).toHaveBeenCalledWith(
       {
         email: user.email,
@@ -244,7 +246,10 @@ describe('auth form submission', () => {
     )
 
     await waitFor(() =>
-      expect(navigateMock).toHaveBeenCalledWith({ to: '/login' }),
+      expect(navigateMock).toHaveBeenCalledWith({
+        to: '/login',
+        replace: true,
+      }),
     )
     expect(registerMock).toHaveBeenCalledWith(
       {
@@ -289,6 +294,66 @@ describe('auth form submission', () => {
 
     await waitFor(() =>
       expect(toast.info).toHaveBeenLastCalledWith('auth.register.emailTaken'),
+    )
+    expect(navigateMock).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['RATE_LIMITED', 429, 'auth.login.rateLimited'],
+    ['ACCOUNT_BANNED', 403, 'auth.login.accountBanned'],
+    ['ACCOUNT_DISABLED', 403, 'auth.login.accountDisabled'],
+    ['ACCOUNT_DELETED', 403, 'auth.login.accountDeleted'],
+  ] as const)(
+    'maps %s to a specific login message',
+    async (code, status, messageKey) => {
+      loginMock.mockRejectedValue({
+        isAxiosError: true,
+        response: {
+          data: { error: { code } },
+          status,
+        },
+      })
+      const userEventInstance = userEvent.setup()
+      renderWithQuery(<LoginForm />)
+
+      await userEventInstance.type(
+        screen.getByLabelText('auth.login.email'),
+        user.email,
+      )
+      await userEventInstance.type(
+        screen.getByLabelText('auth.login.password'),
+        'password123',
+      )
+      await userEventInstance.click(
+        screen.getByRole('button', { name: 'auth.login.submit' }),
+      )
+
+      await waitFor(() =>
+        expect(toast.info).toHaveBeenLastCalledWith(messageKey),
+      )
+      expect(navigateMock).not.toHaveBeenCalled()
+    },
+  )
+
+  it('uses the generic message for unexpected login failures', async () => {
+    loginMock.mockRejectedValue(new Error('Network unavailable'))
+    const userEventInstance = userEvent.setup()
+    renderWithQuery(<LoginForm />)
+
+    await userEventInstance.type(
+      screen.getByLabelText('auth.login.email'),
+      user.email,
+    )
+    await userEventInstance.type(
+      screen.getByLabelText('auth.login.password'),
+      'password123',
+    )
+    await userEventInstance.click(
+      screen.getByRole('button', { name: 'auth.login.submit' }),
+    )
+
+    await waitFor(() =>
+      expect(toast.info).toHaveBeenLastCalledWith('auth.login.failed'),
     )
     expect(navigateMock).not.toHaveBeenCalled()
   })

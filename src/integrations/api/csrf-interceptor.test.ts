@@ -1,6 +1,9 @@
 import { AxiosError } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { subscribeToAuthInvalidation } from '../auth/auth-events'
+import {
+  subscribeToAuthInvalidation,
+  subscribeToCsrfTokenCleared,
+} from '../auth/auth-events'
 import {
   clearCsrfToken,
   getCsrfToken,
@@ -264,6 +267,8 @@ describe('CSRF request interceptor', () => {
 
   it('propagates a refresh 500 and clears the stale token', async () => {
     setCsrfToken('stale-token')
+    const listener = vi.fn()
+    const unsubscribe = subscribeToCsrfTokenCleared(listener)
 
     axiosInstance.defaults.adapter = async (config) => {
       if (config.url === CSRF_URL) {
@@ -273,10 +278,15 @@ describe('CSRF request interceptor', () => {
       throw forbiddenCsrfError(config)
     }
 
-    await expect(axiosInstance.post(PASSWORD_URL)).rejects.toMatchObject({
-      response: { status: 500 },
-    })
-    expect(getCsrfToken()).toBeNull()
+    try {
+      await expect(axiosInstance.post(PASSWORD_URL)).rejects.toMatchObject({
+        response: { status: 500 },
+      })
+      expect(getCsrfToken()).toBeNull()
+      expect(listener).toHaveBeenCalledOnce()
+    } finally {
+      unsubscribe()
+    }
   })
 
   it('propagates a retry error instead of the original CSRF error', async () => {

@@ -1,5 +1,8 @@
 import axios from 'axios'
-import { notifyAuthInvalidated } from '../auth/auth-events'
+import {
+  notifyAuthInvalidated,
+  notifyCsrfTokenCleared,
+} from '../auth/auth-events'
 import {
   CsrfSessionChangedError,
   clearCsrfToken,
@@ -213,6 +216,7 @@ function refreshCsrfToken(): Promise<string> {
         getErrorCode(error) !== 'INVALID_CREDENTIALS'
       ) {
         clearCsrfToken()
+        notifyCsrfTokenCleared()
       }
 
       throw error

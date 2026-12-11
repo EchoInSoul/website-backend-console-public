@@ -24,6 +24,19 @@ type RegisterFormProps = {
   className?: string
 }
 
+function registerErrorKey(code: string | undefined) {
+  switch (code) {
+    case 'EMAIL_TAKEN':
+      return 'auth.register.emailTaken'
+    case 'REGISTRATION_DISABLED':
+      return 'auth.register.registrationDisabled'
+    case 'RATE_LIMITED':
+      return 'auth.register.rateLimited'
+    default:
+      return 'auth.register.failed'
+  }
+}
+
 export function RegisterForm({ className }: RegisterFormProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -54,15 +67,11 @@ export function RegisterForm({ className }: RegisterFormProps) {
     } catch (error) {
       const apiError = normalizeApiError(error)
 
-      toast.info(
-        apiError.code === 'EMAIL_TAKEN'
-          ? t('auth.register.emailTaken')
-          : t('auth.register.failed'),
-      )
+      toast.info(t(registerErrorKey(apiError.code)))
       return
     }
 
-    await navigate({ to: '/login' })
+    await navigate({ to: '/login', replace: true })
   }
 
   function onInvalid(errors: FieldErrors<RegisterFormValues>) {
