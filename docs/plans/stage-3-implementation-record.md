@@ -277,7 +277,7 @@
 ### 实现
 
 - 登录表单接入 `useLoginMutation`：
-  - 成功后以 `replace` 跳转 `/`。
+  - 成功后以 `replace` 跳转 `/`，导航完成后弹出一次 `toast.success`。
   - `INVALID_CREDENTIALS`、`RATE_LIMITED`、账号封禁/停用/删除和通用失败分别映射文案，统一使用 `toast.info`。
   - 使用 Mutation pending 状态禁用提交。
 - 注册表单接入 `useRegisterMutation`：
