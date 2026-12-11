@@ -70,6 +70,7 @@ export function LoginForm({ className }: LoginFormProps) {
     }
 
     await navigate({ to: '/', replace: true })
+    toast.success(t('auth.login.success'))
   }
 
   function onInvalid(errors: FieldErrors<LoginFormValues>) {

@@ -36,7 +36,8 @@
       "accountBanned": "账号已被封禁，请联系管理员。",
       "accountDisabled": "账号已被停用，请联系管理员。",
       "accountDeleted": "账号已被删除，无法登录。",
-      "failed": "登录失败，请稍后重试。"
+      "failed": "登录失败，请稍后重试。",
+      "success": "登录成功。"
     },
     "register": {
       "pageTitle": "Console 注册",

@@ -29,6 +29,7 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('sonner', () => ({
   toast: {
     info: vi.fn(),
+    success: vi.fn(),
   },
 }))
 
@@ -187,6 +188,7 @@ describe('auth form submission', () => {
       expect.any(Object),
     )
     expect(toast.info).not.toHaveBeenCalled()
+    expect(toast.success).toHaveBeenCalledWith('auth.login.success')
   })
 
   it('shows an invalid credentials message without navigating', async () => {
