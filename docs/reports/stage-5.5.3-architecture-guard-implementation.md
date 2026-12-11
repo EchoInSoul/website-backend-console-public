@@ -81,7 +81,7 @@ EXIT=0
 - Prettier 通过。
 - ESLint 通过，0 errors / 0 warnings。
 - TypeScript 通过。
-- Vitest：6 个测试文件 / 19 个测试通过。
+- Vitest：7 个测试文件 / 21 个测试通过。
 - API 生成检查：146 文件一致。
 
 ```text

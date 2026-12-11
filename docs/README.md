@@ -95,7 +95,7 @@ Stage 5.3 现有代码整改已完成：移除越过依赖边界的 `components/
 
 Stage 5.4 本地质量验收已完成：格式、Lint、类型、测试、API 生成检查和构建全部通过；架构边界与 API 数据层回归项已人工复核；已验证 `pnpm check` 失败时返回非零退出码。验收报告见 [Stage 5 本地质量验收报告](reports/stage-5-local-quality-acceptance.md)，等待用户最终确认。
 
-Stage 5.5.3 Architecture Guard 已实施：`import/no-restricted-paths` 已接入主 ESLint 配置，Feature/Routes/Integrations/基础层边界和 i18n 公开 Hook 已纳入检查；fixture 测试覆盖正向与反向场景。`pnpm check` 与 `pnpm check:full` 均通过（6 个测试文件 / 19 个测试）。记录见 [Stage 5.5.3 Guard 实施记录](reports/stage-5.5.3-architecture-guard-implementation.md)。
+Stage 5.5.3 Architecture Guard 已实施：`import/no-restricted-paths` 已接入主 ESLint 配置，Feature/Routes/Integrations/基础层边界和 i18n 公开 Hook 已纳入检查；fixture 测试覆盖正向与反向场景。`pnpm check` 与 `pnpm check:full` 均通过（7 个测试文件 / 21 个测试）。记录见 [Stage 5.5.3 Guard 实施记录](reports/stage-5.5.3-architecture-guard-implementation.md)。
 
 ## 7. 修订记录
 

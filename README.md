@@ -11,6 +11,7 @@ Console 是项目管理系统的前端应用，基于 TanStack Start 的 SPA 模
 - Vite 8
 - Tailwind CSS 4
 - Shadcn UI（New York / Slate）
+- Sonner（Toast）
 - Lucide Icons
 - React Hook Form + Zod
 - i18next + react-i18next（中文 / English，默认中文）
