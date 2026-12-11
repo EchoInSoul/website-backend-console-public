@@ -6,12 +6,16 @@
     },
     "theme": {
       "toggle": "Toggle theme",
+      "switchedTo": "Theme switched to {{theme}}",
       "light": "Light",
       "dark": "Dark",
       "system": "System"
     },
     "language": {
-      "toggle": "Switch language"
+      "toggle": "Switch language",
+      "switchedTo": "Language switched to {{language}}",
+      "zhCN": "Chinese",
+      "en": "English"
     }
   },
   "auth": {

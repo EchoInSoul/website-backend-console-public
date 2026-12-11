@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { toast } from 'sonner'
 import { Button } from '#/components/ui/button'
 import {
   Form,
@@ -9,11 +10,11 @@ import {
   FormField,
   FormItem,
   FormLabel,
-  FormMessage,
 } from '#/components/ui/form'
 import { Input } from '#/components/ui/input'
 import { cn } from '#/lib/utils'
 import { createLoginFormSchema } from '../schemas/login-schema'
+import type { FieldErrors } from 'react-hook-form'
 import type { LoginFormValues } from '../schemas/login-schema'
 
 type LoginFormProps = {
@@ -44,11 +45,19 @@ export function LoginForm({ className }: LoginFormProps) {
     setIsLoading(false)
   }
 
+  function onInvalid(errors: FieldErrors<LoginFormValues>) {
+    const message = errors.email?.message ?? errors.password?.message
+
+    if (message) {
+      toast.info(message)
+    }
+  }
+
   return (
     <Form {...form}>
       <form
         noValidate
-        onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}
+        onSubmit={(event) => void form.handleSubmit(onSubmit, onInvalid)(event)}
         className={cn('flex flex-col gap-4', className)}
       >
         <FormField
@@ -66,7 +75,6 @@ export function LoginForm({ className }: LoginFormProps) {
                   {...field}
                 />
               </FormControl>
-              <FormMessage />
             </FormItem>
           )}
         />
@@ -85,7 +93,6 @@ export function LoginForm({ className }: LoginFormProps) {
                   {...field}
                 />
               </FormControl>
-              <FormMessage />
             </FormItem>
           )}
         />

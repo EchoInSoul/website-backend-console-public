@@ -1,5 +1,6 @@
 import { Contrast, Moon, Sun } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { Button } from '#/components/ui/button'
 import { useTheme } from '#/integrations/theme/use-theme'
 import type { Theme } from '#/integrations/theme/use-theme'
@@ -14,6 +15,11 @@ export function ThemeToggle() {
   function cycleTheme() {
     const next = themeOrder[(themeOrder.indexOf(theme) + 1) % themeOrder.length]
     setTheme(next)
+    toast.info(
+      t('common.theme.switchedTo', {
+        theme: t(`common.theme.${next}`),
+      }),
+    )
   }
 
   return (

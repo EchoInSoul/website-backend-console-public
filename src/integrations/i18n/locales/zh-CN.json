@@ -6,12 +6,16 @@
     },
     "theme": {
       "toggle": "切换主题",
+      "switchedTo": "主题已切换为{{theme}}",
       "light": "浅色",
       "dark": "深色",
       "system": "跟随系统"
     },
     "language": {
-      "toggle": "切换语言"
+      "toggle": "切换语言",
+      "switchedTo": "语言已切换为{{language}}",
+      "zhCN": "中文",
+      "en": "English"
     }
   },
   "auth": {
