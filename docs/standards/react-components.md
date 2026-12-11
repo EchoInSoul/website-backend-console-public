@@ -5,23 +5,26 @@
 > 强制性：MUST / SHOULD 按条目说明
 >
 > 关联：Stage 2 [代码组织规范](code-organization.md)、[项目结构规范](project-structure.md)
+>
+> 审查基线：当前状态结论以 Stage 5.0 审查快照为准；Stage 5.2 前必须重新审查当前工作区。
 
 ## 1. 适用范围
 
-适用于未来的页面组件、业务组件、基础 UI 组件和应用级 Provider。Stage 5.0 审查快照时 `components/` 尚未建立；Stage 5.1 期间工作区已出现未提交的 UI 脚手架，但未纳入本次规范基线。这些规则在 UI 开发正式开始后生效。
+适用于现有和未来的页面组件、业务组件、基础 UI 组件和应用级 Provider。当前工作区已包含登录/注册 UI，但这些组件尚未完成 Stage 5 审查；规范同样适用于它们，Stage 5.2 需要复核现有实现。
 
 ## 2. 组件分层
 
-| 层       | 位置                           | 职责                                 |
-| -------- | ------------------------------ | ------------------------------------ |
-| 页面组件 | Feature 的 `pages/` 或路由入口 | 页面组合、数据读取、状态与错误分支   |
-| 业务组件 | Feature 的 `components/`       | 单一业务能力的 UI 与交互             |
-| 基础 UI  | `components/ui/`               | 无业务语义的通用原语                 |
-| 共享组件 | `components/shared/`           | 真正跨 Feature、无领域语义的展示组件 |
+| 层       | 位置                           | 职责                                                                     |
+| -------- | ------------------------------ | ------------------------------------------------------------------------ |
+| 页面组件 | Feature 的 `pages/` 或路由入口 | 页面组合、数据读取、状态与错误分支                                       |
+| 业务组件 | Feature 的 `components/`       | 单一业务能力的 UI 与交互                                                 |
+| 基础 UI  | `components/ui/`               | 无业务语义的通用原语                                                     |
+| 共享组件 | `components/shared/`           | Stage 2 目标结构中定义的跨业务通用组件目录；按需创建，准入严格按 Stage 2 |
 
 - MUST：`components/ui/` 不导入 Feature、领域类型、业务 API 或业务权限逻辑。
 - MUST：业务组件不得放入 `components/ui/` 或 `components/shared/` 规避 Feature 边界。
-- MUST：当前未创建的目录不提前创建；组件出现时再按实际归属创建。
+- MUST：`components/shared/` 出现在 Stage 2 的目标结构中，但不是必须提前创建的强制约定；只放跨业务、无领域语义的通用组件，找不到归属的业务代码不得放入。
+- MUST：Stage 5 不新增类似共享目录；当前 HEAD 已存在的 `components/`、`features/` 目录需在 Stage 5.2 按 Stage 2 复核归属。
 
 ## 3. 组件职责与拆分
 
@@ -57,7 +60,8 @@ type ProjectCardProps = {
 ## 5. 受控与非受控组件
 
 - SHOULD：表单字段优先受控；需要非受控时明确说明原因。
-- MUST：受控组件的 `value` 与 `onChange` 必须成对出现。
+- MUST：可编辑的受控表单字段，`value` 与 `onChange` 应成对出现。
+- MUST：明确只读或禁用的控件可以仅提供 `value`，并使用 `readOnly` / `disabled` 语义。
 - MUST：受控/非受控模式不得在同一组件生命周期中混用。
 
 ## 6. 状态与派生数据

@@ -9,6 +9,8 @@
 > 状态：Stage 5.0 已通过用户验收，允许进入 Stage 5.1
 >
 > 审查方式：只读。未修改项目文件、未安装或升级依赖、未执行格式化。
+>
+> 基线声明：本报告是 `2d1f3aa` 的历史快照。Stage 5.0 之后出现的并行改动已在 `8aaea2d` 提交（登录/注册 UI、i18n、主题、表单等），但尚未完成架构复核。Stage 5.2 开始前，必须先对当前工作区（HEAD 已包含 `8aaea2d`）重新执行只读基线检查，并依据实际代码确认规范适用范围；不得直接将本报告中的“没有 Feature / 组件 / Hooks”等结论视为当前状态。
 
 ## 1. 审查范围
 
@@ -20,22 +22,22 @@
 
 ## 2. 工具与版本
 
-| 工具                    | 版本                        |
-| ----------------------- | --------------------------- |
-| Node.js                 | 26.13.0（engines：`^22.18.0 |     | ^24.0.0 |     | ^26.0.0`） |
-| pnpm                    | 12.16.1                     |
-| TypeScript              | 6.0.3                       |
-| ESLint                  | 9.39.5                      |
-| Prettier                | 3.10.2                      |
-| Vite                    | 8.4.2                       |
-| Vitest                  | 5.1.2                       |
-| jsdom                   | 29.1.1                      |
-| React                   | 19.3.1                      |
-| TanStack Router / Start | 1.171.0 / 1.170.1           |
-| TanStack Query          | 5.108.7                     |
-| Axios                   | 1.22.0                      |
-| Orval                   | 8.53.0                      |
-| MSW                     | 3.0.10（已安装，未使用）    |
+| 工具                    | 版本                                                     |
+| ----------------------- | -------------------------------------------------------- |
+| Node.js                 | 26.13.0（engines：`^22.18.0` 或 `^24.0.0` 或 `^26.0.0`） |
+| pnpm                    | 12.16.1                                                  |
+| TypeScript              | 6.0.3                                                    |
+| ESLint                  | 9.39.5                                                   |
+| Prettier                | 3.10.2                                                   |
+| Vite                    | 8.4.2                                                    |
+| Vitest                  | 5.1.2                                                    |
+| jsdom                   | 29.1.1                                                   |
+| React                   | 19.3.1                                                   |
+| TanStack Router / Start | 1.171.0 / 1.170.1                                        |
+| TanStack Query          | 5.108.7                                                  |
+| Axios                   | 1.22.0                                                   |
+| Orval                   | 8.53.0                                                   |
+| MSW                     | 3.0.10（已安装，未使用）                                 |
 
 ## 3. Scripts 现状
 
@@ -162,7 +164,7 @@ trailingComma: 'all'
 - 生成代码只依赖 model 与 mutator，没有反向依赖页面。
 - 路由层可以依赖 Query 集成，方向正确。
 - 审查时没有 Feature，因此跨 Feature 深层导入、Feature 公开入口、循环依赖规则暂不适用。
-- `import/no-cycle` 关闭，且没有架构检查脚本；应在首个 Feature 落地前补齐自动化或人工检查方案。
+- `import/no-cycle` 关闭，且没有架构检查脚本；当前 HEAD 已有 `src/features/auth`（`8aaea2d`），应在 Stage 5.2 架构复核后补齐自动化或人工检查方案。
 
 ## 8. 基线命令结果
 
@@ -252,23 +254,24 @@ Stage 5.3 整改时不得改变：
 3. **5.3**：按 Batch A / C / D / E 渐进整改；优先补 API 层测试，不重做 API 数据层。
 4. **5.4**：完整本地验收并生成验收报告。
 
-## 13. 审查后工作区变化（未提交，未纳入本次审查）
+## 13. 审查后工作区变化（未纳入本次审查）
 
-Stage 5.0 汇报后、Stage 5.1 执行期间，工作区出现了未提交改动，且仍在变化。它们不属于本次审查结论，也不得被本次文档提交覆盖：
+Stage 5.0 汇报后、Stage 5.1 执行期间，工作区出现了并行改动。这些改动已在 2026-12-12 以 `8aaea2d feat: add login and register ui` 提交，但仍不属于 `2d1f3aa` 的审查结论。以下路径是 `8aaea2d` 时点的记录；后续 `b38bc65` 已将 i18n / theme / providers 迁移为 `integrations/i18n`、`integrations/theme`、`app/providers`，Stage 5.2 以当前工作区为准。
 
 - `package.json` / `pnpm-lock.yaml`：新增 `react-hook-form`、`@hookform/resolvers`、`zod`、`i18next`、`react-i18next`、`@radix-ui/react-label`、`@radix-ui/react-slot` 等依赖。
 - `components.json`：Shadcn `baseColor` 从 `zinc` 改为 `slate`。
-- `src/styles.css`、`tsconfig.json`、`src/routeTree.gen.ts`、`src/routes/__root.tsx`、`src/routes/index.tsx`：已修改。
-- 新增 `src/hooks/`、`src/providers/`、`src/lib/i18n.ts`、`src/lib/locales/`。
+- `src/styles.css`、`tsconfig.json`、`src/routeTree.gen.ts`、`src/routes/__root.tsx`、`src/routes/index.tsx` 等：已修改。
+- 当时新增 `src/hooks/`、`src/providers/`、`src/lib/i18n.ts`、`src/lib/locales/`；这些路径已由 `b38bc65` 迁移。
 - 新增 `src/app/`、`src/assets/`、`src/components/`、`src/features/`、`src/routes/_public/` 等 UI / 路由脚手架。
-- `src/lib/locales/locales.test.ts`：新增本地化测试。
+- `src/lib/locales/locales.test.ts`：新增本地化测试（后续已迁移到 `src/integrations/i18n/locales/`）。
 
 需要特别确认：
 
-- `src/providers/` 与 Stage 2 目标结构中的 `app/providers/` 不一致；`src/lib/i18n.ts` 与 `src/lib/locales/` 是否属于 `lib/` 的纯工具职责，也需要明确。
-- `src/features/`、`src/components/`、`src/app/` 已出现，但尚未提交，也未经过 Stage 5 审查；其目录归属需要进行一次新的架构基线确认。
-- 这些改动可能是另一条并行工作流；在 Stage 5.2 开始前必须先确认是否提交、是否纳入新的质量基线。
-- 本报告的命令结果仍是 `2d1f3aa` 快照的结果；新增改动需要重新执行基线检查。
+- 当时 `src/providers/` 与 Stage 2 目标结构中的 `app/providers/` 不一致；该问题已由 `b38bc65` 迁移解决，Stage 5.2 复核最终归属。
+- `src/features/`、`src/components/`、`src/app/` 已进入当前工作区，但未经过 Stage 5 审查；其目录归属需要进行一次新的架构基线确认。
+- 这些改动来自另一条并行工作流；Stage 5.2 前必须按当前实际 HEAD 重新执行只读审查，并确认是否纳入新的质量基线。
+- 本报告的命令结果仍是 `2d1f3aa` 快照的结果；后续改动需要重新执行基线检查。
+- Stage 5.2 必须以执行时的实际 HEAD 和工作区为准，本报告不保证捕获所有后续并行变化。
 
 ## 14. Stage 5.0 验收
 

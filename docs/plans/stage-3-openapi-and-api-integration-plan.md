@@ -14,7 +14,7 @@
 
 - 架构规范：[docs/architecture/api-integration-architecture.md](../architecture/api-integration-architecture.md)
 - 契约规范：[docs/standards/api-contract-conventions.md](../standards/api-contract-conventions.md)
-- 当前契约审查：[docs/standards/current-api-domain-map.md](../standards/current-api-domain-map.md)
+- 当前契约审查：[docs/architecture/current-api-domain-map.md](../architecture/current-api-domain-map.md)
 - 本实施计划：`docs/plans/stage-3-openapi-and-api-integration-plan.md`
 - 实施记录：[docs/plans/stage-3-implementation-record.md](stage-3-implementation-record.md)
 
@@ -112,7 +112,7 @@
 
 **工作内容**
 
-按 `docs/standards/current-api-domain-map.md` 的 API-001 至 API-022 逐项与后端实现确认。
+按 `docs/architecture/current-api-domain-map.md` 的 API-001 至 API-022 逐项与后端实现确认。
 
 当前状态：P0 已按后端实现（`f6e452e`）确认；API-003 登录 CSRF 策略仍待后端决定；P1/P2 结果见 `current-api-domain-map.md` §7.4。
 
@@ -148,7 +148,7 @@
 - 只读审查后端 `main` 分支 `f6e452e`。
 - API-001、API-002、API-004、API-005、API-006 已确认。
 - API-003（Login CSRF）未发现显式 Origin 校验，待后端策略。
-- P1 / P2 结果已写入 `docs/standards/current-api-domain-map.md` §7.4。
+- P1 / P2 结果已写入 `docs/architecture/current-api-domain-map.md` §7.4。
 
 ### Task 2：建立 API 契约规范和生成输入
 

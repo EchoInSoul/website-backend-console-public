@@ -1,14 +1,14 @@
 import { Contrast, Moon, Sun } from 'lucide-react'
-import { useLocaleText } from '#/integrations/i18n/use-locale-text'
+import { useTranslation } from 'react-i18next'
+import { Button } from '#/components/ui/button'
 import { useTheme } from '#/integrations/theme/use-theme'
 import type { Theme } from '#/integrations/theme/use-theme'
-import { Button } from '#/components/ui/button'
 
 const themeOrder: readonly Theme[] = ['light', 'dark', 'system']
 
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme()
-  const { t } = useLocaleText()
+  const { t } = useTranslation()
   const ThemeIcon = theme === 'light' ? Sun : theme === 'dark' ? Moon : Contrast
 
   function cycleTheme() {

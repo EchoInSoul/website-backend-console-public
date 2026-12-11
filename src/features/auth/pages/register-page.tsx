@@ -1,10 +1,10 @@
 import { Link } from '@tanstack/react-router'
-import { useLocaleText } from '#/integrations/i18n/use-locale-text'
+import { useTranslation } from 'react-i18next'
 import { AuthPage } from '../components/auth-page'
 import { RegisterForm } from '../components/register-form'
 
 export function RegisterPage() {
-  const { t } = useLocaleText()
+  const { t } = useTranslation()
 
   return (
     <AuthPage

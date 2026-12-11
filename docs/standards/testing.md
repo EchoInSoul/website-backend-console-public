@@ -5,15 +5,17 @@
 > 强制性：MUST / SHOULD 按条目说明
 >
 > 关联：Stage 2 [代码组织与测试规范](code-organization.md)、Vitest 配置
+>
+> 审查基线：当前状态结论以 Stage 5.0 审查快照为准；Stage 5.2 前必须重新审查当前工作区。
 
 ## 1. 测试分层
 
-| 类型     | 范围                               | 当前策略     |
-| -------- | ---------------------------------- | ------------ |
-| 单元测试 | 纯函数、领域规则、映射、错误归一化 | 优先         |
-| 组件测试 | 交互、异步状态、表单、可访问性     | 有 UI 后补充 |
-| 集成测试 | Feature + Query + API 适配         | 关键路径     |
-| E2E      | 浏览器端完整流程                   | 暂不引入     |
+| 类型     | 范围                               | 当前策略                                                  |
+| -------- | ---------------------------------- | --------------------------------------------------------- |
+| 单元测试 | 纯函数、领域规则、映射、错误归一化 | 优先                                                      |
+| 组件测试 | 交互、异步状态、表单、可访问性     | 现有登录/注册 UI 已存在；Stage 5.2 复核后补充关键行为测试 |
+| 集成测试 | Feature + Query + API 适配         | 关键路径                                                  |
+| E2E      | 浏览器端完整流程                   | 暂不引入                                                  |
 
 - MUST：测试验证用户可观察行为或业务结果，不绑定不必要的内部实现。
 - MUST NOT：为纯类型声明或无运行逻辑的文件机械添加测试。
@@ -24,7 +26,7 @@
 - SHOULD：单元测试和组件测试与被测源码共置。
 - MUST：文件使用 `*.test.ts` / `*.test.tsx`。
 - SHOULD：跨模块集成测试放在明确的 `tests/` 或 `src/test/` 范围，不成为业务源码收纳区。
-- 当前示例：`src/lib/utils.test.ts`、`src/lib/locales/locales.test.ts`。
+- Stage 5.0 已提交示例：`src/lib/utils.test.ts`。当前工作区另有 `src/lib/locales/locales.test.ts`，但尚未纳入 Stage 5.0 基线。
 
 ## 3. 测试环境
 
@@ -37,7 +39,8 @@
 
 - SHOULD：优先隔离外部依赖（HTTP、时间、随机数、浏览器 API）。
 - MUST NOT：过度 Mock 被测逻辑本身。
-- MUST：HTTP Mock 使用项目统一方案；当前已安装 MSW，但尚未接入。
+- MSW 已安装，但尚未接入。Stage 5.2 应评估 MSW 与现有 Vitest 测试环境的适配情况；只有确认能够改善 HTTP 边界测试的隔离性和可维护性后，才建立统一 Mock 方案。
+- MUST：不得为了让已安装依赖发挥作用而强制所有测试使用 MSW；纯函数、配置和简单工具测试优先使用轻量单元测试。
 - MUST：Mock 数据与契约一致；契约变化时同步更新。
 - SHOULD：避免散落的全局 Mock；在测试文件或统一 setup 中管理。
 
@@ -70,7 +73,7 @@ vi.mock('some-module')
   - Axios 实例的 baseURL 解析、`withCredentials`、错误处理；
   - `normalizeApiError` 的各类分支；
   - Feature 的 Query Key、缓存失效和 Mutation 行为。
-- MUST：API 测试不调用真实后端；使用单元测试或 MSW。
+- MUST：API 测试不调用真实后端；优先使用单元测试，HTTP 边界需要时再评估 MSW。
 - SHOULD：在 Stage 5.3 优先补充 `normalizeApiError` 与 Axios baseURL 测试。
 
 ## 8. 生成代码
@@ -92,7 +95,7 @@ pnpm test:watch  # 本地监听
 
 - MUST：`pnpm test` 一次性执行并返回正确退出码。
 - MUST NOT：让默认 `test` 进入 watch 模式。
-- SHOULD：CI（未来）或本地验收使用非 watch 命令。
+- MUST：本地完整验收必须使用非 watch 命令，确保命令可以执行完毕并返回正确退出码。
 
 ## 10. 覆盖率
 
@@ -110,14 +113,14 @@ pnpm test:watch  # 本地监听
 
 ## 12. 自动化与人工检查
 
-| 规则            | 工具            | 当前状态       |
-| --------------- | --------------- | -------------- |
-| 测试执行        | Vitest          | 已配置         |
-| 非 watch 退出码 | `pnpm test`     | 已配置         |
-| 组件测试        | Testing Library | 已安装，未使用 |
-| HTTP Mock       | MSW             | 已安装，未接入 |
-| 覆盖率          | Vitest coverage | 未配置         |
-| 测试质量        | 代码审查        | 人工           |
+| 规则            | 工具            | 当前状态                                   |
+| --------------- | --------------- | ------------------------------------------ |
+| 测试执行        | Vitest          | 已配置                                     |
+| 非 watch 退出码 | `pnpm test`     | 已配置                                     |
+| 组件测试        | Testing Library | 已安装，未使用                             |
+| HTTP Mock       | MSW（待评估）   | 已安装，未接入；Stage 5.2 评估适配性与收益 |
+| 覆盖率          | Vitest coverage | 未配置                                     |
+| 测试质量        | 代码审查        | 人工                                       |
 
 ## 13. 检查清单
 

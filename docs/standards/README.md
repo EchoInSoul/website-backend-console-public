@@ -1,6 +1,6 @@
 # 前端代码规范索引（Stage 5）
 
-> 状态：Stage 5.1 文档定稿，待用户审查确认
+> 状态：Stage 5.1 修订稿，待用户复审
 >
 > 适用范围：`src/` 下手写前端代码
 >
@@ -21,6 +21,24 @@
 7. 局部代码习惯。
 
 本规范不替代 Stage 2 / Stage 3 文档，也不重复复制其中的完整内容。若本文档与已批准架构规范冲突，应暂停并先解决冲突，不得自行覆盖既有决策。
+
+### 1.1 审查基线说明
+
+本文档中涉及项目当前目录、代码样本和工具配置的审查结论，以 Stage 5.0 的审查快照为准。Stage 5.0 之后工作区已完成登录/注册 UI、i18n、主题和 Provider 迁移（`integrations/i18n`、`integrations/theme`、`app/providers`），但尚未完成架构复核。Stage 5.2 开始前，必须先对当前工作区重新执行只读基线检查，并依据实际代码确认规范适用范围。不得直接将历史审查结论视为当前状态。
+
+需要重点复核：
+
+| 目录                      | 需要确认的问题                         |
+| ------------------------- | -------------------------------------- |
+| `src/app/`                | 应用级 Provider 组合是否符合 Stage 2   |
+| `src/features/auth/`      | 公开入口、内部边界、深层导入、循环依赖 |
+| `src/integrations/i18n/`  | 是否符合 Stage 2 集成层职责            |
+| `src/integrations/theme/` | 是否符合 Stage 2 集成层职责            |
+| `src/components/`         | 是否区分基础 UI 与业务组件             |
+
+Stage 5.2 的具体动作：复核 `src/features/auth` 的公开入口、内部边界、深层导入和循环依赖，评估现有 `import-x` 插件能否承担自动检查，再决定规则；复核前不安装专用工具、不创建空的 `check:architecture`。
+
+Stage 5.2 必须以执行时的实际 HEAD 和工作区为准；本规范不保证捕获所有后续并行改动。
 
 ## 2. 文档地图
 
@@ -49,7 +67,7 @@
 | [命名规范](naming-conventions.md)                                   | Stage 2 命名基线                                     |
 | [代码组织与测试规范](code-organization.md)                          | Stage 2 组件、Hook、类型、API、测试基线              |
 | [API 契约规范](api-contract-conventions.md)                         | operationId、Schema、安全、错误、分页、Storage       |
-| [当前 API 领域映射](current-api-domain-map.md)                      | 当前接口清单、P0 契约确认与 P1/P2 缺口               |
+| [当前 API 领域映射](../architecture/current-api-domain-map.md)      | 当前接口清单、P0 契约确认与 P1/P2 缺口               |
 
 ### 2.3 计划与报告
 
@@ -84,21 +102,33 @@
 
 ## 4. 自动化与人工检查边界
 
-| 规则               | 执行方式                                                   | 当前状态            |
-| ------------------ | ---------------------------------------------------------- | ------------------- |
-| 代码格式           | Prettier                                                   | 已配置              |
-| 类型安全           | `tsc --noEmit` + `strict`                                  | 已配置              |
-| 类型导入           | `@typescript-eslint/consistent-type-imports`               | 已配置              |
-| 未使用变量/参数    | TypeScript `noUnusedLocals` / `noUnusedParameters`         | 已配置              |
-| React Hooks        | `eslint-plugin-react-hooks` 官方 `recommended` Flat Config | Stage 5.2 计划      |
-| 导入排序           | 单一导入排序规则（优先复用现有 `import` 命名空间）         | Stage 5.2 评估      |
-| 循环依赖           | `import/no-cycle`                                          | Stage 5.2 评估      |
-| Feature 边界       | ESLint 规则或人工审查                                      | 等首个 Feature 落地 |
-| 可访问性           | 人工审查；后续评估 `jsx-a11y`                              | 暂不启用            |
-| API 错误与缓存语义 | 测试 + 代码审查                                            | 部分缺失            |
-| 生成代码一致性     | `pnpm api:check`                                           | 已配置              |
+| 规则               | 执行方式                                                   | 当前状态                                     |
+| ------------------ | ---------------------------------------------------------- | -------------------------------------------- |
+| 代码格式           | Prettier                                                   | 已配置                                       |
+| 类型安全           | `tsc --noEmit` + `strict`                                  | 已配置                                       |
+| 类型导入           | `@typescript-eslint/consistent-type-imports`               | 已配置                                       |
+| 未使用变量/参数    | TypeScript `noUnusedLocals` / `noUnusedParameters`         | 已配置                                       |
+| React Hooks        | `eslint-plugin-react-hooks` 官方 `recommended` Flat Config | Stage 5.2 计划                               |
+| 导入排序           | 单一导入排序规则（优先复用现有 `import` 命名空间）         | Stage 5.2 评估                               |
+| 循环依赖           | `import/no-cycle`                                          | Stage 5.2 评估                               |
+| Feature 边界       | ESLint 规则或人工审查                                      | 首个 Feature 已出现；待 Stage 5.2 复核后配置 |
+| 可访问性           | 人工审查；后续评估 `jsx-a11y`                              | 暂不启用                                     |
+| API 错误与缓存语义 | 测试 + 代码审查                                            | 部分缺失                                     |
+| 生成代码一致性     | `pnpm api:check`                                           | 已配置                                       |
 
 注意：本表描述目标与当前状态，不代表所有规则已经启用。Stage 5.1 不修改工程配置。
+
+### 4.1 Stage 5.2 必须明确的工具规则
+
+| 规则                                      | 目标               | 待决事项                                                                                     |
+| ----------------------------------------- | ------------------ | -------------------------------------------------------------------------------------------- |
+| `@typescript-eslint/no-explicit-any`      | 禁止无说明的 `any` | 是否启用；warn 还是 error；现有代码影响范围                                                  |
+| `@typescript-eslint/ban-ts-comment`       | 禁止 `@ts-ignore`  | Stage 5.2 必须配置为禁止 `@ts-ignore`；`@ts-expect-error` 允许有充分理由的局部使用并要求说明 |
+| `@typescript-eslint/no-floating-promises` | 禁止未处理 Promise | 是否启用类型感知检查；`projectService` 适配、Lint 耗时、现有告警                             |
+| `@typescript-eslint/no-misused-promises`  | 禁止 Promise 误用  | 是否启用类型感知检查；与上一条一同评估                                                       |
+| `eslint-disable`                          | 局部化并说明原因   | 是否增加自定义检查或仅靠代码审查                                                             |
+
+类型感知规则不得与 `project` 配置随意混用；启用前必须验证 `projectService` 对当前文件覆盖是否完整，并测量性能影响。
 
 ## 5. 例外与禁用规则
 
@@ -148,14 +178,14 @@ Stage 5.2 目标：
 
 - 保持 `pnpm check` 为快速检查。
 - 新增 `pnpm check:full`：执行 `check` 后再执行 `build`。
-- 不建立没有实际检查内容的 `check:architecture`；等首个 Feature 落地后再补。
+- 不建立没有实际检查内容的 `check:architecture`；首个 Feature 已出现，等完成架构复核后再补。
 
 ## 8. 与 Stage 2 / Stage 3 的关系
 
 - 路由、目录、Feature 边界、公开接口：以 Stage 2 文档为准。
 - OpenAPI、Orval、Axios、Query、Session / CSRF：以 Stage 3 文档为准。
 - 本文档集只补充代码层面的规范，不重新定义架构。
-- 当前工作区存在未提交的 i18n / 主题 / 表单及登录 UI 脚手架（含 `src/features`、`src/components`、`src/providers` 等）。这些改动尚未纳入 Stage 5.0 基线，相关目录归属需在 Stage 5.2 前确认。详见 [Stage 5.0 报告第 13 节](../reports/stage-5-current-state-audit.md#13-审查后工作区变化未提交未纳入本次审查)。
+- 当前工作区已完成 i18n / 主题 / Provider 迁移（`integrations/i18n`、`integrations/theme`、`app/providers`），并包含登录/注册 UI 与 `src/features/auth`。这些改动尚未纳入 Stage 5.0 基线，相关目录归属需在 Stage 5.2 前按实际工作区重新审查。详见 [Stage 5.0 报告第 13 节](../reports/stage-5-current-state-audit.md#13-审查后工作区变化未纳入本次审查)。
 
 ## 9. 规则映射表
 
@@ -169,4 +199,4 @@ Stage 5.2 目标：
 | 状态归属      | `state-management.md`          | 代码审查 + 测试                       |
 | API 错误分层  | `error-handling.md`            | 代码审查 + 测试                       |
 | 测试行为      | `testing.md`                   | Vitest                                |
-| Feature 边界  | Stage 2 `module-boundaries.md` | 人工审查；首个 Feature 后自动化       |
+| Feature 边界  | Stage 2 `module-boundaries.md` | 首个 Feature 已出现；待复核后自动化   |

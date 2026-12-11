@@ -2,7 +2,7 @@
 
 > 文档集：Console 前端工程规范与阶段计划
 >
-> 状态：维护中（Stage 5.1 代码规范待审查）
+> 状态：维护中（Stage 5.1 修订稿待复审）
 >
 > 适用范围：本项目 `src/` 下的前端应用代码
 
@@ -21,18 +21,18 @@
 
 ### 3.1 架构与规范
 
-| 文档                                                               | 主要内容                                                                               |
-| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
-| [Stage 5 代码规范索引](standards/README.md)                        | 格式、类型、命名与导入、React、Hooks、状态、错误处理和测试规范的总览与规则映射。       |
-| [前端总体架构](architecture/frontend-architecture.md)              | 技术定位、SPA 边界、分层职责、Router / Query / Axios 关系、数据流及安全边界。          |
-| [API 集成总体架构](architecture/api-integration-architecture.md)   | OpenAPI、Orval、Axios、TanStack Query 职责、数据流、Session / CSRF 与生成策略。        |
-| [文件路由规范](standards/routing-conventions.md)                   | 路由目录、文件命名、Pathless Layout、动态参数、Search Params、路由文件职责及错误处理。 |
-| [项目结构规范](standards/project-structure.md)                     | `src/` 目标结构、目录归属、Feature 内部结构、全局目录准入规则。                        |
-| [模块边界与依赖规范](standards/module-boundaries.md)               | Feature 边界、公开接口、依赖方向、跨 Feature 协作和循环依赖规则。                      |
-| [命名规范](standards/naming-conventions.md)                        | 文件、目录、组件、Hook、变量、类型、常量、路由及测试命名。                             |
-| [代码组织与测试规范](standards/code-organization.md)               | 组件、Hook、类型、Schema、API、状态、样式、测试和质量门禁规则。                        |
-| [API 契约规范](standards/api-contract-conventions.md)              | OpenAPI operationId、Schema、安全、错误、分页、Settings、媒体与生成规范。              |
-| [当前 API 领域映射与契约审查](standards/current-api-domain-map.md) | 当前接口清单、候选 Feature 映射、API-001 至 API-022 契约问题及确认状态。               |
+| 文档                                                                  | 主要内容                                                                               |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| [Stage 5 代码规范索引](standards/README.md)                           | 格式、类型、命名与导入、React、Hooks、状态、错误处理和测试规范的总览与规则映射。       |
+| [前端总体架构](architecture/frontend-architecture.md)                 | 技术定位、SPA 边界、分层职责、Router / Query / Axios 关系、数据流及安全边界。          |
+| [API 集成总体架构](architecture/api-integration-architecture.md)      | OpenAPI、Orval、Axios、TanStack Query 职责、数据流、Session / CSRF 与生成策略。        |
+| [文件路由规范](standards/routing-conventions.md)                      | 路由目录、文件命名、Pathless Layout、动态参数、Search Params、路由文件职责及错误处理。 |
+| [项目结构规范](standards/project-structure.md)                        | `src/` 目标结构、目录归属、Feature 内部结构、全局目录准入规则。                        |
+| [模块边界与依赖规范](standards/module-boundaries.md)                  | Feature 边界、公开接口、依赖方向、跨 Feature 协作和循环依赖规则。                      |
+| [命名规范](standards/naming-conventions.md)                           | 文件、目录、组件、Hook、变量、类型、常量、路由及测试命名。                             |
+| [代码组织与测试规范](standards/code-organization.md)                  | 组件、Hook、类型、Schema、API、状态、样式、测试和质量门禁规则。                        |
+| [API 契约规范](standards/api-contract-conventions.md)                 | OpenAPI operationId、Schema、安全、错误、分页、Settings、媒体与生成规范。              |
+| [当前 API 领域映射与契约审查](architecture/current-api-domain-map.md) | 当前接口清单、候选 Feature 映射、API-001 至 API-022 契约问题及确认状态。               |
 
 ### 3.2 阶段计划与记录
 
@@ -83,7 +83,7 @@ Stage 3 P0 契约已按后端实现（`f6e452e`）确认：Session Cookie、CSRF
 
 Stage 5.0 只读审查已通过用户验收。Stage 5.1 已提交代码规范文档，等待审查确认；本阶段只写文档，不修改工程配置、依赖或业务代码。
 
-注意：Stage 5.0 审查后工作区出现了未提交的 i18n / 主题 / 表单及登录 UI 脚手架（含 `src/features`、`src/components`、`src/providers` 等），且仍在变化。它们未纳入审查基线，需在 Stage 5.2 前确认是否提交并重新执行基线检查。详见 [Stage 5.0 报告](reports/stage-5-current-state-audit.md#13-审查后工作区变化未提交未纳入本次审查)。
+注意：当前工作区已完成 i18n / 主题 / Provider 迁移（`integrations/i18n`、`integrations/theme`、`app/providers`），并包含登录/注册 UI 与 `src/features/auth`；这些改动尚未纳入 Stage 5.0 审查基线。Stage 5.2 前必须先按执行时的实际 HEAD 和工作区重新执行只读基线检查，不能把 Stage 5.0 的“没有 Feature / 组件 / Hooks”结论视为当前状态。详见 [Stage 5.0 报告](reports/stage-5-current-state-audit.md#13-审查后工作区变化未纳入本次审查)。
 
 ## 7. 修订记录
 

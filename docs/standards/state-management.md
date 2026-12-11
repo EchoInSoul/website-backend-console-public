@@ -5,6 +5,8 @@
 > 强制性：MUST / SHOULD 按条目说明
 >
 > 关联：Stage 2 [前端总体架构](../architecture/frontend-architecture.md)、Stage 3 [API 集成总体架构](../architecture/api-integration-architecture.md)
+>
+> 审查基线：当前状态结论以 Stage 5.0 审查快照为准；Stage 5.2 前必须重新审查当前工作区。
 
 ## 1. 状态分类
 
@@ -30,12 +32,22 @@
 - MUST：相同资源在 Router Loader 与页面中使用同一 Query Key 体系。
 - MUST NOT：在组件中绕过 Feature/API 抽象直接拼接请求。
 
-示例（示意）：
+示例（三个独立的 Query Key，示意）：
 
 ```ts
-;['admin', 'users', 'list', { page: 1, pageSize: 20, status: 'active' }][
-  ('account', 'current-user')
-][('media', 'detail', mediaId)]
+// 管理后台用户列表
+const adminUsersListKey = [
+  'admin',
+  'users',
+  'list',
+  { page: 1, pageSize: 20, status: 'active' },
+] as const
+
+// 当前用户
+const currentUserKey = ['account', 'current-user'] as const
+
+// 媒体详情
+const mediaDetailKey = ['media', 'detail', mediaId] as const
 ```
 
 ## 3. Query Options 与 Mutation

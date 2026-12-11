@@ -101,7 +101,7 @@ src/
 
 ### `integrations/i18n/`
 
-负责 i18next 初始化、Locale Context、Locale Provider、`useLocale` / `useLocaleText` Hook 和语言资源文件。语言资源属于基础设施内容，不放入 `lib/`，Context 也不放入 `hooks/`。
+负责 i18next 初始化、Locale Context、Locale Provider、`useLocale` Hook 和语言资源文件。不提供只包装 `useTranslation` 的一行 Hook；语言资源属于基础设施内容，不放入 `lib/`，Context 也不放入 `hooks/`。
 
 ### `integrations/theme/`
 

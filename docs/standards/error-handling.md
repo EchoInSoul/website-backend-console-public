@@ -4,7 +4,9 @@
 >
 > 强制性：MUST / SHOULD 按条目说明
 >
-> 关联：Stage 3 [API 集成架构](../architecture/api-integration-architecture.md)、[当前 API 领域映射](current-api-domain-map.md)
+> 关联：Stage 3 [API 集成架构](../architecture/api-integration-architecture.md)、[当前 API 领域映射](../architecture/current-api-domain-map.md)
+>
+> 审查基线：当前状态结论以 Stage 5.0 审查快照为准；Stage 5.2 前必须重新审查当前工作区。
 
 ## 1. 错误分类
 
@@ -84,6 +86,7 @@
 ## 4. 取消与并发
 
 - MUST：Query 的 `AbortSignal` 传递到生成 API 函数和 Axios。
+- Stage 5.2 必须实际验证链路：`queryFn` → `AbortSignal` → Orval 生成函数 → 自定义 mutator → Axios 请求配置；文档要求不等于已验证。若链路不支持，记录具体问题，不在规范整改中顺手改变 API 行为。
 - MUST：取消请求不应作为用户可见错误提示。
 - MUST：并发 401 不得导致多次重复跳转；认证状态变化应集中协调。
 

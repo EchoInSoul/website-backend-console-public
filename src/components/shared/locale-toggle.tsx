@@ -1,10 +1,10 @@
-import { useLocale } from '#/integrations/i18n/use-locale'
-import { useLocaleText } from '#/integrations/i18n/use-locale-text'
+import { useTranslation } from 'react-i18next'
 import { Button } from '#/components/ui/button'
+import { useLocale } from '#/integrations/i18n/use-locale'
 
 export function LocaleToggle() {
   const { locale, setLocale } = useLocale()
-  const { t } = useLocaleText()
+  const { t } = useTranslation()
   const nextLocale = locale === 'zh-CN' ? 'en' : 'zh-CN'
 
   return (

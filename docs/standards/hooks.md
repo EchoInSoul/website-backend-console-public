@@ -5,6 +5,8 @@
 > 强制性：MUST / SHOULD 按条目说明
 >
 > 关联：`eslint-plugin-react-hooks`、TanStack Query、Stage 2 [代码组织规范](code-organization.md)
+>
+> 审查基线：当前状态结论以 Stage 5.0 审查快照为准；Stage 5.2 前必须重新审查当前工作区。
 
 ## 1. 适用范围
 
@@ -17,6 +19,7 @@
 - MUST：自定义 Hook 名称以 `use` 开头。
 - MUST：Stage 5.2 启用 `eslint-plugin-react-hooks` 的官方 `recommended` Flat Config。
 - MUST NOT：启用实验性的 `recommended-latest`，除非经过单独评估和批准。
+- 使用官方 `recommended` 不代表只启用 `rules-of-hooks` 和 `exhaustive-deps`。Stage 5.2 必须审查当前安装版本的推荐规则范围，记录新增规则及现有代码诊断结果；对不兼容代码或第三方库先调查原因，不得通过大范围关闭规则解决。
 
 当前仓库尚未启用 React Hooks ESLint 规则；在规则启用前，人工审查必须覆盖上述要求。
 
@@ -36,7 +39,7 @@
 - SHOULD：参数使用对象形式，便于扩展和命名。
 - SHOULD：返回值超过两个字段时使用对象，不使用长元组。
 - MUST：返回值语义稳定，避免暴露不必要的内部 state。
-- MUST：Hook 不应返回会随每次渲染无意义变化的新对象；必要时使用稳定引用。
+- SHOULD：Hook 返回值应具备清晰、稳定的语义。只有当返回值的引用稳定性会影响消费者的 Memo、Effect 或性能时，才考虑使用 `useMemo` 等手段稳定引用；不得为了形式上的引用稳定而机械增加 Memo。
 
 ```ts
 // 推荐
@@ -67,17 +70,17 @@ export function useNothing() {
 
 ## 7. 当前基础设施 Hooks
 
-当前工作区存在（尚未提交）以下基础设施 Hook：
+当前工作区包含以下基础设施 Hook：
 
-- `src/hooks/use-locale.ts`：读取 Locale Context。
-- `src/hooks/use-locale-text.ts`：包装 `useTranslation`。
-- `src/hooks/use-theme.ts`：读取 Theme Context。
+- `src/integrations/i18n/use-locale.ts`：读取 Locale Context。
+- `src/integrations/theme/use-theme.ts`：读取 Theme Context。
 
 这些 Hook 的规则：
 
 - MUST：Provider 包裹检查失败时给出明确错误，不静默返回 `null` 上下文。
 - MUST：Context 类型明确，不使用隐式 `any`。
-- SHOULD：Context Hook 与 Provider 放在同一职责边界内；目录归属需在 Stage 5.2 前与 Stage 2 结构规范对齐。
+- SHOULD：Context Hook 与 Provider 放在同一职责边界内，位于对应 `integrations/` 目录。
+- MUST NOT：不要为 `useTranslation` 增加只返回 `{ t }` 的一行包装 Hook；组件直接使用 `useTranslation`。
 
 ## 8. Hook 归属
 

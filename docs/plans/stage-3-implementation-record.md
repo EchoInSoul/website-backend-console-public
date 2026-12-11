@@ -36,7 +36,7 @@
 
 - `docs/architecture/api-integration-architecture.md`
 - `docs/standards/api-contract-conventions.md`
-- `docs/standards/current-api-domain-map.md`
+- `docs/architecture/current-api-domain-map.md`
 - `docs/plans/stage-3-openapi-and-api-integration-plan.md`
 - `docs/plans/stage-3-implementation-record.md`
 

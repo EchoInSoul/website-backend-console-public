@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Button } from '#/components/ui/button'
 import {
@@ -11,7 +12,6 @@ import {
   FormMessage,
 } from '#/components/ui/form'
 import { Input } from '#/components/ui/input'
-import { useLocaleText } from '#/integrations/i18n/use-locale-text'
 import { cn } from '#/lib/utils'
 import { createRegisterFormSchema } from '../schemas/register-schema'
 import type { RegisterFormValues } from '../schemas/register-schema'
@@ -21,7 +21,7 @@ type RegisterFormProps = {
 }
 
 export function RegisterForm({ className }: RegisterFormProps) {
-  const { t } = useLocaleText()
+  const { t } = useTranslation()
   const [isLoading, setIsLoading] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const formSchema = useMemo(() => createRegisterFormSchema(t), [t])

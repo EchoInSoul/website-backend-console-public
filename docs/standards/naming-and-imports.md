@@ -5,6 +5,8 @@
 > 强制性：MUST / SHOULD 按条目说明
 >
 > 关联：Stage 2 [命名规范](naming-conventions.md)、[项目结构规范](project-structure.md)、[模块边界规范](module-boundaries.md)
+>
+> 审查基线：当前状态结论以 Stage 5.0 审查快照为准；Stage 5.2 前必须重新审查当前工作区。
 
 ## 1. 适用范围
 
@@ -102,8 +104,8 @@ import { useState } from 'react'
 - MUST：跨 Feature 导入只能通过目标 Feature 的公开入口。
 - MUST NOT：跨 Feature 深层导入内部文件。
 - SHOULD：Feature 公开入口只在确有外部消费者时创建，不导出内部实现。
-- MUST：首个 Feature 落地前，不创建空的公开入口或空模块。
-- 当前没有 `features/`，相关自动化规则暂不启用；Stage 5.2 只记录边界，等首个 Feature 出现后再配置。
+- MUST：不创建空的公开入口或空模块；现有 `src/features/auth` 的公开入口需在 Stage 5.2 复核。
+- Stage 5.0 快照没有 `features/`；当前工作区已有 `src/features/auth`，但尚未完成架构复核。Stage 5.2 必须复核该 Feature 的公开入口、内部边界、深层导入和循环依赖，并评估 `import-x` 自动检查能力后再配置规则，不能直接套用历史结论。
 
 ## 9. 重复与未使用导入
 
@@ -113,15 +115,15 @@ import { useState } from 'react'
 
 ## 10. 自动化映射
 
-| 规则         | 工具                          | 当前状态             |
-| ------------ | ----------------------------- | -------------------- |
-| 类型导入     | ESLint                        | 已配置               |
-| 重复导入     | `import/no-duplicates`        | 已配置               |
-| 导入位置     | `import/first`                | 已配置               |
-| 导入后空行   | `import/newline-after-import` | 已配置               |
-| 排序         | `import/order`                | 关闭，Stage 5.2 评估 |
-| 循环依赖     | `import/no-cycle`             | 关闭，Stage 5.2 评估 |
-| Feature 边界 | ESLint / 人工                 | 等首个 Feature       |
+| 规则         | 工具                          | 当前状态                                  |
+| ------------ | ----------------------------- | ----------------------------------------- |
+| 类型导入     | ESLint                        | 已配置                                    |
+| 重复导入     | `import/no-duplicates`        | 已配置                                    |
+| 导入位置     | `import/first`                | 已配置                                    |
+| 导入后空行   | `import/newline-after-import` | 已配置                                    |
+| 排序         | `import/order`                | 关闭，Stage 5.2 评估                      |
+| 循环依赖     | `import/no-cycle`             | 关闭，Stage 5.2 评估                      |
+| Feature 边界 | ESLint / 人工                 | 首个 Feature 已出现；Stage 5.2 复核后配置 |
 
 ## 11. 检查清单
 

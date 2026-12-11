@@ -5,6 +5,8 @@
 > 强制性：MUST / SHOULD 按条目说明
 >
 > 关联：`tsconfig.json`、ESLint 类型规则、生成 API 类型
+>
+> 审查基线：当前状态结论以 Stage 5.0 审查快照为准；Stage 5.2 前必须重新审查当前工作区。
 
 ## 1. 基本原则
 
@@ -103,6 +105,8 @@ function toUserSummary(dto: UserDto): UserSummary {
 }
 ```
 
+上述 `GetApiV1UserMe200DataUser` 是当前 Orval 生成代码中的真实类型；实际使用时仍以 Orval 当前导出的类型为准，文档中的类型名仅作示例。
+
 ## 7. 联合类型、字面量与枚举
 
 - SHOULD：优先使用字符串字面量联合或 `as const` 对象表达有限集合。
@@ -143,13 +147,22 @@ enum UserRoleEnum {
 
 ## 11. 自动化映射
 
-| 规则            | 工具                                               | 当前状态 |
-| --------------- | -------------------------------------------------- | -------- |
-| 严格类型检查    | `pnpm typecheck`                                   | 已配置   |
-| 类型导入        | `@typescript-eslint/consistent-type-imports`       | 已配置   |
-| 未使用变量/参数 | TypeScript `noUnusedLocals` / `noUnusedParameters` | 已配置   |
-| `any` 限制      | ESLint（待评估 `no-explicit-any`）                 | 未启用   |
-| 未处理 Promise  | ESLint 类型感知规则（待评估）                      | 未启用   |
+| 规则            | 工具                                               | 当前状态                                                          |
+| --------------- | -------------------------------------------------- | ----------------------------------------------------------------- |
+| 严格类型检查    | `pnpm typecheck`                                   | 已配置                                                            |
+| 类型导入        | `@typescript-eslint/consistent-type-imports`       | 已配置                                                            |
+| 未使用变量/参数 | TypeScript `noUnusedLocals` / `noUnusedParameters` | 已配置                                                            |
+| 无说明 `any`    | `@typescript-eslint/no-explicit-any`               | 未启用；Stage 5.2 决定 warn/error                                 |
+| `@ts-ignore`    | `@typescript-eslint/ban-ts-comment`                | Stage 5.2 必须配置为禁止；`@ts-expect-error` 允许有理由的局部使用 |
+| 未处理 Promise  | `@typescript-eslint/no-floating-promises`          | 未启用；Stage 5.2 评估类型感知检查                                |
+| Promise 误用    | `@typescript-eslint/no-misused-promises`           | 未启用；Stage 5.2 评估类型感知检查                                |
+
+Stage 5.2 必须明确以下事项，不能只保留“待评估”：
+
+- `no-explicit-any` 是否启用，severity 是 warn 还是 error。
+- `ban-ts-comment` 必须配置为禁止 `@ts-ignore`；`@ts-expect-error` 允许有充分理由的局部使用，并要求说明原因。
+- `no-floating-promises` / `no-misused-promises` 是否使用类型感知检查；`projectService` 覆盖范围、Lint 耗时和现有告警必须先测量。
+- `eslint-disable` 是否要求强制说明原因，或仅靠代码审查。
 
 ## 12. 检查清单
 
