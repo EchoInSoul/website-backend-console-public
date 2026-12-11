@@ -1,0 +1,105 @@
+import { useMemo, useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { Button } from '#/components/ui/button'
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '#/components/ui/form'
+import { Input } from '#/components/ui/input'
+import { useLocaleText } from '#/hooks/use-locale-text'
+import { cn } from '#/lib/utils'
+import { createLoginFormSchema } from '../schemas/login-schema'
+import type { LoginFormValues } from '../schemas/login-schema'
+
+type LoginFormProps = {
+  className?: string
+}
+
+export function LoginForm({ className }: LoginFormProps) {
+  const { t } = useLocaleText()
+  const [isLoading, setIsLoading] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
+  const formSchema = useMemo(() => createLoginFormSchema(t), [t])
+
+  const form = useForm<LoginFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      email: '',
+      password: '',
+    },
+  })
+
+  async function onSubmit(_values: LoginFormValues) {
+    // UI-only placeholder. Wire this to the API layer after API-003 is resolved.
+    setNotice(null)
+    setIsLoading(true)
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    setNotice(t('auth.login.pendingIntegration'))
+    setIsLoading(false)
+  }
+
+  return (
+    <Form {...form}>
+      <form
+        noValidate
+        onSubmit={form.handleSubmit(onSubmit)}
+        className={cn('flex flex-col gap-4', className)}
+      >
+        <FormField
+          control={form.control}
+          name="email"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>{t('auth.login.email')}</FormLabel>
+              <FormControl>
+                <Input
+                  type="email"
+                  autoComplete="email"
+                  required
+                  className="rounded-[7px]"
+                  {...field}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="password"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>{t('auth.login.password')}</FormLabel>
+              <FormControl>
+                <Input
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                  className="rounded-[7px]"
+                  {...field}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        {notice ? (
+          <p
+            role="status"
+            className="text-center text-sm text-muted-foreground"
+          >
+            {notice}
+          </p>
+        ) : null}
+        <Button type="submit" className="rounded-[7px]" disabled={isLoading}>
+          {isLoading ? t('auth.login.submitting') : t('auth.login.submit')}
+        </Button>
+      </form>
+    </Form>
+  )
+}

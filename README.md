@@ -1,6 +1,6 @@
 # Console
 
-Console 是项目管理系统的前端应用，基于 TanStack Start 的 SPA 模式构建。当前处于 Stage 1 工程基础阶段，仅包含工程配置与占位首页；业务页面、API 层和权限体系在后续阶段实现。
+Console 是项目管理系统的前端应用，基于 TanStack Start 的 SPA 模式构建。当前包含工程基础、API 集成基础设施，以及登录/注册 UI（暂未接入后端）。业务页面和权限体系在后续阶段实现。
 
 ## 技术栈
 
@@ -10,11 +10,14 @@ Console 是项目管理系统的前端应用，基于 TanStack Start 的 SPA 模
 - TypeScript
 - Vite 8
 - Tailwind CSS 4
-- Shadcn UI（New York / Zinc）
+- Shadcn UI（New York / Slate）
 - Lucide Icons
+- React Hook Form + Zod
+- i18next + react-i18next（中文 / English，默认中文）
+- Axios + Orval + TanStack Query
 - Vitest + jsdom + React Testing Library
 
-Axios、Orval 和 TanStack Query 不在当前阶段接入，将在 API 契约阶段统一引入。
+登录/注册 UI 使用本地占位提交，不调用后端接口；真实 API 接入等待登录 CSRF 策略确认。
 
 ## 架构边界
 
@@ -52,7 +55,11 @@ VITE_API_BASE_URL=http://localhost:3001
 pnpm dev
 ```
 
-开发服务器运行在 [http://localhost:3002](http://localhost:3002)。
+开发服务器运行在 [http://localhost:3002](http://localhost:3002)。当前公开页面：
+
+- `/login`：登录 UI
+- `/register`：注册 UI
+- `/`：暂时重定向到 `/login`，后续替换为基于认证状态的入口分流
 
 ## 开发命令
 
@@ -97,9 +104,20 @@ openapi/
   backend.openapi.json   后端 OpenAPI 契约快照（禁止手改）
 
 src/
-  routes/                文件路由
+  routes/
+    _public/             公开区路由：login / register
+    index.tsx            暂时重定向到 /login
   router.tsx             Router 工厂与全局路由配置
   routeTree.gen.ts       TanStack Router 自动生成（禁止手改）
+  features/
+    auth/                登录/注册页面、表单与校验 Schema
+  app/
+    layouts/             应用级布局（认证页布局）
+  components/
+    ui/                  Shadcn 基础组件
+    shared/              主题切换、语言切换等共享组件
+  providers/             ThemeProvider、LocaleProvider
+  hooks/                 use-theme、use-locale 等通用 Hook
   integrations/
     api/
       generated/         Orval 生成代码（禁止手改，Lint/Prettier 已排除）
@@ -109,8 +127,11 @@ src/
     query/
       query-client.ts    QueryClient
       query-provider.tsx QueryClientProvider
-  styles.css             全局主题与 Shadcn 语义 Token
-  lib/utils.ts           cn() 工具函数
+  lib/
+    i18n.ts              i18next 初始化与支持语言
+    locales/             zh-CN / en 文案资源
+    utils.ts             cn() 工具函数
+  styles.css             全局 slate 主题与 Shadcn 语义 Token
   test/setup.ts          测试初始化
 docs/                    工程规范、阶段计划与实施记录
 ```

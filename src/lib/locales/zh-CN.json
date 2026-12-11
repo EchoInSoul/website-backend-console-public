@@ -1,0 +1,56 @@
+{
+  "common": {
+    "password": {
+      "show": "显示密码",
+      "hide": "隐藏密码"
+    },
+    "theme": {
+      "toggle": "切换主题",
+      "light": "浅色",
+      "dark": "深色",
+      "system": "跟随系统"
+    },
+    "language": {
+      "toggle": "切换语言"
+    }
+  },
+  "auth": {
+    "login": {
+      "pageTitle": "Console 登录",
+      "title": "登录",
+      "email": "邮箱",
+      "password": "密码",
+      "submit": "登录",
+      "submitting": "登录中…",
+      "noAccount": "没有账号？",
+      "registerNow": "立即注册",
+      "missingEmail": "请填写邮箱。",
+      "invalidEmail": "请输入有效的邮箱地址。",
+      "missingPassword": "请填写密码。",
+      "pendingIntegration": "登录接口尚未接入。"
+    },
+    "register": {
+      "pageTitle": "Console 注册",
+      "title": "注册",
+      "nickname": "昵称",
+      "email": "邮箱",
+      "password": "密码",
+      "confirmPassword": "确认密码",
+      "submit": "注册",
+      "submitting": "注册中…",
+      "hasAccount": "已有账号？",
+      "loginNow": "即刻登录",
+      "missingNickname": "请填写昵称。",
+      "invalidNickname": "昵称为 2-20 个字符",
+      "missingEmail": "请填写邮箱。",
+      "invalidEmail": "请输入有效的邮箱地址。",
+      "missingPassword": "请填写密码。",
+      "invalidPassword": "密码至少 8 个字符。",
+      "passwordTooLong": "密码不能超过 72 个字节。",
+      "passwordWhitespace": "密码不能包含空白字符。",
+      "missingConfirmPassword": "请确认密码。",
+      "passwordMismatch": "两次输入的密码不一致。",
+      "pendingIntegration": "注册接口尚未接入。"
+    }
+  }
+}

@@ -3,6 +3,8 @@ import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 
 import { QueryProvider } from '#/integrations/query/query-provider'
+import { LocaleProvider } from '#/providers/locale-provider'
+import { ThemeProvider } from '#/providers/theme-provider'
 import appCss from '../styles.css?url'
 
 export const Route = createRootRoute({
@@ -31,12 +33,16 @@ export const Route = createRootRoute({
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="zh-CN">
       <head>
         <HeadContent />
       </head>
       <body>
-        <QueryProvider>{children}</QueryProvider>
+        <ThemeProvider>
+          <LocaleProvider>
+            <QueryProvider>{children}</QueryProvider>
+          </LocaleProvider>
+        </ThemeProvider>
         <TanStackDevtools
           config={{
             position: 'bottom-right',

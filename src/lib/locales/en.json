@@ -1,0 +1,56 @@
+{
+  "common": {
+    "password": {
+      "show": "Show password",
+      "hide": "Hide password"
+    },
+    "theme": {
+      "toggle": "Toggle theme",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    },
+    "language": {
+      "toggle": "Switch language"
+    }
+  },
+  "auth": {
+    "login": {
+      "pageTitle": "Console Sign In",
+      "title": "Login",
+      "email": "Email",
+      "password": "Password",
+      "submit": "Login",
+      "submitting": "Signing in…",
+      "noAccount": "Don't have an account?",
+      "registerNow": "Sign up now",
+      "missingEmail": "Please enter your email.",
+      "invalidEmail": "Please enter a valid email address.",
+      "missingPassword": "Please enter your password.",
+      "pendingIntegration": "Sign-in is not connected to the API yet."
+    },
+    "register": {
+      "pageTitle": "Console Sign Up",
+      "title": "Register",
+      "nickname": "Nickname",
+      "email": "Email",
+      "password": "Password",
+      "confirmPassword": "Confirm Password",
+      "submit": "Register",
+      "submitting": "Creating account…",
+      "hasAccount": "Already have an account?",
+      "loginNow": "Sign in now",
+      "missingNickname": "Please enter your nickname.",
+      "invalidNickname": "Nickname must be 2-20 characters.",
+      "missingEmail": "Please enter your email.",
+      "invalidEmail": "Please enter a valid email address.",
+      "missingPassword": "Please enter your password.",
+      "invalidPassword": "Password must be at least 8 characters long.",
+      "passwordTooLong": "Password must be at most 72 bytes long.",
+      "passwordWhitespace": "Password must not contain whitespace.",
+      "missingConfirmPassword": "Please confirm your password.",
+      "passwordMismatch": "Passwords don't match.",
+      "pendingIntegration": "Registration is not connected to the API yet."
+    }
+  }
+}
