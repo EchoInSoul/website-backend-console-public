@@ -7,6 +7,7 @@ import {
   postApiV1UserAuthRegister,
 } from '#/integrations/api/generated/user/user'
 import {
+  CsrfSessionChangedError,
   beginSession,
   clearCsrfToken,
   getSessionGeneration,
@@ -71,7 +72,7 @@ export async function syncCsrfToken(): Promise<string> {
   const response = await getApiV1UserAuthCsrf()
 
   if (getSessionGeneration() !== generation) {
-    throw new Error('Session changed while syncing the CSRF token.')
+    throw new CsrfSessionChangedError()
   }
 
   const token = response.data.csrfToken

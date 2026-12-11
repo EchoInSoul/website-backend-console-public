@@ -1,5 +1,6 @@
 import axios from 'axios'
 import {
+  CsrfSessionChangedError,
   clearCsrfToken,
   getCsrfToken,
   getSessionGeneration,
@@ -19,13 +20,6 @@ const API_PATH_PREFIX = '/api'
 type CsrfRetryConfig = InternalAxiosRequestConfig & {
   _csrfRetry?: boolean
   _csrfGeneration?: number
-}
-
-class CsrfSessionChangedError extends Error {
-  constructor() {
-    super('Session changed while refreshing the CSRF token.')
-    this.name = 'CsrfSessionChangedError'
-  }
 }
 
 export function resolveBaseUrl(value: string | undefined): string {

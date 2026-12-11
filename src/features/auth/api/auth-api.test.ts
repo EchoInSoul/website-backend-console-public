@@ -7,6 +7,7 @@ import {
   postApiV1UserAuthRegister,
 } from '#/integrations/api/generated/user/user'
 import {
+  CsrfSessionChangedError,
   clearCsrfToken,
   getCsrfToken,
   getSessionGeneration,
@@ -136,9 +137,7 @@ describe('auth API', () => {
       return { data: { csrfToken: 'late-token' } }
     })
 
-    await expect(syncCsrfToken()).rejects.toThrow(
-      'Session changed while syncing the CSRF token.',
-    )
+    await expect(syncCsrfToken()).rejects.toThrow(CsrfSessionChangedError)
     expect(getCsrfToken()).toBeNull()
   })
 

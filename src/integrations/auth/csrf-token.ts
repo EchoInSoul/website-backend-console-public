@@ -1,6 +1,13 @@
 let csrfToken: string | null = null
 let sessionGeneration = 0
 
+export class CsrfSessionChangedError extends Error {
+  constructor() {
+    super('Session changed while updating the CSRF token.')
+    this.name = 'CsrfSessionChangedError'
+  }
+}
+
 export function getCsrfToken(): string | null {
   return csrfToken
 }
