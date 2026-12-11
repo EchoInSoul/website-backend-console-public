@@ -3,6 +3,7 @@ import { LocaleProvider } from '#/integrations/i18n/locale-provider'
 import { QueryProvider } from '#/integrations/query/query-provider'
 import { ThemeProvider } from '#/integrations/theme/theme-provider'
 import { useTheme } from '#/integrations/theme/use-theme'
+import { AuthSessionBridge } from './auth-session-bridge'
 import type { ReactNode } from 'react'
 
 type AppProvidersProps = {
@@ -20,6 +21,7 @@ export function AppProviders({ children }: AppProvidersProps) {
     <ThemeProvider>
       <LocaleProvider>
         <QueryProvider>
+          <AuthSessionBridge />
           {children}
           <AppToaster />
         </QueryProvider>

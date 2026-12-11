@@ -36,10 +36,6 @@ export async function fetchCurrentUser(): Promise<AuthUser | null> {
     const apiError = normalizeApiError(error)
 
     if (apiError.status === 401) {
-      if (apiError.code === 'AUTH_REQUIRED') {
-        clearCsrfToken()
-      }
-
       return null
     }
 
@@ -63,8 +59,27 @@ export async function register(input: RegisterInput): Promise<RegisterResult> {
 }
 
 export async function logout(): Promise<void> {
-  await postApiV1UserAuthLogout()
-  clearCsrfToken()
+  const generation = getSessionGeneration()
+
+  try {
+    await postApiV1UserAuthLogout()
+  } catch (error) {
+    const apiError = normalizeApiError(error)
+
+    if (apiError.status === 401 && apiError.code === 'AUTH_REQUIRED') {
+      if (getSessionGeneration() === generation) {
+        clearCsrfToken()
+      }
+
+      return
+    }
+
+    throw error
+  }
+
+  if (getSessionGeneration() === generation) {
+    clearCsrfToken()
+  }
 }
 
 export async function syncCsrfToken(): Promise<string> {

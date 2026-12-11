@@ -1,5 +1,6 @@
 import { AxiosError } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { subscribeToAuthInvalidation } from '../auth/auth-events'
 import {
   clearCsrfToken,
   getCsrfToken,
@@ -177,6 +178,8 @@ describe('CSRF request interceptor', () => {
   it('clears the token only for AUTH_REQUIRED 401 responses', async () => {
     setCsrfToken('stale-token')
     const generation = getSessionGeneration()
+    const listener = vi.fn()
+    const unsubscribe = subscribeToAuthInvalidation(listener)
 
     await expect(
       axiosInstance.post(PASSWORD_URL, undefined, {
@@ -186,13 +189,17 @@ describe('CSRF request interceptor', () => {
       }),
     ).rejects.toBeInstanceOf(AxiosError)
 
+    unsubscribe()
     expect(getCsrfToken()).toBeNull()
     expect(getSessionGeneration()).toBeGreaterThan(generation)
+    expect(listener).toHaveBeenCalledOnce()
   })
 
   it('keeps the token for INVALID_CREDENTIALS 401 responses', async () => {
     setCsrfToken('existing-token')
     const generation = getSessionGeneration()
+    const listener = vi.fn()
+    const unsubscribe = subscribeToAuthInvalidation(listener)
 
     await expect(
       axiosInstance.post('/api/v1/user/auth/login', undefined, {
@@ -202,8 +209,10 @@ describe('CSRF request interceptor', () => {
       }),
     ).rejects.toBeInstanceOf(AxiosError)
 
+    unsubscribe()
     expect(getCsrfToken()).toBe('existing-token')
     expect(getSessionGeneration()).toBe(generation)
+    expect(listener).not.toHaveBeenCalled()
   })
 
   it('refreshes the token and retries a CSRF failure once', async () => {

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { authKeys } from '#/integrations/auth/auth-keys'
 import { login, logout, register } from './auth-api'
-import { authKeys } from './auth-queries'
 
 export function useLoginMutation() {
   const queryClient = useQueryClient()
@@ -9,7 +9,7 @@ export function useLoginMutation() {
     mutationFn: login,
     onSuccess: (result) => {
       queryClient.setQueryData(authKeys.currentUser, result.user)
-      queryClient.setQueryData(authKeys.csrf, result.csrfToken)
+      queryClient.setQueryData(authKeys.csrf, true)
     },
   })
 }

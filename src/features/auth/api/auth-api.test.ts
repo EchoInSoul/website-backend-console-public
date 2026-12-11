@@ -103,7 +103,6 @@ describe('auth API', () => {
     })
 
     await expect(fetchCurrentUser()).resolves.toBeNull()
-    expect(getCsrfToken()).toBeNull()
   })
 
   it('registers a user without creating a session', async () => {
@@ -149,5 +148,72 @@ describe('auth API', () => {
 
     expect(postApiV1UserAuthLogout).toHaveBeenCalledOnce()
     expect(getCsrfToken()).toBeNull()
+  })
+
+  it('treats logout AUTH_REQUIRED as a completed logout', async () => {
+    setCsrfToken('csrf-token')
+    vi.mocked(postApiV1UserAuthLogout).mockRejectedValue({
+      isAxiosError: true,
+      message: 'Authentication required',
+      response: {
+        data: {
+          error: {
+            code: 'AUTH_REQUIRED',
+            message: 'Authentication required',
+          },
+        },
+        status: 401,
+      },
+    })
+
+    await expect(logout()).resolves.toBeUndefined()
+    expect(getCsrfToken()).toBeNull()
+  })
+
+  it('preserves the token when logout fails with a network error', async () => {
+    setCsrfToken('csrf-token')
+    vi.mocked(postApiV1UserAuthLogout).mockRejectedValue(
+      new Error('Network unavailable'),
+    )
+
+    await expect(logout()).rejects.toThrow('Network unavailable')
+    expect(getCsrfToken()).toBe('csrf-token')
+  })
+
+  it('preserves the token when logout returns a server error', async () => {
+    setCsrfToken('csrf-token')
+    vi.mocked(postApiV1UserAuthLogout).mockRejectedValue({
+      isAxiosError: true,
+      message: 'Server error',
+      response: {
+        data: {
+          error: { code: 'INTERNAL_ERROR', message: 'Server error' },
+        },
+        status: 500,
+      },
+    })
+
+    await expect(logout()).rejects.toBeDefined()
+    expect(getCsrfToken()).toBe('csrf-token')
+  })
+
+  it('preserves the token when logout returns INVALID_CREDENTIALS', async () => {
+    setCsrfToken('csrf-token')
+    vi.mocked(postApiV1UserAuthLogout).mockRejectedValue({
+      isAxiosError: true,
+      message: 'Invalid credentials',
+      response: {
+        data: {
+          error: {
+            code: 'INVALID_CREDENTIALS',
+            message: 'Invalid credentials',
+          },
+        },
+        status: 401,
+      },
+    })
+
+    await expect(logout()).rejects.toBeDefined()
+    expect(getCsrfToken()).toBe('csrf-token')
   })
 })
