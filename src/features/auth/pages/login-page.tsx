@@ -1,13 +1,13 @@
 import { Link } from '@tanstack/react-router'
-import { AuthLayout } from '#/app/layouts/auth-layout'
 import { useLocaleText } from '#/hooks/use-locale-text'
+import { AuthPage } from '../components/auth-page'
 import { LoginForm } from '../components/login-form'
 
 export function LoginPage() {
   const { t } = useLocaleText()
 
   return (
-    <AuthLayout
+    <AuthPage
       title={t('auth.login.title')}
       footer={
         <>
@@ -22,6 +22,6 @@ export function LoginPage() {
       }
     >
       <LoginForm />
-    </AuthLayout>
+    </AuthPage>
   )
 }
