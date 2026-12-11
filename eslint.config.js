@@ -3,6 +3,17 @@
 import { tanstackConfig } from '@tanstack/eslint-config'
 
 export default [
+  {
+    ignores: [
+      'eslint.config.js',
+      'prettier.config.js',
+      'src/routeTree.gen.ts',
+      'dist',
+      'coverage',
+      '.output',
+      '.tanstack',
+    ],
+  },
   ...tanstackConfig,
   {
     rules: {
@@ -13,8 +24,5 @@ export default [
       '@typescript-eslint/require-await': 'off',
       'pnpm/json-enforce-catalog': 'off',
     },
-  },
-  {
-    ignores: ['eslint.config.js', 'prettier.config.js', '.output', '.tanstack'],
   },
 ]

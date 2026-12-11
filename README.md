@@ -1,210 +1,113 @@
-Welcome to your new TanStack Start app!
+# Console
 
-# Getting Started
+Console 是项目管理系统的前端应用，基于 TanStack Start 的 SPA 模式构建。当前处于 Stage 1 工程基础阶段，仅包含工程配置与占位首页；业务页面、API 层和权限体系在后续阶段实现。
 
-To run this application:
+## 技术栈
+
+- TanStack Start（SPA 模式）
+- TanStack Router（文件路由）
+- React 19
+- TypeScript
+- Vite 8
+- Tailwind CSS 4
+- Shadcn UI（New York / Zinc）
+- Lucide Icons
+- Vitest + jsdom + React Testing Library
+
+Axios、Orval 和 TanStack Query 不在当前阶段接入，将在 API 契约阶段统一引入。
+
+## 架构边界
+
+- 前端只负责页面渲染、用户交互、路由导航、后端 API 调用、客户端状态管理、服务端数据缓存、用户凭证管理和界面权限控制。
+- 后端负责身份认证、权限校验、业务逻辑、数据处理、数据持久化和 OpenAPI 契约。
+- 应用使用 SPA 模式，不使用 SSR 运行时渲染、BFF、Server Functions 或 Server Routes。
+- 不使用 Nitro 作为 Node 服务部署。
+
+## 环境要求
+
+- Node.js：`^22.13.0 || ^24.0.0 || ^26.0.0`（仅维护中的 LTS 版本）
+- pnpm：`12.16.1`（已在 `packageManager` 中固定）
+- 推荐使用 Node 26 LTS。
+
+## 安装
 
 ```bash
 pnpm install
+```
+
+## 本地启动
+
+```bash
 pnpm dev
 ```
 
-# Building For Production
+开发服务器运行在 [http://localhost:3002](http://localhost:3002)。
 
-To build this application for production:
+## 开发命令
+
+| 命令                | 说明                                               |
+| ------------------- | -------------------------------------------------- |
+| `pnpm dev`          | 启动开发服务器（端口 3002）                        |
+| `pnpm build`        | 生产构建                                           |
+| `pnpm preview`      | 预览生产构建                                       |
+| `pnpm format`       | Prettier 写入格式化                                |
+| `pnpm format:check` | Prettier 格式检查（不修改文件）                    |
+| `pnpm lint`         | ESLint 检查                                        |
+| `pnpm lint:fix`     | ESLint 自动修复                                    |
+| `pnpm typecheck`    | TypeScript 类型检查                                |
+| `pnpm test`         | 运行测试                                           |
+| `pnpm test:watch`   | 监听模式运行测试                                   |
+| `pnpm check`        | 统一质量检查：格式、Lint、类型、测试（不修改文件） |
+
+`format` 不执行 ESLint，`lint:fix` 不执行 Prettier；两者职责独立。
+
+## 生产构建与 SPA 部署
 
 ```bash
 pnpm build
 ```
 
-## Styling
+生产静态产物位于 `dist/client/`，入口为 `dist/client/_shell.html`。
 
-This project uses [Tailwind CSS](https://tailwindcss.com/) for styling.
+静态服务器需要满足：
 
-### Removing Tailwind CSS
+1. 优先正常返回 `dist/client/` 中已经存在的静态资源。
+2. 应用内部路由未命中静态文件时，回退到 `/_shell.html`。
+3. 不需要启动 Node SSR 服务。
 
-If you prefer not to use Tailwind CSS:
+构建过程中会生成 `dist/server/` 作为预渲染阶段的构建产物，它不用于运行时部署。当前尚未确定部署平台，因此不提供 Netlify、Vercel、Nginx 等平台专用配置。
 
-1. Remove the demo pages in `src/routes/demo/`
-2. Replace the Tailwind import in `src/styles.css` with your own styles
-3. Remove `tailwindcss()` from the plugins array in `vite.config.ts`
-4. Remove `@tailwindcss/vite` and `tailwindcss` from `package.json`
+## 目录结构
 
-## Linting & Formatting
-
-This project uses [eslint](https://eslint.org/) and [prettier](https://prettier.io/) for linting and formatting. Eslint is configured using [tanstack/eslint-config](https://tanstack.com/config/latest/docs/eslint). The following scripts are available:
-
-```bash
-pnpm lint
-pnpm format
-pnpm check
+```text
+src/
+  routes/           文件路由
+  router.tsx        Router 工厂与全局路由配置
+  routeTree.gen.ts  TanStack Router 自动生成（禁止手工修改）
+  styles.css        全局主题与 Shadcn 语义 Token
+  lib/utils.ts      cn() 工具函数
+  test/setup.ts     测试初始化
+docs/plans/         Stage 1 实施计划与实施记录
 ```
 
-## Deploy with Nitro
+目录职责将在业务架构阶段继续扩展；新增目录前先明确职责，不提前创建空目录。
 
-This project uses Nitro as a generic server adapter, so it can run on any Node-compatible host.
+## 工程规范入口
 
-```bash
-npm run build
-node .output/server/index.mjs
-```
+- 生成文件 `src/routeTree.gen.ts` 必须纳入 Git，禁止手工修改，ESLint 与 Prettier 已排除。
+- 路径别名统一使用 `#/`。
+- Shadcn 基础 UI 组件放在 `src/components/ui`；业务组件不得混入该目录。
+- 提交前运行 `pnpm check`。
+- 阶段计划与实施记录见 [docs/plans](./docs/plans)。
 
-The build output is a self-contained Node server. To deploy, push the `.output/` directory to your host (Render, Fly.io, your own VPS, etc.) and run the server command above.
+## AI 辅助开发约束入口
 
-For host-specific presets (Vercel, Netlify, Cloudflare, AWS Lambda, etc.) and tuning, see https://v3.nitro.build/deploy.
+AI 编码约束见 [.cursorrules](./.cursorrules)。
 
-## Shadcn
+## 参考文档
 
-Add components using the latest version of [Shadcn](https://ui.shadcn.com/).
-
-```bash
-pnpm dlx shadcn@latest add button
-```
-
-## Routing
-
-This project uses [TanStack Router](https://tanstack.com/router) with file-based routing. Routes are managed as files in `src/routes`.
-
-### Adding A Route
-
-To add a new route to your application just add a new file in the `./src/routes` directory.
-
-TanStack will automatically generate the content of the route file for you.
-
-Now that you have two routes you can use a `Link` component to navigate between them.
-
-### Adding Links
-
-To use SPA (Single Page Application) navigation you will need to import the `Link` component from `@tanstack/react-router`.
-
-```tsx
-import { Link } from '@tanstack/react-router'
-```
-
-Then anywhere in your JSX you can use it like so:
-
-```tsx
-<Link to="/about">About</Link>
-```
-
-This will create a link that will navigate to the `/about` route.
-
-More information on the `Link` component can be found in the [Link documentation](https://tanstack.com/router/v1/docs/framework/react/api/router/linkComponent).
-
-### Using A Layout
-
-In the File Based Routing setup the layout is located in `src/routes/__root.tsx`. Anything you add to the root route will appear in all the routes. The route content will appear in the JSX where you render `{children}` in the `shellComponent`.
-
-Here is an example layout that includes a header:
-
-```tsx
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
-
-export const Route = createRootRoute({
-  head: () => ({
-    meta: [
-      { charSet: 'utf-8' },
-      { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'My App' },
-    ],
-  }),
-  shellComponent: ({ children }) => (
-    <html lang="en">
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <header>
-          <nav>
-            <Link to="/">Home</Link>
-            <Link to="/about">About</Link>
-          </nav>
-        </header>
-        {children}
-        <Scripts />
-      </body>
-    </html>
-  ),
-})
-```
-
-More information on layouts can be found in the [Layouts documentation](https://tanstack.com/router/latest/docs/framework/react/guide/routing-concepts#layouts).
-
-## Server Functions
-
-TanStack Start provides server functions that allow you to write server-side code that seamlessly integrates with your client components.
-
-```tsx
-import { createServerFn } from '@tanstack/react-start'
-
-const getServerTime = createServerFn({
-  method: 'GET',
-}).handler(async () => {
-  return new Date().toISOString()
-})
-
-// Use in a component
-function MyComponent() {
-  const [time, setTime] = useState('')
-
-  useEffect(() => {
-    getServerTime().then(setTime)
-  }, [])
-
-  return <div>Server time: {time}</div>
-}
-```
-
-## API Routes
-
-You can create API routes by using the `server` property in your route definitions:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-import { json } from '@tanstack/react-start'
-
-export const Route = createFileRoute('/api/hello')({
-  server: {
-    handlers: {
-      GET: () => json({ message: 'Hello, World!' }),
-    },
-  },
-})
-```
-
-## Data Fetching
-
-There are multiple ways to fetch data in your application. You can use TanStack Query to fetch data from a server. But you can also use the `loader` functionality built into TanStack Router to load the data for a route before it's rendered.
-
-For example:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-
-export const Route = createFileRoute('/people')({
-  loader: async () => {
-    const response = await fetch('https://swapi.dev/api/people')
-    return response.json()
-  },
-  component: PeopleComponent,
-})
-
-function PeopleComponent() {
-  const data = Route.useLoaderData()
-  return (
-    <ul>
-      {data.results.map((person) => (
-        <li key={person.name}>{person.name}</li>
-      ))}
-    </ul>
-  )
-}
-```
-
-Loaders simplify your data fetching logic dramatically. Check out more information in the [Loader documentation](https://tanstack.com/router/latest/docs/framework/react/guide/data-loading#loader-parameters).
-
-# Learn More
-
-You can learn more about all of the offerings from TanStack in the [TanStack documentation](https://tanstack.com).
-
-For TanStack Start specific documentation, visit [TanStack Start](https://tanstack.com/start).
+- [TanStack Start — SPA Mode](https://tanstack.com/start/latest/docs/framework/react/guide/spa-mode)
+- [TanStack Router — File-Based Routing](https://tanstack.com/router/latest/docs/framework/react/routing/file-based-routing)
+- [Tailwind CSS 4 — Vite Installation](https://tailwindcss.com/docs/installation/using-vite)
+- [Shadcn UI — Vite Installation](https://ui.shadcn.com/docs/installation/vite)
+- [Vitest — Getting Started](https://vitest.dev/guide/)

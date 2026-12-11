@@ -1,6 +1,9 @@
+node_modules
+dist
+coverage
+.output
+.tanstack
+src/routeTree.gen.ts
 package-lock.json
 pnpm-lock.yaml
 yarn.lock
-.output
-.tanstack
-node_modules
