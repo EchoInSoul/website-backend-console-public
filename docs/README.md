@@ -2,7 +2,7 @@
 
 > 文档集：Console 前端工程规范与阶段计划
 >
-> 状态：维护中（Stage 3 API 基础设施与 P0 契约确认已完成）
+> 状态：维护中（Stage 5.1 代码规范待审查）
 >
 > 适用范围：本项目 `src/` 下的前端应用代码
 
@@ -23,6 +23,7 @@
 
 | 文档                                                               | 主要内容                                                                               |
 | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| [Stage 5 代码规范索引](standards/README.md)                        | 格式、类型、命名与导入、React、Hooks、状态、错误处理和测试规范的总览与规则映射。       |
 | [前端总体架构](architecture/frontend-architecture.md)              | 技术定位、SPA 边界、分层职责、Router / Query / Axios 关系、数据流及安全边界。          |
 | [API 集成总体架构](architecture/api-integration-architecture.md)   | OpenAPI、Orval、Axios、TanStack Query 职责、数据流、Session / CSRF 与生成策略。        |
 | [文件路由规范](standards/routing-conventions.md)                   | 路由目录、文件命名、Pathless Layout、动态参数、Search Params、路由文件职责及错误处理。 |
@@ -37,12 +38,19 @@
 
 | 文档                                                                                            | 说明                                                     |
 | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| [Stage 5 实施计划](plans/stage-5-code-standards-and-local-quality.md)                           | 代码规范与本地质量体系的任务、边界、调整意见与验收标准。 |
 | [Stage 3 实施计划](plans/stage-3-openapi-and-api-integration-plan.md)                           | OpenAPI 契约审查与 API 集成任务、门禁与验收标准。        |
 | [Stage 3 实施记录](plans/stage-3-implementation-record.md)                                      | 快照基线、文档拆分、契约确认状态与验证记录。             |
 | [Stage 2 实施计划](plans/stage-2-routing-and-project-standards.md)                              | 文件路由与项目架构规范化的任务、边界、验收标准与交付物。 |
 | [Stage 2 实施记录](plans/stage-2-implementation-record.md)                                      | 基线检查、执行结果、验证记录与未解决问题。               |
 | [Stage 1 实施计划](plans/Stage-1-Engineering-Foundation-Standardization-Implementation-Plan.md) | 工程基础规范化阶段计划。                                 |
 | [Stage 1 实施记录](plans/Stage-1-Implementation-Record.md)                                      | Stage 1 执行、验证与验收记录。                           |
+
+### 3.3 报告
+
+| 文档                                                             | 说明                                                 |
+| ---------------------------------------------------------------- | ---------------------------------------------------- |
+| [Stage 5.0 现状审查报告](reports/stage-5-current-state-audit.md) | 工具链、代码抽样、基线命令、缺口与审查后工作区变化。 |
 
 ## 4. 规范优先级
 
@@ -73,8 +81,13 @@ Stage 3 API 基础设施已完成：Axios、Orval、TanStack Query、MSW 已安�
 
 Stage 3 P0 契约已按后端实现（`f6e452e`）确认：Session Cookie、CSRF Header、CORS、401/403 错误码均已记录；API-003 登录 CSRF 策略仍待后端明确。
 
+Stage 5.0 只读审查已通过用户验收。Stage 5.1 已提交代码规范文档，等待审查确认；本阶段只写文档，不修改工程配置、依赖或业务代码。
+
+注意：Stage 5.0 审查后工作区出现了未提交的 i18n / 主题 / 表单及登录 UI 脚手架（含 `src/features`、`src/components`、`src/providers` 等），且仍在变化。它们未纳入审查基线，需在 Stage 5.2 前确认是否提交并重新执行基线检查。详见 [Stage 5.0 报告](reports/stage-5-current-state-audit.md#13-审查后工作区变化未提交未纳入本次审查)。
+
 ## 7. 修订记录
 
+- Stage 5.1（2026-12-12）：新增 Stage 5 代码规范索引、8 份代码规范文档、Stage 5.0 审查报告；Stage 5 计划移至 `docs/plans/`。
 - Stage 3 Draft 1.0（2026-12-11）：新增 API 集成架构、API 契约规范、当前契约审查与 Stage 3 实施计划；完成 OpenAPI 快照基线。
 - Stage 3 API 基础设施（2026-12-12）：安装 Axios、Orval、TanStack Query、MSW；接入生成客户端、统一 Axios、QueryClient / Provider 与 Router Context；增加 `api:check`。
 - Stage 3 契约确认（2026-12-12）：按后端 `f6e452e` 确认 P0 的 Session Cookie、CSRF、CORS 与错误码；API-003 登录 CSRF 策略待后端明确。

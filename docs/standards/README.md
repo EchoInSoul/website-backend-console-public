@@ -1,0 +1,172 @@
+# 前端代码规范索引（Stage 5）
+
+> 状态：Stage 5.1 文档定稿，待用户审查确认
+>
+> 适用范围：`src/` 下手写前端代码
+>
+> 不适用范围：Orval 生成代码、TanStack Router 生成文件、构建输出
+
+## 1. 目的与优先级
+
+本目录定义代码层面的质量规范：格式、类型、命名与导入、React 组件、Hooks、状态管理、错误处理和测试。
+
+发生规则冲突时，按以下顺序处理：
+
+1. 用户明确确认的架构决策（含 Stage 2 的 D-001、D-002）。
+2. Stage 2 的路由、项目结构和模块边界规范。
+3. Stage 3 的 API 契约与数据层规范。
+4. 本文档集的强制规则（MUST / MUST NOT）。
+5. 框架锁定版本的实际能力与官方约束。
+6. 推荐实践（SHOULD / SHOULD NOT）。
+7. 局部代码习惯。
+
+本规范不替代 Stage 2 / Stage 3 文档，也不重复复制其中的完整内容。若本文档与已批准架构规范冲突，应暂停并先解决冲突，不得自行覆盖既有决策。
+
+## 2. 文档地图
+
+### 2.1 Stage 5 代码规范
+
+| 文档                                 | 内容                                                                |
+| ------------------------------------ | ------------------------------------------------------------------- |
+| [格式与通用代码风格](code-style.md)  | Prettier、注释、禁用规则、格式化与 Lint 的职责边界                  |
+| [TypeScript 类型安全](typescript.md) | 严格模式、`any`/`unknown`、断言、DTO 与领域类型、可选与可空         |
+| [命名与导入](naming-and-imports.md)  | 文件与符号命名、`#/` 别名、类型导入、导入排序、Feature 公开入口     |
+| [React 组件](react-components.md)    | 页面/业务/基础组件边界、Props、组合、受控组件、表单、列表、异步状态 |
+| [Hooks](hooks.md)                    | Rules of Hooks、抽取标准、Effect、Query 归属、Feature 边界          |
+| [状态管理](state-management.md)      | Query、路由状态、表单状态、本地状态、缓存失效与 Loader 边界         |
+| [错误处理](error-handling.md)        | 传输错误、HTTP 错误、业务错误、401/403、反馈层级                    |
+| [测试](testing.md)                   | 单元/组件/集成测试、Mock、异步测试、命令与覆盖率策略                |
+
+### 2.2 既有架构与 API 规范
+
+| 文档                                                                | 内容                                                 |
+| ------------------------------------------------------------------- | ---------------------------------------------------- |
+| [前端总体架构](../architecture/frontend-architecture.md)            | 分层职责、Router / Query / Axios 关系、状态归属      |
+| [API 集成总体架构](../architecture/api-integration-architecture.md) | OpenAPI、Orval、Axios、Query 数据流与 Session / CSRF |
+| [文件路由规范](routing-conventions.md)                              | 目录式文件路由、Pathless Layout、Search Params       |
+| [项目结构规范](project-structure.md)                                | `src/` 目标结构、Feature 内部结构、全局层准入        |
+| [模块边界与依赖规范](module-boundaries.md)                          | 公开接口、依赖方向、循环依赖与自动化评估             |
+| [命名规范](naming-conventions.md)                                   | Stage 2 命名基线                                     |
+| [代码组织与测试规范](code-organization.md)                          | Stage 2 组件、Hook、类型、API、测试基线              |
+| [API 契约规范](api-contract-conventions.md)                         | operationId、Schema、安全、错误、分页、Storage       |
+| [当前 API 领域映射](current-api-domain-map.md)                      | 当前接口清单、P0 契约确认与 P1/P2 缺口               |
+
+### 2.3 计划与报告
+
+| 文档                                                                                           | 说明                                   |
+| ---------------------------------------------------------------------------------------------- | -------------------------------------- |
+| [Stage 5 实施计划](../plans/stage-5-code-standards-and-local-quality.md)                       | 本阶段任务、调整意见、验收标准         |
+| [Stage 5.0 审查报告](../reports/stage-5-current-state-audit.md)                                | 现状、基线命令、缺口与审查后工作区变化 |
+| [Stage 1 计划](../plans/Stage-1-Engineering-Foundation-Standardization-Implementation-Plan.md) | 工程基础                               |
+| [Stage 2 计划](../plans/stage-2-routing-and-project-standards.md)                              | 路由与 Feature 架构标准                |
+| [Stage 3 计划](../plans/stage-3-openapi-and-api-integration-plan.md)                           | OpenAPI 与 API 集成                    |
+
+## 3. 阅读顺序
+
+日常写代码前至少阅读：
+
+1. [格式与通用代码风格](code-style.md)
+2. [TypeScript 类型安全](typescript.md)
+3. [命名与导入](naming-and-imports.md)
+
+开始 Feature 或 UI 开发前阅读：
+
+4. [状态管理](state-management.md)
+5. [错误处理](error-handling.md)
+6. [React 组件](react-components.md)
+7. [Hooks](hooks.md)
+
+提交前阅读：
+
+8. [测试](testing.md)
+
+涉及路由、目录、模块边界和 API 时，以 Stage 2 / Stage 3 文档为准。
+
+## 4. 自动化与人工检查边界
+
+| 规则               | 执行方式                                                   | 当前状态            |
+| ------------------ | ---------------------------------------------------------- | ------------------- |
+| 代码格式           | Prettier                                                   | 已配置              |
+| 类型安全           | `tsc --noEmit` + `strict`                                  | 已配置              |
+| 类型导入           | `@typescript-eslint/consistent-type-imports`               | 已配置              |
+| 未使用变量/参数    | TypeScript `noUnusedLocals` / `noUnusedParameters`         | 已配置              |
+| React Hooks        | `eslint-plugin-react-hooks` 官方 `recommended` Flat Config | Stage 5.2 计划      |
+| 导入排序           | 单一导入排序规则（优先复用现有 `import` 命名空间）         | Stage 5.2 评估      |
+| 循环依赖           | `import/no-cycle`                                          | Stage 5.2 评估      |
+| Feature 边界       | ESLint 规则或人工审查                                      | 等首个 Feature 落地 |
+| 可访问性           | 人工审查；后续评估 `jsx-a11y`                              | 暂不启用            |
+| API 错误与缓存语义 | 测试 + 代码审查                                            | 部分缺失            |
+| 生成代码一致性     | `pnpm api:check`                                           | 已配置              |
+
+注意：本表描述目标与当前状态，不代表所有规则已经启用。Stage 5.1 不修改工程配置。
+
+## 5. 例外与禁用规则
+
+- 例外必须局部化，并说明原因、范围和清理条件。
+- 禁止无理由的文件级或全局 `eslint-disable`。
+- 禁止使用 `@ts-ignore` 隐藏错误。
+- `@ts-expect-error` 必须附带原因，并确认错误确实来自第三方或生成代码。
+- 不得为了“零警告”批量添加宽泛类型、非空断言或禁用注释。
+
+示例：
+
+```ts
+// 允许：第三方类型缺陷，范围最小且有说明
+// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- third-party types are incomplete
+const value = externalLibrary.get()
+
+// 禁止：无说明的文件级关闭
+/* eslint-disable */
+```
+
+## 6. 生成文件处理
+
+以下文件由生成器维护，禁止手工修改：
+
+- `src/routeTree.gen.ts`：TanStack Router 生成，纳入 Git，ESLint / Prettier 忽略。
+- `src/integrations/api/generated/**`：Orval 生成，纳入 Git，ESLint / Prettier 忽略，由 `pnpm api:check` 校验。
+- `openapi/backend.openapi.json`：后端契约快照，不参与 Prettier 格式化。
+
+生成文件不适用本文档的手写代码规则。需要调整时，修改生成配置或后端契约，然后重新生成。
+
+## 7. 本地命令（当前与目标）
+
+当前已存在：
+
+| 命令                                   | 职责                                           |
+| -------------------------------------- | ---------------------------------------------- |
+| `pnpm dev`                             | 开发服务器                                     |
+| `pnpm build`                           | 生产构建                                       |
+| `pnpm format` / `pnpm format:check`    | Prettier 写入 / 检查                           |
+| `pnpm lint` / `pnpm lint:fix`          | ESLint 检查 / 修复                             |
+| `pnpm typecheck`                       | TypeScript 类型检查                            |
+| `pnpm test` / `pnpm test:watch`        | 非 watch / watch 测试                          |
+| `pnpm api:generate` / `pnpm api:check` | 生成 / 校验 API 客户端                         |
+| `pnpm check`                           | 快速检查：格式、Lint、类型、测试、API 生成检查 |
+
+Stage 5.2 目标：
+
+- 保持 `pnpm check` 为快速检查。
+- 新增 `pnpm check:full`：执行 `check` 后再执行 `build`。
+- 不建立没有实际检查内容的 `check:architecture`；等首个 Feature 落地后再补。
+
+## 8. 与 Stage 2 / Stage 3 的关系
+
+- 路由、目录、Feature 边界、公开接口：以 Stage 2 文档为准。
+- OpenAPI、Orval、Axios、Query、Session / CSRF：以 Stage 3 文档为准。
+- 本文档集只补充代码层面的规范，不重新定义架构。
+- 当前工作区存在未提交的 i18n / 主题 / 表单及登录 UI 脚手架（含 `src/features`、`src/components`、`src/providers` 等）。这些改动尚未纳入 Stage 5.0 基线，相关目录归属需在 Stage 5.2 前确认。详见 [Stage 5.0 报告第 13 节](../reports/stage-5-current-state-audit.md#13-审查后工作区变化未提交未纳入本次审查)。
+
+## 9. 规则映射表
+
+| 规则          | 规范文档                       | 执行方式                              |
+| ------------- | ------------------------------ | ------------------------------------- |
+| 格式统一      | `code-style.md`                | Prettier                              |
+| 类型严格检查  | `typescript.md`                | TypeScript                            |
+| 类型导入      | `naming-and-imports.md`        | ESLint                                |
+| 导入排序      | `naming-and-imports.md`        | 单一 ESLint 规则（待配置）            |
+| Hook 调用规则 | `hooks.md`                     | `eslint-plugin-react-hooks`（待配置） |
+| 状态归属      | `state-management.md`          | 代码审查 + 测试                       |
+| API 错误分层  | `error-handling.md`            | 代码审查 + 测试                       |
+| 测试行为      | `testing.md`                   | Vitest                                |
+| Feature 边界  | Stage 2 `module-boundaries.md` | 人工审查；首个 Feature 后自动化       |
