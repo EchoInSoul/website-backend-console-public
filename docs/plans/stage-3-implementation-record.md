@@ -4,7 +4,7 @@
 >
 > 开始时间：2026-12-11
 >
-> 状态：API 基础设施已完成（2026-12-12）；运行时验证、认证集成与 UI 未开始
+> 状态：API 基础设施与 P0 契约确认已完成（2026-12-12）；API-003 待后端策略；运行时验证与 UI 未开始
 
 ---
 
@@ -111,10 +111,6 @@
 
 ## 前置工作验证
 
----
-
-## 验证
-
 - 所有本地文档链接与锚点：已校验，全部有效。
 - `pnpm format:check`：通过。
 - 快照 SHA256 在格式化后保持不变。
@@ -123,15 +119,30 @@
 
 ---
 
+## 后端契约确认（2026-12-12）
+
+- 只读检查后端仓库 `E:/full-stack/backend`；后端分支 `main`、提交 `f6e452e`，工作区干净；未修改后端。
+- P0（API-001 至 API-006）已按后端实现确认，详见 `current-api-domain-map.md` §7.3：
+  - Session Cookie：`__Host-website_session`，7 天，`Path=/`、`HttpOnly`、`Secure`、`SameSite=Lax`、无 `Domain`。
+  - CSRF Header：`X-CSRF-Token`；安全方法跳过；受保护写操作清单已记录。
+  - CORS：精确 Origin 白名单，允许 Credentials，允许 `Content-Type` 与 `X-CSRF-Token`。
+  - 401：`INVALID_CREDENTIALS` 与 `AUTH_REQUIRED` 可区分。
+  - 403：`CSRF_TOKEN_INVALID` 与 `ROLE_FORBIDDEN` 等可区分。
+  - 错误体：`{ error: { code, message, details: [] } }`，无 `requestId`。
+  - API-003：注册/登录没有显式 Login CSRF 或 Origin 校验，需要后端明确策略。
+- P1 / P2 结果见 `current-api-domain-map.md` §7.4：分页、时间戳、Settings、Storage 行为已确认；operationId、`components.schemas`、错误 Schema 仍是 OpenAPI 质量缺口。
+- 前端仍未调用任何后端接口，未实现 UI。
+
+---
+
 ## 未开始事项
 
 - Feature Query Key / Options / Mutation 规范（等待首批业务模块）。
-- Task 1 后端契约问题确认（API-001 至 API-022）。
-- Cookie Session + CSRF 集成（等待 P0）。
+- Cookie Session + CSRF 集成（等待 API-003 登录 CSRF 策略）。
 - 任何后端接口的运行时调用验证与 UI 实现（明确不做）。
 
 ## 下一步门禁
 
-1. 后端逐项回答 P0 契约问题。
+1. 后端明确 API-003 登录 CSRF 策略。
 2. 首个业务模块创建后，补充 Feature Query Key / Options / Mutation。
 3. 本阶段继续不调用后端接口、不做 UI。

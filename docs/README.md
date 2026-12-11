@@ -2,7 +2,7 @@
 
 > 文档集：Console 前端工程规范与阶段计划
 >
-> 状态：维护中（Stage 3 API 基础设施已完成）
+> 状态：维护中（Stage 3 API 基础设施与 P0 契约确认已完成）
 >
 > 适用范围：本项目 `src/` 下的前端应用代码
 
@@ -69,12 +69,15 @@ Stage 2 的目标是建立规范与实施计划。它不等于立即迁移现有
 
 Stage 2 已按文档规范完成，未修改 `src/` 业务代码。
 
-Stage 3 API 基础设施已完成：Axios、Orval、TanStack Query、MSW 已安装；Orval 客户端、统一 Axios、错误归一化、QueryClient / Provider 与 Router Context 已接入。本阶段不调用后端接口、不实现 UI；认证集成等待后端 P0 契约确认。
+Stage 3 API 基础设施已完成：Axios、Orval、TanStack Query、MSW 已安装；Orval 客户端、统一 Axios、错误归一化、QueryClient / Provider 与 Router Context 已接入。本阶段不调用后端接口、不实现 UI。
+
+Stage 3 P0 契约已按后端实现（`f6e452e`）确认：Session Cookie、CSRF Header、CORS、401/403 错误码均已记录；API-003 登录 CSRF 策略仍待后端明确。
 
 ## 7. 修订记录
 
 - Stage 3 Draft 1.0（2026-12-11）：新增 API 集成架构、API 契约规范、当前契约审查与 Stage 3 实施计划；完成 OpenAPI 快照基线。
-- Stage 3 API 基础设施（2026-12-12）：安装 Axios、Orval、TanStack Query、MSW；接入生成客户端、统一 Axios、QueryClient / Provider 与 Router Context。
+- Stage 3 API 基础设施（2026-12-12）：安装 Axios、Orval、TanStack Query、MSW；接入生成客户端、统一 Axios、QueryClient / Provider 与 Router Context；增加 `api:check`。
+- Stage 3 契约确认（2026-12-12）：按后端 `f6e452e` 确认 P0 的 Session Cookie、CSRF、CORS 与错误码；API-003 登录 CSRF 策略待后端明确。
 - v1.1（2026-12-11）：合并审查修订 R-01 至 R-09；修正 SPA 现状、Nitro 现状与 QueryClient API 表述；明确自动化检查仅评估、不修改 ESLint 配置。详见 [Stage 2 实施计划](plans/stage-2-routing-and-project-standards.md#0-修订说明)。
 - v1.0：初始规范基线。
 

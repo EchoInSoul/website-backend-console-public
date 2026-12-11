@@ -10,7 +10,7 @@
 >
 > 统计：24 paths / 31 HTTP operations / 5 tags；`components.schemas` 0；`securitySchemes` 0；未声明 `servers`
 >
-> 确认状态：API-001 至 API-022 均待后端逐项确认
+> 确认状态：P0 已按后端实现（`f6e452e`）确认；API-003 登录 CSRF 策略待后端决定；P1/P2 见 §7.4
 
 ## 1. 当前接口覆盖
 
@@ -174,14 +174,114 @@ features/
 
 ### 7.2 确认进度
 
-| 范围 | 项目                                                             | 状态       |
-| ---- | ---------------------------------------------------------------- | ---------- |
-| P0   | API-001 至 API-006（认证、Session Cookie、CSRF、CORS、错误码）   | 待后端确认 |
-| P1   | API-007 至 API-011（operationId、Schema、错误体、servers、Tags） | 待后端确认 |
-| P2   | API-012 至 API-022（字段约束、分页、时间戳、Settings、Storage）  | 待后端确认 |
+| 范围 | 项目                                                             | 状态                             |
+| ---- | ---------------------------------------------------------------- | -------------------------------- |
+| P0   | API-001 至 API-006（认证、Session Cookie、CSRF、CORS、错误码）   | 已确认（API-003 待后端策略决定） |
+| P1   | API-007 至 API-011（operationId、Schema、错误体、servers、Tags） | 部分确认                         |
+| P2   | API-012 至 API-022（字段约束、分页、时间戳、Settings、Storage）  | 已确认主要项                     |
+
+### 7.3 P0 确认结果（基于后端实现）
+
+#### API-001：Session Cookie
+
+- 名称：`__Host-website_session`
+- Max-Age：604800 秒（7 天）
+- 属性：`Path=/`、`HttpOnly`、`Secure`、`SameSite=Lax`、无 `Domain`
+- OpenAPI 仍未声明 Cookie Security Scheme，属于契约质量缺口，不影响前端按上述实现接入。
+- `__Host-` 前缀 + `Secure` 要求 HTTPS；本地纯 HTTP 环境下的 Cookie 行为需在联调时验证。
+
+#### API-002：CSRF
+
+- Header：`X-CSRF-Token`
+- 安全方法 `GET` / `HEAD` / `OPTIONS` 自动跳过 CSRF 校验。
+- 需要 CSRF 的不安全操作：
+  - `PATCH /api/v1/user/me`
+  - `POST /api/v1/user/me/password`
+  - `DELETE /api/v1/user/me/sessions/{sessionId}`
+  - `POST /api/v1/user/auth/logout`
+  - `POST /api/v1/admin/users`
+  - `PATCH /api/v1/admin/users/{id}`
+  - `PATCH /api/v1/admin/users/{id}/status`
+  - `PATCH /api/v1/admin/users/{id}/role`
+  - `POST /api/v1/admin/users/{id}/password`
+  - `DELETE /api/v1/admin/users/{id}/sessions`
+  - `DELETE /api/v1/admin/users/{id}/sessions/{sessionId}`
+  - `POST /api/v1/media`
+  - `DELETE /api/v1/media/{id}`
+  - `PATCH /api/v1/admin/settings/{target}`
+  - 私有 `/storage` 内容在 Handler 内额外校验 CSRF
+- 失败错误码：`CSRF_TOKEN_INVALID`，HTTP 403。
+
+#### API-003：登录 CSRF
+
+- 注册与登录不挂认证和 CSRF。
+- 未发现显式 Origin / Referer 校验；CORS 只控制响应头，不拒绝请求。
+- 当前依靠 JSON Content-Type 与浏览器 CORS 预检降低跨站登录风险，但没有显式 Login CSRF 防护。
+- 需要后端明确策略（Origin 校验或预认证 CSRF）；在此之前前端不假设存在 Login CSRF Token。
+
+#### API-004：CORS
+
+- `CORS_ORIGINS` 为精确 Origin 白名单，逗号分隔；默认空数组表示不启用 CORS。
+- 可信 Origin 返回 `Access-Control-Allow-Origin` + `Access-Control-Allow-Credentials: true` + `Vary: Origin`。
+- 预检允许方法：`GET`、`HEAD`、`POST`、`PUT`、`PATCH`、`DELETE`、`OPTIONS`。
+- 预检允许请求头：`Content-Type`、`X-CSRF-Token`；不开放 `Authorization`。
+- 后端 `.env` 已配置 `CORS_ORIGINS`（具体值不写入文档）；部署时必须包含前端实际 Origin。
+
+#### API-005 / API-006：401 与 403 语义
+
+- 401：
+  - 登录失败：`INVALID_CREDENTIALS`
+  - Session 缺失、无效、过期或撤销：`AUTH_REQUIRED`
+  - Session 过期与完全缺失未进一步区分，前端统一按“未认证”处理。
+- 403：
+  - CSRF 失败：`CSRF_TOKEN_INVALID`
+  - 角色不足：`ROLE_FORBIDDEN`
+  - 账号状态：`ACCOUNT_BANNED`、`ACCOUNT_DISABLED`、`ACCOUNT_DELETED`
+  - 注册关闭：`REGISTRATION_DISABLED`
+- 其他稳定错误码：
+  - `RATE_LIMITED`（429，带 `Retry-After`）
+  - `NOT_FOUND`、`USER_NOT_FOUND`、`SESSION_NOT_FOUND`、`MEDIA_NOT_FOUND`
+  - `EMAIL_TAKEN`、`SESSION_NOT_ACTIVE`、`INVALID_STATUS_TRANSITION`
+  - `VALIDATION_ERROR`、`INVALID_JSON`、`UNSUPPORTED_MEDIA_TYPE`、`PAYLOAD_TOO_LARGE`、`MEDIA_RANGE_NOT_SATISFIABLE`
+
+错误响应结构：
+
+```json
+{
+  "error": {
+    "code": "STABLE_MACHINE_CODE",
+    "message": "Human-readable message",
+    "details": [{ "field": "optional.field", "message": "detail" }]
+  }
+}
+```
+
+- 没有 `requestId` 字段。
+- `details` 是数组，元素可带可选 `field`。
+
+### 7.4 P1 / P2 确认结果
+
+| 编号    | 结论                                                                                                                            |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| API-007 | 仍未解决：OpenAPI 没有 `operationId`。                                                                                          |
+| API-008 | 仍未解决：`components.schemas` 为空，模型以内联 Schema 为主。                                                                   |
+| API-009 | 仍未解决：错误响应在 OpenAPI 中只有 description；运行时已有统一错误 envelope。                                                  |
+| API-010 | 已解决：不声明 `servers`，前端使用 `VITE_API_BASE_URL` 表示后端 Origin。                                                        |
+| API-011 | 部分解决：仍为 5 个 Tag，auth/account 都在 `user` 下；可按后续生成需要再拆。                                                    |
+| API-012 | 部分解决：创建用户请求的 role/status 有 enum；PATCH status/role 请求体仍为裸 `string`。                                         |
+| API-013 | 已确认不一致：register/login/reset 请求体为宽 `string`；admin 创建用户有 email/nickname/password 约束；运行时 Zod 规则完整。    |
+| API-014 | 已解决：个人 Session 列表 `pageSize` 固定 20（`z.literal`）；admin/media 分页为正整数。                                         |
+| API-015 | 已解决：users、media、health 的时间戳均为 Unix 秒（`z.number().int().nonnegative()`）。                                         |
+| API-016 | 已确认不一致：OpenAPI 把 `createdFrom` / `createdTo` 描述为 `integer` 或 `null`；运行时查询为可选非负整数。                     |
+| API-017 | 已确认：Settings 响应为 `Record<string, unknown>`，OpenAPI 使用宽泛 `additionalProperties`。                                    |
+| API-018 | 已确认：PATCH Settings 请求体 `additionalProperties: true`，无 `oneOf`；运行时按 `target` 是否已知区分单项更新与分组更新。      |
+| API-019 | 已确认：OpenAPI 只有 200/206/416 等 description；运行时实际返回 Content-Type、Content-Length、Content-Disposition、Range 等头。 |
+| API-020 | 已确认：`storage_key` 是既定参数名；运行时用通配符接收路径，OpenAPI 登记为单参数。                                              |
+| API-021 | 已解决：503 响应的 `status` 为 `degraded`、`database.status` 为 `down`；枚举为 `ok` 或 `degraded`。                             |
+| API-022 | 已解决：`PATCH /user/me` 允许空对象；OpenAPI 未声明 `minProperties`，与运行时一致。                                             |
 
 说明：
 
-- P0 未确认前，允许进行 Orval/Axios/Query 基础设施与生成代码的静态验证；本阶段不调用任何后端接口，也不做 UI。Auth/Account 集成与 CSRF 必须等待 P0 答案。
-- 所有接口的运行时行为（包括健康检查）不在本阶段验证；时间戳单位等字段语义仍需后端确认。
-- 所有未确认项必须在代码中保持“未知”，不得通过前端猜测补齐字段、错误码或安全配置。
+- P0 已确认，Auth / CSRF 可以进入设计阶段；但本阶段仍不调用后端接口，也不实现 UI。
+- API-003 需要后端明确登录 CSRF 策略后才能实现完整认证流程。
+- 所有未解决项必须保持“未知”，不得通过前端猜测补齐字段、错误码或安全配置。

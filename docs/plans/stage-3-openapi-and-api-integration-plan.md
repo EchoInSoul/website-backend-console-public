@@ -2,7 +2,7 @@
 
 > 阶段：Stage 3 — OpenAPI Contract & API Integration
 >
-> 状态：API 基础设施已完成（2026-12-12）；认证契约、运行时验证与 UI 待后续阶段
+> 状态：API 基础设施与 P0 契约确认已完成（2026-12-12）；API-003 待后端策略，运行时验证与 UI 未开始
 >
 > 前置：Stage 1 工程基础规范；Stage 2 文件路由与 Feature 模块规范
 >
@@ -114,7 +114,7 @@
 
 按 `docs/standards/current-api-domain-map.md` 的 API-001 至 API-022 逐项与后端实现确认。
 
-当前状态：全部条目待后端确认；P0 未确认前，Auth/Account 集成与 CSRF 保持阻塞。
+当前状态：P0 已按后端实现（`f6e452e`）确认；API-003 登录 CSRF 策略仍待后端决定；P1/P2 结果见 `current-api-domain-map.md` §7.4。
 
 优先确认 P0：
 
@@ -142,6 +142,13 @@
 - P0 项目全部有明确答案。
 - 未确认项清楚记录，不在前端代码中猜测。
 - 后端愿意修正的契约问题有对应后端任务或版本计划。
+
+**执行结果（2026-12-12）**
+
+- 只读审查后端 `main` 分支 `f6e452e`。
+- API-001、API-002、API-004、API-005、API-006 已确认。
+- API-003（Login CSRF）未发现显式 Origin 校验，待后端策略。
+- P1 / P2 结果已写入 `docs/standards/current-api-domain-map.md` §7.4。
 
 ### Task 2：建立 API 契约规范和生成输入
 
@@ -249,9 +256,9 @@
 
 ### Task 7：接入 Cookie Session + CSRF
 
-**前置条件**：Task 1 中 P0 认证契约全部明确。
+**前置条件**：除 API-003 外 P0 认证契约已确认；登录 CSRF 策略待后端明确。
 
-**门禁**：P0 未确认时 Task 7 不得开始；Tasks 3–6 与 API 生成/静态验收可以继续。
+**门禁**：API-003 未确认时 Task 7 不得开始；Tasks 3–6 与 API 生成/静态验收可以继续。
 
 **工作内容**
 
@@ -324,7 +331,7 @@ Health 等后端接口仅作为契约条目记录，不在本阶段被调用或�
 ## 6. 最终交付物
 
 - [x] 当前 OpenAPI 契约快照及来源说明。
-- [ ] API 契约问题确认记录。
+- [x] API 契约问题确认记录。
 - [x] Orval 配置与生成客户端。
 - [x] 统一 Axios 实例与 custom mutator。
 - [x] API 错误归一化。
@@ -363,10 +370,12 @@ Health 等后端接口仅作为契约条目记录，不在本阶段被调用或�
 - 生成代码纳入 Git，ESLint / Prettier 已忽略。
 - `pnpm api:generate`、`pnpm api:check`、`pnpm typecheck`、`pnpm lint`、`pnpm test`、`pnpm build` 通过。
 - Node 22.18.0（官方 portable，SHA256 校验）下安装、生成、类型检查、测试、构建全部通过。
+- P0 契约已按后端实现（`f6e452e`）确认；API-003 登录 CSRF 策略待后端决定。
 
 未完成 / 阻塞：
 
-- API-001 至 API-022 后端契约确认。
-- Task 7 Cookie Session + CSRF（等待 P0）。
+- API-003 登录 CSRF 策略。
+- Task 7 Cookie Session + CSRF（等待 API-003）。
 - Feature Query Key / Options / Mutation 规范（等待首批业务模块）。
+- P1/P2 中的 OpenAPI 质量缺口（operationId、components.schemas、错误 Schema）。
 - 运行时 API 调用验证与 UI（明确不在本阶段）。
