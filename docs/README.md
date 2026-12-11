@@ -2,7 +2,7 @@
 
 > 文档集：Console 前端工程规范与阶段计划
 >
-> 状态：维护中（Stage 5.3 现有代码整改完成，等待审查）
+> 状态：维护中（Stage 5.4 本地质量验收完成，等待最终确认）
 >
 > 适用范围：本项目 `src/` 下的前端应用代码
 
@@ -53,6 +53,7 @@
 | [Stage 5.0 现状审查报告](reports/stage-5-current-state-audit.md)         | 工具链、代码抽样、基线命令、缺口与审查后工作区变化。             |
 | [Stage 5.2 工具链配置记录](reports/stage-5.2-toolchain-configuration.md) | ESLint / TypeScript / Prettier / 测试配置、Lint 结果与未解决项。 |
 | [Stage 5.3 代码整改记录](reports/stage-5.3-code-remediation.md)          | 边界修复、Lint 告警清零、API 测试补充与本地门禁结果。            |
+| [Stage 5 本地质量验收报告](reports/stage-5-local-quality-acceptance.md)  | 最终工具、命令、架构/API 回归结果与遗留风险。                    |
 
 ## 4. 规范优先级
 
@@ -89,8 +90,11 @@ Stage 5.2 工具链配置已完成：启用 React Hooks 官方 `recommended`、`
 
 Stage 5.3 现有代码整改已完成：移除越过依赖边界的 `components/shared` 切换组件，将其归入 `app/layouts`；清零 16 条 Lint warning，并将 `lint` 固定为 `--max-warnings 0`；补充 API 错误归一化、baseURL 解析、mutator 返回值与 AbortSignal 透传测试。`pnpm check` 与 `pnpm check:full` 均通过。记录见 [Stage 5.3 代码整改记录](reports/stage-5.3-code-remediation.md)。
 
+Stage 5.4 本地质量验收已完成：格式、Lint、类型、测试、API 生成检查和构建全部通过；架构边界与 API 数据层回归项已人工复核；已验证 `pnpm check` 失败时返回非零退出码。验收报告见 [Stage 5 本地质量验收报告](reports/stage-5-local-quality-acceptance.md)，等待用户最终确认。
+
 ## 7. 修订记录
 
+- Stage 5.4（2026-12-12）：完成本地质量验收；所有检查命令通过，生成验收报告并确认无远程 CI/CD。
 - Stage 5.3（2026-12-12）：完成现有代码整改；修复 `components/shared` 依赖边界、清零 Lint warning、补充 API 基础测试并验证 AbortSignal 链路。
 - Stage 5.2（2026-12-12）：完成 ESLint / TypeScript / Prettier / 测试工具链配置；启用 React Hooks recommended、导入排序、循环依赖、类型感知规则；新增 `check:full`。
 - Stage 5.1（2026-12-12）：新增 Stage 5 代码规范索引、8 份代码规范文档、Stage 5.0 审查报告；Stage 5 计划移至 `docs/plans/`。

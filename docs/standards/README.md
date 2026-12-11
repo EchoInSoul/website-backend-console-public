@@ -1,6 +1,6 @@
 # 前端代码规范索引（Stage 5）
 
-> 状态：Stage 5.3 代码整改完成，等待审查
+> 状态：Stage 5.4 本地质量验收完成，等待最终确认
 >
 > 适用范围：`src/` 下手写前端代码
 >
@@ -75,6 +75,7 @@ Stage 5.2 / 5.3 均以执行时的实际工作区为准；本规范不保证捕�
 | [Stage 5.0 审查报告](../reports/stage-5-current-state-audit.md)                                | 现状、基线命令、缺口与审查后工作区变化 |
 | [Stage 5.2 工具链配置记录](../reports/stage-5.2-toolchain-configuration.md)                    | ESLint / TypeScript / 测试配置与结果   |
 | [Stage 5.3 代码整改记录](../reports/stage-5.3-code-remediation.md)                             | 边界修复、Lint 清零与 API 测试         |
+| [Stage 5 本地质量验收报告](../reports/stage-5-local-quality-acceptance.md)                     | 最终命令、架构/API 回归结果与遗留风险  |
 | [Stage 1 计划](../plans/Stage-1-Engineering-Foundation-Standardization-Implementation-Plan.md) | 工程基础                               |
 | [Stage 2 计划](../plans/stage-2-routing-and-project-standards.md)                              | 路由与 Feature 架构标准                |
 | [Stage 3 计划](../plans/stage-3-openapi-and-api-integration-plan.md)                           | OpenAPI 与 API 集成                    |
