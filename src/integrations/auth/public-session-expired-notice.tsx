@@ -1,24 +1,38 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { consumeSessionExpiredNotice } from './session-notice'
+import {
+  consumeSessionExpiredNotice,
+  hasSessionExpiredNotice,
+  subscribeSessionNotice,
+} from './session-notice'
 
 type PublicSessionExpiredNoticeProps = {
-  expired: boolean
+  enabled: boolean
+}
+
+export function useSessionExpiredNotice(): boolean {
+  return useSyncExternalStore(
+    subscribeSessionNotice,
+    hasSessionExpiredNotice,
+    () => false,
+  )
 }
 
 export function PublicSessionExpiredNotice({
-  expired,
+  enabled,
 }: PublicSessionExpiredNoticeProps) {
   const { t } = useTranslation()
   const tRef = useRef(t)
+  const expired = useSessionExpiredNotice()
+  const active = expired && enabled
 
   useEffect(() => {
     tRef.current = t
   }, [t])
 
   useEffect(() => {
-    if (!expired) {
+    if (!active) {
       return
     }
 
@@ -35,7 +49,7 @@ export function PublicSessionExpiredNotice({
     return () => {
       window.clearTimeout(timer)
     }
-  }, [expired])
+  }, [active])
 
   return null
 }

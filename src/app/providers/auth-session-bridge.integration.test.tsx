@@ -1,4 +1,4 @@
-import { act, cleanup, render, waitFor } from '@testing-library/react'
+import { act, cleanup, render } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AxiosError } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -21,7 +21,9 @@ import {
   getCsrfToken,
   setCsrfToken,
 } from '#/integrations/auth/csrf-token'
+import { requireAuthenticatedRoute } from '#/features/auth'
 import { AuthSessionBridge } from './auth-session-bridge'
+import type * as TanStackRouter from '@tanstack/react-router'
 import type { AxiosAdapter, AxiosResponse } from 'axios'
 
 const routerMock = vi.hoisted(() => ({
@@ -29,12 +31,17 @@ const routerMock = vi.hoisted(() => ({
   pathname: '/',
 }))
 
-vi.mock('@tanstack/react-router', () => ({
-  useRouter: () => ({
-    state: { location: { pathname: routerMock.pathname } },
-    navigate: routerMock.navigate,
-  }),
-}))
+vi.mock('@tanstack/react-router', async (importOriginal) => {
+  const actual = await importOriginal<typeof TanStackRouter>()
+
+  return {
+    ...actual,
+    useRouter: () => ({
+      state: { location: { pathname: routerMock.pathname } },
+      navigate: routerMock.navigate,
+    }),
+  }
+})
 
 const originalAdapter = axiosInstance.defaults.adapter
 const originalBaseUrl = axiosInstance.defaults.baseURL
@@ -73,6 +80,7 @@ describe('AuthSessionBridge with the real Axios interceptor', () => {
     clearSessionExpiredNotice()
     cancelLogout()
     routerMock.navigate.mockReset()
+    routerMock.navigate.mockResolvedValue(undefined)
     routerMock.pathname = '/'
     axiosInstance.defaults.adapter = originalAdapter
     axiosInstance.defaults.baseURL = originalBaseUrl
@@ -88,9 +96,10 @@ describe('AuthSessionBridge with the real Axios interceptor', () => {
     axiosInstance.defaults.baseURL = originalBaseUrl
   })
 
-  it('clears current user and CSRF state on AUTH_REQUIRED', async () => {
+  it('does not overwrite the current-user cache on current-user invalidation', async () => {
     const queryClient = createQueryClient()
-    queryClient.setQueryData(authKeys.currentUser, { id: 'user-1' })
+    const cachedUser = { id: 'user-1' }
+    queryClient.setQueryData(authKeys.currentUser, cachedUser)
     queryClient.setQueryData(authKeys.csrf, true)
     setCsrfToken('existing-token')
 
@@ -108,11 +117,30 @@ describe('AuthSessionBridge with the real Axios interceptor', () => {
       AxiosError,
     )
 
-    await waitFor(() =>
-      expect(queryClient.getQueryData(authKeys.currentUser)).toBeNull(),
-    )
+    expect(queryClient.getQueryData(authKeys.currentUser)).toEqual(cachedUser)
     expect(queryClient.getQueryData(authKeys.csrf)).toBeUndefined()
     expect(getCsrfToken()).toBeNull()
+    expect(routerMock.navigate).not.toHaveBeenCalled()
+  })
+
+  it('lets the guard resolve /user/me as unauthenticated without canceling its query', async () => {
+    markSessionEstablished()
+    const queryClient = createQueryClient()
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <AuthSessionBridge />
+      </QueryClientProvider>,
+    )
+
+    axiosInstance.defaults.adapter = async (config) => {
+      throw authRequiredError(config)
+    }
+
+    await expect(requireAuthenticatedRoute(queryClient)).rejects.toMatchObject({
+      options: { to: '/login', replace: true },
+    })
+    expect(hasSessionExpiredNotice()).toBe(true)
     expect(routerMock.navigate).not.toHaveBeenCalled()
   })
 
@@ -134,7 +162,32 @@ describe('AuthSessionBridge with the real Axios interceptor', () => {
     expect(queryClient.getQueryData(authKeys.csrf)).toBeUndefined()
   })
 
-  it('marks an expired notice and navigates for runtime API invalidation', () => {
+  it('clears current-user cache but not notice state on runtime API invalidation', () => {
+    markSessionEstablished()
+    const queryClient = createQueryClient()
+    queryClient.setQueryData(authKeys.currentUser, { id: 'user-1' })
+    queryClient.setQueryData(authKeys.csrf, true)
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <AuthSessionBridge />
+      </QueryClientProvider>,
+    )
+
+    act(() => {
+      notifyAuthInvalidated({ kind: 'api', url: '/api/v1/orders' })
+    })
+
+    expect(queryClient.getQueryData(authKeys.currentUser)).toBeNull()
+    expect(queryClient.getQueryData(authKeys.csrf)).toBeUndefined()
+    expect(hasSessionExpiredNotice()).toBe(true)
+    expect(routerMock.navigate).toHaveBeenCalledWith({
+      to: '/login',
+      replace: true,
+    })
+  })
+
+  it('does not report an expired notice for a logout request', () => {
     markSessionEstablished()
 
     render(
@@ -144,17 +197,18 @@ describe('AuthSessionBridge with the real Axios interceptor', () => {
     )
 
     act(() => {
-      notifyAuthInvalidated({ url: '/api/v1/orders' })
+      notifyAuthInvalidated({
+        kind: 'logout',
+        url: '/api/v1/user/auth/logout',
+        method: 'POST',
+      })
     })
 
-    expect(hasSessionExpiredNotice()).toBe(true)
-    expect(routerMock.navigate).toHaveBeenCalledWith({
-      to: '/login',
-      replace: true,
-    })
+    expect(hasSessionExpiredNotice()).toBe(false)
+    expect(routerMock.navigate).not.toHaveBeenCalled()
   })
 
-  it('does not report an expired notice while logging out', () => {
+  it('suppresses API notices while logging out', () => {
     markSessionEstablished()
     beginLogout()
 
@@ -165,14 +219,38 @@ describe('AuthSessionBridge with the real Axios interceptor', () => {
     )
 
     act(() => {
-      notifyAuthInvalidated({ url: '/api/v1/auth/logout' })
+      notifyAuthInvalidated({ kind: 'api', url: '/api/v1/orders' })
     })
 
     expect(hasSessionExpiredNotice()).toBe(false)
     expect(routerMock.navigate).not.toHaveBeenCalled()
   })
 
-  it('does not navigate when the current-user request triggers invalidation', () => {
+  it('does not navigate or add a notice for current-user invalidation', () => {
+    markSessionEstablished()
+    const queryClient = createQueryClient()
+    queryClient.setQueryData(authKeys.csrf, true)
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <AuthSessionBridge />
+      </QueryClientProvider>,
+    )
+
+    act(() => {
+      notifyAuthInvalidated({
+        kind: 'current-user',
+        url: '/api/v1/user/me',
+        method: 'GET',
+      })
+    })
+
+    expect(queryClient.getQueryData(authKeys.csrf)).toBeUndefined()
+    expect(hasSessionExpiredNotice()).toBe(false)
+    expect(routerMock.navigate).not.toHaveBeenCalled()
+  })
+
+  it('deduplicates navigation for concurrent API invalidations', () => {
     markSessionEstablished()
 
     render(
@@ -182,11 +260,12 @@ describe('AuthSessionBridge with the real Axios interceptor', () => {
     )
 
     act(() => {
-      notifyAuthInvalidated({ url: '/api/v1/user/me' })
+      notifyAuthInvalidated({ kind: 'api', url: '/api/v1/orders' })
+      notifyAuthInvalidated({ kind: 'api', url: '/api/v1/projects' })
     })
 
+    expect(routerMock.navigate).toHaveBeenCalledOnce()
     expect(hasSessionExpiredNotice()).toBe(true)
-    expect(routerMock.navigate).not.toHaveBeenCalled()
   })
 
   it('does not navigate again from a public route', () => {
@@ -200,7 +279,7 @@ describe('AuthSessionBridge with the real Axios interceptor', () => {
     )
 
     act(() => {
-      notifyAuthInvalidated({ url: '/api/v1/orders' })
+      notifyAuthInvalidated({ kind: 'api', url: '/api/v1/orders' })
     })
 
     expect(routerMock.navigate).not.toHaveBeenCalled()

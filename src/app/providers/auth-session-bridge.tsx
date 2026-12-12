@@ -14,10 +14,6 @@ import {
 
 const PUBLIC_PATHS = new Set(['/login', '/register'])
 
-function isCurrentUserRequest(url: string | undefined): boolean {
-  return url?.includes('/user/me') ?? false
-}
-
 export function AuthSessionBridge() {
   const queryClient = useQueryClient()
   const router = useRouter()
@@ -25,13 +21,15 @@ export function AuthSessionBridge() {
 
   useEffect(() => {
     const unsubscribeAuth = subscribeToAuthInvalidation((source) => {
-      void queryClient
-        .cancelQueries({ queryKey: authKeys.currentUser })
-        .catch(() => undefined)
+      if (source.kind === 'current-user') {
+        queryClient.removeQueries({ queryKey: authKeys.csrf })
+        return
+      }
+
       queryClient.setQueryData(authKeys.currentUser, null)
       queryClient.removeQueries({ queryKey: authKeys.csrf })
 
-      if (isLogoutInProgress()) {
+      if (source.kind === 'logout' || isLogoutInProgress()) {
         return
       }
 
@@ -40,7 +38,6 @@ export function AuthSessionBridge() {
       }
 
       if (
-        isCurrentUserRequest(source.url) ||
         PUBLIC_PATHS.has(router.state.location.pathname) ||
         navigatingRef.current
       ) {

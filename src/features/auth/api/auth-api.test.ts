@@ -192,6 +192,17 @@ describe('auth API', () => {
     expect(getCsrfToken()).toBeNull()
   })
 
+  it('shares one in-flight logout request', async () => {
+    vi.mocked(postApiV1UserAuthLogout).mockResolvedValue(undefined)
+
+    const first = logout()
+    const second = logout()
+
+    expect(second).toBe(first)
+    await expect(first).resolves.toBeUndefined()
+    expect(postApiV1UserAuthLogout).toHaveBeenCalledOnce()
+  })
+
   it('logs out and clears the CSRF token and session markers', async () => {
     setCsrfToken('csrf-token')
     markSessionEstablished()

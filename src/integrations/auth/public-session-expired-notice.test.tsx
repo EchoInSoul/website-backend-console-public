@@ -1,5 +1,5 @@
 import { StrictMode } from 'react'
-import { cleanup, render, waitFor } from '@testing-library/react'
+import { act, cleanup, render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
 import { PublicSessionExpiredNotice } from './public-session-expired-notice'
@@ -42,7 +42,7 @@ describe('PublicSessionExpiredNotice', () => {
 
     render(
       <StrictMode>
-        <PublicSessionExpiredNotice expired />
+        <PublicSessionExpiredNotice enabled />
       </StrictMode>,
     )
 
@@ -55,8 +55,26 @@ describe('PublicSessionExpiredNotice', () => {
     expect(hasSessionExpiredNotice()).toBe(false)
   })
 
-  it('does nothing when no notice is pending', async () => {
-    render(<PublicSessionExpiredNotice expired={false} />)
+  it('shows a notice created after the component is already mounted', async () => {
+    render(<PublicSessionExpiredNotice enabled />)
+
+    act(() => {
+      markSessionEstablished()
+      markSessionExpiredNotice()
+    })
+
+    await waitFor(() =>
+      expect(toast.info).toHaveBeenCalledWith('auth.sessionExpired', {
+        id: 'auth-session-expired',
+      }),
+    )
+  })
+
+  it('does nothing when notifications are disabled', async () => {
+    markSessionEstablished()
+    markSessionExpiredNotice()
+
+    render(<PublicSessionExpiredNotice enabled={false} />)
 
     await new Promise((resolve) => {
       setTimeout(resolve, 10)

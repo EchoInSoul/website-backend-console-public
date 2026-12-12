@@ -1,7 +1,30 @@
 const SESSION_ESTABLISHED_KEY = 'auth:session-established'
 const SESSION_EXPIRED_NOTICE_KEY = 'auth:session-expired-notice'
 
+type SessionNoticeListener = () => void
+
 let logoutInProgress = false
+const sessionNoticeListeners = new Set<SessionNoticeListener>()
+
+function notifySessionNotice(): void {
+  for (const listener of [...sessionNoticeListeners]) {
+    try {
+      listener()
+    } catch {
+      // One listener must not block the remaining listeners.
+    }
+  }
+}
+
+export function subscribeSessionNotice(
+  listener: SessionNoticeListener,
+): () => void {
+  sessionNoticeListeners.add(listener)
+
+  return () => {
+    sessionNoticeListeners.delete(listener)
+  }
+}
 
 function readStorage(key: string): string | null {
   try {
@@ -40,11 +63,12 @@ export function clearSessionEstablished(): void {
 }
 
 export function markSessionExpiredNotice(): void {
-  if (!hasEstablishedSession()) {
+  if (isLogoutInProgress() || !hasEstablishedSession()) {
     return
   }
 
   writeStorage(SESSION_EXPIRED_NOTICE_KEY, 'pending')
+  notifySessionNotice()
 }
 
 export function hasSessionExpiredNotice(): boolean {
@@ -57,12 +81,14 @@ export function consumeSessionExpiredNotice(): boolean {
   }
 
   removeStorage(SESSION_EXPIRED_NOTICE_KEY)
+  notifySessionNotice()
 
   return true
 }
 
 export function clearSessionExpiredNotice(): void {
   removeStorage(SESSION_EXPIRED_NOTICE_KEY)
+  notifySessionNotice()
 }
 
 export function beginLogout(): void {

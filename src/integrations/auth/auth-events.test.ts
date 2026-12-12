@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
+  classifyAuthInvalidationSource,
   notifyAuthInvalidated,
   notifyCsrfTokenCleared,
   subscribeToAuthInvalidation,
@@ -23,15 +24,50 @@ describe('auth events', () => {
     unsubscribeHealthy()
   })
 
+  it('classifies the current-user request precisely', () => {
+    expect(
+      classifyAuthInvalidationSource('/api/v1/user/me?locale=en', 'get'),
+    ).toEqual({
+      kind: 'current-user',
+      url: '/api/v1/user/me',
+      method: 'GET',
+    })
+    expect(
+      classifyAuthInvalidationSource('/api/v1/user/me/password', 'GET'),
+    ).toEqual({
+      kind: 'api',
+      url: '/api/v1/user/me/password',
+      method: 'GET',
+    })
+  })
+
+  it('classifies the logout request precisely', () => {
+    expect(
+      classifyAuthInvalidationSource('/api/v1/user/auth/logout/', 'post'),
+    ).toEqual({
+      kind: 'logout',
+      url: '/api/v1/user/auth/logout',
+      method: 'POST',
+    })
+    expect(
+      classifyAuthInvalidationSource('/api/v1/user/auth/logout', 'GET'),
+    ).toEqual({
+      kind: 'api',
+      url: '/api/v1/user/auth/logout',
+      method: 'GET',
+    })
+  })
+
   it('passes the invalidation source to listeners', () => {
     const listener = vi.fn()
     const unsubscribe = subscribeToAuthInvalidation(listener)
 
-    notifyAuthInvalidated({ url: '/api/v1/orders', method: 'get' })
+    notifyAuthInvalidated({ kind: 'api', url: '/api/v1/orders', method: 'GET' })
 
     expect(listener).toHaveBeenCalledWith({
+      kind: 'api',
       url: '/api/v1/orders',
-      method: 'get',
+      method: 'GET',
     })
 
     unsubscribe()

@@ -1,5 +1,6 @@
 import axios from 'axios'
 import {
+  classifyAuthInvalidationSource,
   notifyAuthInvalidated,
   notifyCsrfTokenCleared,
 } from '../auth/auth-events'
@@ -281,7 +282,9 @@ axiosInstance.interceptors.response.use(undefined, async (error: unknown) => {
 
   if (config && isTrustedCsrfTarget(config) && isAuthRequiredError(error)) {
     clearCsrfToken()
-    notifyAuthInvalidated({ url: config.url, method: config.method })
+    notifyAuthInvalidated(
+      classifyAuthInvalidationSource(config.url, config.method),
+    )
   }
 
   if (

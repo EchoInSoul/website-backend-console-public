@@ -122,7 +122,9 @@ export async function register(input: RegisterInput): Promise<RegisterResult> {
   return response.data.user
 }
 
-export async function logout(): Promise<void> {
+let logoutPromise: Promise<void> | null = null
+
+async function performLogout(): Promise<void> {
   const generation = getSessionGeneration()
 
   beginLogout()
@@ -152,6 +154,18 @@ export async function logout(): Promise<void> {
   if (getSessionGeneration() === generation) {
     clearCsrfToken()
   }
+}
+
+export function logout(): Promise<void> {
+  if (logoutPromise) {
+    return logoutPromise
+  }
+
+  logoutPromise = performLogout().finally(() => {
+    logoutPromise = null
+  })
+
+  return logoutPromise
 }
 
 export async function syncCsrfToken(): Promise<string> {

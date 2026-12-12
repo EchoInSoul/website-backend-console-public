@@ -1,4 +1,5 @@
 import { redirect } from '@tanstack/react-router'
+import { isCancelledError } from '@tanstack/react-query'
 import {
   hasEstablishedSession,
   markSessionExpiredNotice,
@@ -21,7 +22,11 @@ export async function getSessionStatus(
       ...currentUserQueryOptions,
       staleTime: 0,
     })
-  } catch {
+  } catch (error) {
+    if (isCancelledError(error)) {
+      throw error
+    }
+
     return 'verification-failed'
   }
 
@@ -31,7 +36,11 @@ export async function getSessionStatus(
 
   try {
     await queryClient.query(csrfSyncQueryOptions)
-  } catch {
+  } catch (error) {
+    if (isCancelledError(error)) {
+      throw error
+    }
+
     return 'verification-failed'
   }
 

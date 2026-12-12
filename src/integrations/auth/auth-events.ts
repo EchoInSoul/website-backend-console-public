@@ -1,14 +1,58 @@
 type Listener = () => void
 
-export type AuthInvalidationSource = {
-  url?: string
-  method?: string
-}
+export type AuthInvalidationSource =
+  | {
+      kind: 'current-user'
+      url: string
+      method: 'GET'
+    }
+  | {
+      kind: 'logout'
+      url: string
+      method: 'POST'
+    }
+  | {
+      kind: 'api'
+      url?: string
+      method?: string
+    }
 
 type AuthInvalidationListener = (source: AuthInvalidationSource) => void
 
 const authInvalidationListeners = new Set<AuthInvalidationListener>()
 const csrfTokenClearedListeners = new Set<Listener>()
+
+function normalizePath(url: string | undefined): string | undefined {
+  if (!url) {
+    return undefined
+  }
+
+  const path = url.split('?')[0].replace(/\/+$/, '')
+
+  return path || '/'
+}
+
+export function classifyAuthInvalidationSource(
+  url: string | undefined,
+  method: string | undefined,
+): AuthInvalidationSource {
+  const path = normalizePath(url)
+  const normalizedMethod = method?.toUpperCase()
+
+  if (normalizedMethod === 'GET' && path === '/api/v1/user/me') {
+    return { kind: 'current-user', url: path, method: 'GET' }
+  }
+
+  if (normalizedMethod === 'POST' && path === '/api/v1/user/auth/logout') {
+    return { kind: 'logout', url: path, method: 'POST' }
+  }
+
+  return {
+    kind: 'api',
+    url: path,
+    method: normalizedMethod,
+  }
+}
 
 function notifyInvalidation(source: AuthInvalidationSource): void {
   for (const listener of [...authInvalidationListeners]) {
@@ -41,7 +85,7 @@ export function subscribeToAuthInvalidation(
 }
 
 export function notifyAuthInvalidated(
-  source: AuthInvalidationSource = {},
+  source: AuthInvalidationSource = { kind: 'api' },
 ): void {
   notifyInvalidation(source)
 }

@@ -10,6 +10,7 @@ import {
 import {
   clearSessionEstablished,
   clearSessionExpiredNotice,
+  hasSessionExpiredNotice,
   markSessionEstablished,
 } from '#/integrations/auth/session-notice'
 import { Route } from './_public/route'
@@ -131,8 +132,8 @@ describe('public route beforeLoad', () => {
       beforeLoad(createBeforeLoadArgs(createQueryClient())),
     ).resolves.toEqual({
       sessionCheckFailed: false,
-      sessionExpiredNotice: false,
     })
+    expect(hasSessionExpiredNotice()).toBe(false)
   })
 
   it('flags an expired notice for a previously established session', async () => {
@@ -146,8 +147,8 @@ describe('public route beforeLoad', () => {
       beforeLoad(createBeforeLoadArgs(createQueryClient())),
     ).resolves.toEqual({
       sessionCheckFailed: false,
-      sessionExpiredNotice: true,
     })
+    expect(hasSessionExpiredNotice()).toBe(true)
   })
 
   it('allows the login page and flags verification failure', async () => {
@@ -165,8 +166,8 @@ describe('public route beforeLoad', () => {
       beforeLoad(createBeforeLoadArgs(createQueryClient())),
     ).resolves.toEqual({
       sessionCheckFailed: true,
-      sessionExpiredNotice: false,
     })
+    expect(hasSessionExpiredNotice()).toBe(false)
     expect(getCsrfToken()).toBe('existing-token')
   })
 })

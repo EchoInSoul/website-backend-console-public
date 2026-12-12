@@ -3,7 +3,6 @@ import { PublicLayout } from '#/app/layouts/public-layout'
 import {
   clearSessionExpiredNotice,
   hasEstablishedSession,
-  hasSessionExpiredNotice,
   markSessionExpiredNotice,
 } from '#/integrations/auth/session-notice'
 
@@ -23,7 +22,6 @@ export const Route = createFileRoute('/_public')({
 
     return {
       sessionCheckFailed: sessionStatus === 'verification-failed',
-      sessionExpiredNotice: hasSessionExpiredNotice(),
     }
   },
   component: PublicLayout,

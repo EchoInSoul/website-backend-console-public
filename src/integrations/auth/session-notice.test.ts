@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   beginLogout,
   cancelLogout,
@@ -11,6 +11,7 @@ import {
   isLogoutInProgress,
   markSessionEstablished,
   markSessionExpiredNotice,
+  subscribeSessionNotice,
 } from './session-notice'
 
 describe('session notice', () => {
@@ -41,6 +42,29 @@ describe('session notice', () => {
     expect(hasSessionExpiredNotice()).toBe(true)
     expect(consumeSessionExpiredNotice()).toBe(true)
     expect(consumeSessionExpiredNotice()).toBe(false)
+  })
+
+  it('does not create a notice while logout is in progress', () => {
+    markSessionEstablished()
+    beginLogout()
+
+    markSessionExpiredNotice()
+
+    expect(hasSessionExpiredNotice()).toBe(false)
+  })
+
+  it('notifies subscribers when the notice state changes', () => {
+    const listener = vi.fn()
+    const unsubscribe = subscribeSessionNotice(listener)
+
+    markSessionEstablished()
+    markSessionExpiredNotice()
+    consumeSessionExpiredNotice()
+    clearSessionExpiredNotice()
+
+    expect(listener).toHaveBeenCalledTimes(3)
+
+    unsubscribe()
   })
 
   it('tracks and clears logout intent', () => {
