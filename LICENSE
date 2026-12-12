@@ -1,0 +1,577 @@
+NONCOMMERCIAL RECIPROCAL SOFTWARE LICENSE (NCRSL) 1.0
+
+Copyright (c) 2026 LuoFengCheng (洛枫晨), also known as EchoInSoul.
+Effective Date: December 13, 2026
+Custom license reference: LicenseRef-NCRSL-1.0
+
+Commercial Licensing Contact:
+multsulove@outlook.com
+
+This is a custom source-available software license. It is not an
+OSI-approved Open Source License. It grants limited permission to use,
+modify, and redistribute the Covered Software only for Noncommercial
+Purposes and only under the conditions below.
+
+1. DEFINITIONS
+
+1.1. "Licensor" means LuoFengCheng (洛枫晨), also known as EchoInSoul,
+solely to the extent that the Licensor owns or is otherwise authorized to
+license the relevant rights in the Covered Software.
+
+1.2. "Covered Software" means the source code, object code, scripts,
+configuration templates, documentation, and other project materials in this
+repository that are authored by or lawfully controlled by the Licensor and
+are offered under this License. For this repository, the Covered Software
+includes project files distributed with this License, except for material
+that (a) is owned by or subject to separate copyright or license rights held
+by a third party, but only to the extent of that third-party material,
+(b) is identified in THIRD_PARTY_NOTICES.md or another applicable notice as
+third-party material, or (c) the Licensor is not legally entitled to license
+under these terms. A copyright or license notice identifying the Licensor
+does not, by itself, exclude the relevant material from the Covered
+Software. The presence of a file in this repository does not, by itself,
+establish that the Licensor owns that file.
+
+1.3. "Covered Work" means the Covered Software and a work that modifies,
+adapts, translates, or incorporates a substantial portion of the Covered
+Software, to the extent that the resulting work is a derivative work or
+other adaptation protected by applicable copyright law. A mere aggregation
+of independent works, or communication between independent programs through
+ordinary APIs, protocols, command-line interfaces, or other standard
+interfaces, does not by itself make those independent works a Covered Work.
+
+1.4. "You" means an individual or legal entity exercising rights under this
+License.
+
+1.5. "Noncommercial Purpose" means a purpose that is not a Commercial
+Purpose. Examples include personal study, experimentation, hobby projects,
+noncommercial education, academic research, public-interest projects, and
+private self-hosting as described in Section 1.9. The legal or nonprofit
+status of a person or organization does not, by itself, determine whether
+a particular activity is noncommercial.
+
+1.6. "Commercial Purpose" means any use, activity, distribution, operation,
+or service undertaken for or in connection with commercial advantage,
+business advantage, financial return, or monetary compensation, whether or
+not a profit is ultimately made and whether or not an end user is charged.
+Commercial Purpose includes, without limitation:
+
+(a) selling, renting, sublicensing, or charging for access to the Covered
+    Software or a Covered Work;
+
+(b) offering the Covered Software or a Covered Work as a paid hosting
+    service, SaaS product, subscription service, commercial API, or other
+    revenue-generating service;
+
+(c) monetizing the Covered Software or a Covered Work through advertising,
+    paid memberships, affiliate commissions, or sponsorships connected with
+    its use or availability;
+
+(d) incorporating the Covered Software or a Covered Work into a commercial
+    product or service, including a product or service offered without a
+    separate charge where it supports a commercial offering;
+
+(e) using the Covered Software or a Covered Work in the business operations,
+    internal business systems, production activities, or commercial service
+    delivery of a for-profit enterprise;
+
+(f) using the Covered Software or a Covered Work to fulfill a paid contract,
+    provide a service for compensation, or obtain a commercial or competitive
+    advantage for a business; or
+
+(g) using the Covered Software or a Covered Work as part of an individual's
+    paid employment or paid professional services for a business.
+
+A use does not become noncommercial merely because it is free to end users,
+is not yet profitable, is performed by an individual, or is carried out by
+a nonprofit entity. However, payment of ordinary salaries or stipends by a
+Noncommercial Organization to personnel for work that directly serves the
+organization's Noncommercial Purposes does not, by itself, make the
+organization's internal use a Commercial Purpose, provided that the use
+does not support commercial activity or confer a commercial advantage on a
+for-profit enterprise. Unconditional donations that are not required for
+access to the software and are not payment for a service do not, by
+themselves, make an otherwise Noncommercial Purpose commercial.
+
+1.7. "Distribute" means to provide, transfer, publish, release, or otherwise
+make a copy of a Covered Work available to any person outside Your Private
+Use Group, whether in source-code form, executable form, or another form.
+This includes publishing a Covered Work in a public or private repository,
+sending a copy or installer to another person, or delivering a copy to a
+third party. Merely allowing remote interaction with a running copy, without
+providing a copy, is addressed by Network Use instead.
+
+1.8. "Network Use" means operating or making a Covered Work available so
+that a person can interact with it remotely through a computer network,
+including through a website, web application, hosted service, or API.
+
+1.9. "Noncommercial Organization" means a legal entity that is not
+organized or operated for profit and whose relevant use of the Covered
+Software is solely for Noncommercial Purposes. Nonprofit, charitable,
+educational, public-interest, or other legal status does not, by itself,
+make any particular activity noncommercial.
+
+"Private Use Group" means:
+
+(a) if You are an individual, You and members of Your immediate household,
+    using the Covered Work solely for personal, Noncommercial Purposes; or
+
+(b) if You are a Noncommercial Organization, that organization and its
+    officers, employees, members, volunteers, and agents who are authorized
+    to access the Covered Work solely on the organization's behalf, solely
+    for the organization's Noncommercial Purposes, and solely within
+    internal systems or workspaces controlled by that organization.
+
+"Private Network Use" means Network Use limited by reasonable technical
+and organizational access controls to the applicable Private Use Group,
+not advertised or made available to the public, and not operated for or in
+connection with a Commercial Purpose. For a Noncommercial Organization,
+access must be limited to the persons described in paragraph (b) above and
+must remain within its controlled internal environment.
+
+1.10. "External Network Use" means Network Use that allows any person
+outside Your Private Use Group to interact with a Covered Work, whether
+access is public, invitation-only, authenticated, free of charge, or paid.
+External Network Use does not include Private Network Use.
+
+1.11. "Corresponding Source" means the complete source code of the relevant
+version of a Covered Work in the preferred form for making modifications,
+together with the scripts, manifests, build instructions, and configuration
+templates reasonably necessary to build, install, run, and modify that
+Covered Work.
+
+Corresponding Source does not require disclosure of:
+
+(a) passwords, private keys, access tokens, signing keys, or other security
+    credentials;
+
+(b) personal data, confidential user data, or data that You are not legally
+    permitted to disclose;
+
+(c) unrelated internal systems, independently developed software, or
+    infrastructure that is not part of the Covered Work; or
+
+(d) third-party materials that You do not have the right to disclose,
+    provided that You identify those materials and comply with their
+    applicable license and notice requirements.
+
+Where a required configuration value is secret, You must provide a
+non-secret example or documented variable name rather than the secret value.
+
+2. COPYRIGHT, NETWORK, AND PATENT LICENSE GRANT
+
+2.1. Subject to the terms and conditions of this License, the Licensor
+grants You a worldwide, royalty-free, non-exclusive license, for the full
+duration of the applicable rights, to:
+
+(a) reproduce, use, execute, and run the Covered Software;
+
+(b) study the Covered Software and prepare modifications and adaptations;
+
+(c) reproduce and Distribute the Covered Software and Covered Works; and
+
+(d) make the Covered Software and Covered Works available by public
+    transmission or other network communication, and permit remote
+    interaction with them,
+
+in each case solely for Noncommercial Purposes and subject to the conditions
+of this License.
+
+2.2. The license in Section 2.1 is not revocable while You remain in
+compliance with this License, except as provided in Section 12. It applies
+only to rights that the Licensor owns or is legally entitled to grant.
+
+2.3. Each recipient to whom You Distribute a Covered Work receives a direct
+license from the Licensor under this License. You do not acquire a right to
+grant commercial permissions or to remove the conditions of this License.
+This direct-grant mechanism applies only to rights the Licensor is entitled
+to license and does not override the separate rights of contributors or
+third-party rights holders.
+
+2.4. To the extent the Licensor has the legal right to do so, the Licensor
+also grants You a non-exclusive, worldwide, royalty-free patent license
+covering patent claims necessarily infringed by exercising the rights
+expressly granted under Section 2.1, solely for Noncommercial Purposes and
+for the term of the applicable patent rights. No patent rights in third-party
+materials are granted by this License.
+
+2.5. No permission to use the Covered Software or a Covered Work for a
+Commercial Purpose is granted under this License. Commercial use requires
+a separate written license from the applicable rights holder.
+
+3. NONCOMMERCIAL USE RESTRICTION
+
+3.1. You may exercise the rights granted by this License only for
+Noncommercial Purposes.
+
+3.2. You must not use, reproduce, modify, Distribute, host, operate, make
+available, or otherwise exploit the Covered Software or any Covered Work
+for a Commercial Purpose.
+
+3.3. The noncommercial restriction applies whether the activity is performed
+directly or through an employee, contractor, affiliate, subsidiary, agent,
+or other intermediary.
+
+3.4. The Licensor may grant separate commercial licenses on terms agreed
+in writing. No commercial permission arises from silence, failure to object,
+or the availability of the source code.
+
+4. PRIVATE USE AND PRIVATE MODIFICATION
+
+4.1. You may use, study, reproduce, and modify the Covered Software for
+Noncommercial Purposes within Your Private Use Group without publishing or
+disclosing Your modifications, provided that You do not Distribute the
+modified Covered Work or make it available for External Network Use.
+
+4.2. Private Network Use by Your Private Use Group is permitted and does not
+trigger the source-publication obligation in Section 6.
+
+4.3. This Section does not authorize any Commercial Purpose or access by
+persons outside Your Private Use Group.
+
+4.4. Nothing in this License requires You to publish source code merely
+because You have made private modifications that remain private and are
+used only within the scope of this Section.
+
+5. SOURCE-CODE SHARING WHEN DISTRIBUTING
+
+5.1. Distribution Trigger
+
+If You Distribute a Covered Work to any person outside Your Private Use
+Group, whether in source-code form or executable form, You must comply with
+this Section. This includes a one-to-one or other private transfer to a
+friend, acquaintance, colleague, or any other recipient outside Your
+Private Use Group, including by email, direct message, private repository,
+or physical media. The obligation applies even if the transfer is free, is
+made only once, is not advertised, or is not publicly announced; public
+release is not required for the obligation to arise.
+
+5.2. Corresponding Source
+
+You must make the complete Corresponding Source of the Distributed Covered
+Work publicly available at no charge through a publicly accessible
+source-code repository or another customary network location that allows
+any recipient to obtain and copy it without a license fee, subscription,
+or other access charge.
+
+If You Distribute executable or object-code forms, You must provide a clear
+and reliable reference to the publicly available Corresponding Source with
+each distribution.
+
+5.3. Same License
+
+You must license the portions of the Covered Work that are derived from or
+based upon the Covered Software under this License. You must provide every
+recipient with a copy of this License or a clear reference to its complete
+text.
+
+You must not impose additional legal or technological restrictions that
+prevent recipients from exercising the rights granted by this License in
+the Covered Software or in those portions of the Covered Work governed by
+this License.
+
+5.4. Notices and Modifications
+
+You must retain existing copyright, authorship, attribution, and license
+notices. You must clearly identify modifications made by You, including
+the date or version of the modifications where reasonably practicable.
+
+5.5. Continued Availability
+
+You must keep the Corresponding Source publicly accessible for as long as
+You Distribute the corresponding Covered Work. You may not make the source
+available only to selected recipients or place it behind a payment
+requirement.
+
+6. SOURCE-CODE SHARING FOR EXTERNAL NETWORK USE
+
+6.1. Network Trigger
+
+If You modify a Covered Work and make that modified Covered Work available
+for External Network Use, You must comply with this Section. External
+Network Use includes allowing even one person outside Your Private Use
+Group, such as a friend, colleague, or invitee, to interact remotely with
+the modified Covered Work, whether or not the service is public, advertised,
+or paid. Private Network Use as defined in Section 1.9 is excluded.
+
+6.2. Source Availability
+
+You must provide every person interacting remotely with the modified
+Covered Work through External Network Use with a clear and prominent
+opportunity to obtain the complete Corresponding Source of the exact version
+being operated.
+
+The Corresponding Source must be publicly accessible at no charge and must
+not require a subscription, payment, or special permission to obtain.
+
+6.3. Notice to Users
+
+The source-code availability notice must be presented through a reasonable
+and visible method, such as an About page, application information page, or
+clearly accessible source-code link within the service. The notice must
+identify where the Corresponding Source can be obtained.
+
+6.4. Scope of Disclosure
+
+The disclosure obligation applies to the modified Covered Work and its
+Corresponding Source. It does not automatically extend to independent
+software, separate services, or unrelated systems that do not constitute a
+Covered Work under this License.
+
+6.5. Continued Availability
+
+You must keep the Corresponding Source publicly accessible for as long as
+the modified Covered Work remains available for External Network Use.
+
+6.6. No Commercial Permission
+
+Making Corresponding Source available does not authorize Commercial Purpose
+use. External Network Use of a Covered Work for a Commercial Purpose remains
+prohibited unless separately licensed in writing by the applicable rights
+holder.
+
+7. RECIPROCAL LICENSING AND NO ADDITIONAL RESTRICTIONS
+
+7.1. Any Covered Work that You Distribute or make available for External
+Network Use must remain subject to this License with respect to the portions
+derived from or based upon the Covered Software.
+
+7.2. You must not relicense those portions under a license that removes or
+weakens the noncommercial restriction, the attribution requirements, or the
+source-sharing obligations of this License.
+
+7.3. You must not impose additional legal or technological restrictions
+that prevent recipients or network users from exercising the rights granted
+under this License in the Covered Software.
+
+7.4. You must not use digital rights management, technical access
+restrictions, or contractual terms to circumvent the obligations imposed by
+this License.
+
+7.5. This Section does not impose this License on independent and separate
+works merely because they are distributed together with the Covered Software
+or communicate with it through ordinary interfaces.
+
+8. ATTRIBUTION, MODIFICATIONS, AND MORAL RIGHTS
+
+8.1. When You Distribute or make a Covered Work available for External
+Network Use, You must:
+
+(a) retain applicable copyright and license notices;
+
+(b) include a copy of this License or a reference to its complete text;
+
+(c) clearly identify significant modifications made by You;
+
+(d) avoid falsely representing Your modifications as the original work of
+    the Licensor; and
+
+(e) avoid implying that the Licensor endorses Your modified version.
+
+8.2. This License does not transfer or waive any author's moral rights or
+other rights that cannot legally be transferred or waived. Nothing in this
+License authorizes an act that would violate non-waivable moral rights under
+applicable law.
+
+8.3. The permission to modify the Covered Software is a permission to
+exercise the economic rights expressly granted by this License. It is not
+a blanket consent to falsely attribute authorship or to subject the work
+to derogatory treatment prohibited by applicable law.
+
+9. THIRD-PARTY COMPONENTS AND NOTICES
+
+9.1. The Covered Software may include, depend on, or be distributed together
+with software, libraries, icons, fonts, assets, or other materials provided
+by third parties. Those materials remain subject to their own applicable
+licenses and notices and are not relicensed under this License merely
+because they are present in this repository or distributed with a Covered
+Work.
+
+9.2. THIRD_PARTY_NOTICES.md identifies certain third-party components and
+their license information as known at the Effective Date. That file is an
+informational notice and does not replace, amend, or limit the actual
+third-party license texts.
+
+9.3. You must retain third-party copyright and license notices and comply
+with the applicable third-party terms when using or Distributing those
+materials. Where a third-party license requires inclusion of its license
+text or notice, You must include it with the relevant distribution.
+
+9.4. The Licensor grants no rights to third-party materials beyond rights
+the Licensor is legally entitled to grant. If a third-party component cannot
+lawfully be Distributed under the terms of this License, You must obtain
+permission under its own license or omit that component.
+
+9.5. The obligations in this License apply only to rights in the Covered
+Software that the Licensor is entitled to license. They do not override a
+third-party license that independently grants broader rights in a component.
+
+10. CONTRIBUTIONS
+
+10.1. A contribution remains owned by its contributor unless the contributor
+has separately and expressly assigned the relevant rights in writing.
+Submitting a pull request, issue attachment, or code file does not, by itself,
+transfer ownership to the Licensor.
+
+10.2. The Licensor may accept a code contribution as part of the Covered
+Software only after the contributor has expressly agreed in writing (for
+example, through a contributor license agreement or an explicit statement
+in the relevant pull request) to license that contribution under NCRSL 1.0
+and to grant the permissions described in this Section.
+
+10.3. By giving that express agreement, the contributor grants the Licensor
+a worldwide, perpetual, royalty-free, non-exclusive license to reproduce,
+modify, adapt, maintain, and distribute the contribution as part of the
+Covered Software, including the express right to sublicense the contribution
+and to authorize recipients to use and redistribute it under NCRSL 1.0. The
+contributor expressly consents to the Licensor granting those sublicenses
+and direct downstream licenses. The contributor retains ownership of the
+contribution.
+
+10.4. The contributor must confirm that they have the rights necessary to
+make the grant in Section 10.3 and must identify any third-party material
+included in the contribution.
+
+10.5. The contribution grant in this Section does not, by itself, authorize
+the Licensor to include the contribution in a separately licensed
+Commercial Purpose offering or to grant commercial rights in the
+contribution. Such use requires separate written permission from the
+contributor or ownership of the relevant rights by the Licensor.
+
+10.6. Until an express contribution agreement is obtained, the Licensor may
+decline, remove, or refrain from distributing the proposed contribution
+as part of the Covered Software.
+
+11. TRADEMARKS AND NAMES
+
+This License does not grant any right to use the Licensor's trademarks,
+service marks, logos, trade names, or project branding.
+
+You may identify the origin of the Covered Software and make factual
+statements about Your modifications, provided that You do not imply
+endorsement or sponsorship by the Licensor.
+
+12. TERM AND TERMINATION
+
+12.1. Subject to this Section, the license granted to You continues for the
+full duration of the applicable copyright and patent rights.
+
+12.2. Your rights under this License terminate automatically if You
+materially fail to comply with its terms.
+
+12.3. Cure Period
+
+For a first material violation that is capable of being cured, Your rights
+will be reinstated automatically if You fully cure the violation within
+thirty (30) days after receiving written notice from the Licensor. The
+notice must describe the material violation with reasonable specificity.
+If the violation is not cured within that period, the rights remain
+terminated unless the Licensor agrees in writing to reinstate them.
+
+12.4. Repeated or Non-Curable Violations
+
+For a repeated material violation after a prior written notice, or a
+material violation that cannot reasonably be cured, reinstatement requires
+the Licensor's written consent.
+
+12.5. Effect of Termination
+
+Termination does not remove obligations that arose before termination,
+including obligations concerning copies already Distributed or versions
+already made available for External Network Use.
+
+Recipients who have received a valid direct license from the Licensor retain
+their rights so long as they comply with this License. Termination of Your
+rights does not automatically terminate the separate rights of compliant
+downstream recipients.
+
+13. DISCLAIMER OF WARRANTY
+
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE COVERED SOFTWARE IS
+PROVIDED "AS IS" AND "AS AVAILABLE", WITHOUT WARRANTIES OR CONDITIONS OF
+ANY KIND, WHETHER EXPRESS, IMPLIED, STATUTORY, OR OTHERWISE.
+
+THIS INCLUDES, WITHOUT LIMITATION, WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE, TITLE, NON-INFRINGEMENT, ACCURACY, AND SECURITY.
+
+THE LICENSOR DOES NOT WARRANT THAT THE COVERED SOFTWARE WILL BE ERROR-FREE,
+SECURE, UNINTERRUPTED, OR SUITABLE FOR ANY PARTICULAR PURPOSE.
+
+14. LIMITATION OF LIABILITY
+
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL THE
+LICENSOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+OR CONSEQUENTIAL DAMAGES ARISING OUT OF OR IN CONNECTION WITH THIS LICENSE
+OR THE USE OR INABILITY TO USE THE COVERED SOFTWARE.
+
+THIS INCLUDES, WITHOUT LIMITATION, LOSS OF DATA, LOSS OF PROFITS, BUSINESS
+INTERRUPTION, LOSS OF GOODWILL, AND SECURITY INCIDENTS, EVEN IF THE LICENSOR
+HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
+
+NOTHING IN THIS LICENSE EXCLUDES OR LIMITS LIABILITY THAT CANNOT LAWFULLY BE
+EXCLUDED OR LIMITED UNDER APPLICABLE LAW.
+
+15. RESERVATION OF RIGHTS
+
+All rights not expressly granted under this License are reserved by the
+applicable rights holders.
+
+In particular, no Commercial Purpose rights, trademark rights, or rights
+to independently owned third-party materials are granted unless expressly
+stated in a separate written agreement with the applicable rights holder.
+
+16. GENERAL PROVISIONS
+
+16.1. No Waiver
+
+Failure to enforce any provision of this License does not constitute a
+waiver of that provision or any other provision.
+
+16.2. Severability
+
+If any provision of this License is held invalid or unenforceable, that
+provision shall be enforced to the maximum extent permitted by law, and the
+remaining provisions shall continue in effect to the extent legally possible.
+
+16.3. Mandatory Rights
+
+Nothing in this License is intended to restrict rights or exceptions that
+cannot legally be restricted or waived under applicable law.
+
+16.4. Amendments
+
+The Licensor may publish revised versions of this License for future
+releases. Unless expressly stated in a separate written agreement, a
+revision does not retroactively change the license terms applicable to
+copies already distributed under an earlier version.
+
+16.5. Notices
+
+Formal notices to the Licensor under this License may be sent to
+multsulove@outlook.com. A notice is effective when it is delivered to that
+address without an error message or when the Licensor otherwise acknowledges
+receipt. The Licensor may designate a replacement notice address by
+publishing it in the project repository.
+
+16.6. Governing Law and Forum
+
+This License does not select a governing law, court, or dispute-resolution
+forum. No choice of law or forum is made by this Section. This matter should
+be specified after legal review of the Licensor's intended place of
+establishment, principal activities, and distribution markets.
+
+17. SEPARATE COMMERCIAL LICENSING
+
+The Licensor may grant commercial permissions under a separate written
+agreement. A commercial license may specify fees, permitted business
+activities, distribution rights, hosting rights, support arrangements,
+sublicensing rights, and other conditions.
+
+No commercial permission is granted merely because the Licensor has not
+objected to a particular use.
+
+For commercial licensing inquiries, contact:
+
+multsulove@outlook.com
+
+END OF LICENSE
