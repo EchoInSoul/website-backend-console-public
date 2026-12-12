@@ -91,6 +91,135 @@ describe('CSRF request interceptor', () => {
     expect(seenToken).toBeNull()
   })
 
+  it('attaches the token to trusted storage GET and HEAD requests', async () => {
+    setCsrfToken('csrf-token')
+    const seenTokens: Array<string | null> = []
+    const capture = async (config: InternalAxiosRequestConfig) => {
+      seenTokens.push(config.headers.get('X-CSRF-Token')?.toString() ?? null)
+      return okResponse(config)
+    }
+
+    await axiosInstance.get('/storage/uploads/a.webp', { adapter: capture })
+    await axiosInstance.head('/storage/uploads/a.webp', { adapter: capture })
+
+    expect(seenTokens).toEqual(['csrf-token', 'csrf-token'])
+  })
+
+  it('does not attach a storage token when none is stored', async () => {
+    let seenToken: string | null = null
+
+    await axiosInstance.get('/storage/uploads/a.webp', {
+      adapter: async (config) => {
+        seenToken = config.headers.get('X-CSRF-Token')?.toString() ?? null
+        return okResponse(config)
+      },
+    })
+
+    expect(seenToken).toBeNull()
+  })
+
+  it.each([
+    ['an absolute URL', 'https://evil.example/storage/a.webp'],
+    ['a protocol-relative URL', '//evil.example/storage/a.webp'],
+    ['a lookalike path', '/storage-evil/a.webp'],
+    ['a path outside storage', '/api/storage/a.webp'],
+    ['a non-root-relative URL', 'storage/a.webp'],
+  ])('does not attach the token to %s', async (_label, url) => {
+    setCsrfToken('csrf-token')
+    let seenToken: string | null = null
+
+    await axiosInstance.get(url, {
+      adapter: async (config) => {
+        seenToken = config.headers.get('X-CSRF-Token')?.toString() ?? null
+        return okResponse(config)
+      },
+    })
+
+    expect(seenToken).toBeNull()
+  })
+
+  it('does not trust a request-level baseURL override for storage', async () => {
+    setCsrfToken('csrf-token')
+    axiosInstance.defaults.baseURL = 'https://api.example.com'
+    let seenToken: string | null = null
+
+    await axiosInstance.get('/storage/a.webp', {
+      baseURL: 'https://evil.example',
+      adapter: async (config) => {
+        seenToken = config.headers.get('X-CSRF-Token')?.toString() ?? null
+        return okResponse(config)
+      },
+    })
+
+    expect(seenToken).toBeNull()
+  })
+
+  it('refreshes and retries a storage CSRF failure once', async () => {
+    setCsrfToken('stale-token')
+    let storageRequests = 0
+
+    axiosInstance.defaults.adapter = async (config) => {
+      if (config.url === CSRF_URL) {
+        return okResponse(config, { data: { csrfToken: 'fresh-token' } })
+      }
+
+      storageRequests += 1
+
+      if (storageRequests === 1) {
+        throw forbiddenCsrfError(config)
+      }
+
+      expect(config.headers.get('X-CSRF-Token')).toBe('fresh-token')
+      return okResponse(config)
+    }
+
+    await expect(axiosInstance.get('/storage/a.webp')).resolves.toBeDefined()
+    expect(storageRequests).toBe(2)
+    expect(getCsrfToken()).toBe('fresh-token')
+  })
+
+  it('does not retry storage ROLE_FORBIDDEN responses', async () => {
+    setCsrfToken('csrf-token')
+    let refreshRequests = 0
+
+    axiosInstance.defaults.adapter = async (config) => {
+      if (config.url === CSRF_URL) {
+        refreshRequests += 1
+        return okResponse(config, { data: { csrfToken: 'fresh-token' } })
+      }
+
+      throw apiError(config, 403, 'ROLE_FORBIDDEN')
+    }
+
+    await expect(
+      axiosInstance.get('/storage/private.webp'),
+    ).rejects.toMatchObject({ response: { status: 403 } })
+    expect(refreshRequests).toBe(0)
+  })
+
+  it('clears the token on a storage AUTH_REQUIRED response', async () => {
+    setCsrfToken('stale-token')
+    const generation = getSessionGeneration()
+    const listener = vi.fn()
+    const unsubscribe = subscribeToAuthInvalidation(listener)
+
+    try {
+      await expect(
+        axiosInstance.get('/storage/private.webp', {
+          adapter: async (config) => {
+            throw apiError(config, 401, 'AUTH_REQUIRED')
+          },
+        }),
+      ).rejects.toBeInstanceOf(AxiosError)
+    } finally {
+      unsubscribe()
+    }
+
+    expect(getCsrfToken()).toBeNull()
+    expect(getSessionGeneration()).toBeGreaterThan(generation)
+    expect(listener).toHaveBeenCalledOnce()
+  })
+
   it('does not attach the token to login or register', async () => {
     setCsrfToken('csrf-token')
     const seenTokens: Array<string | null> = []

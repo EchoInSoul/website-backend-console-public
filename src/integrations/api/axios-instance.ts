@@ -169,6 +169,33 @@ function isTrustedCsrfTarget(config: InternalAxiosRequestConfig): boolean {
   return matchesPathPrefix(pathname, prefix)
 }
 
+function isTrustedStorageTarget(config: InternalAxiosRequestConfig): boolean {
+  const url = config.url
+
+  if (!url || isAbsoluteRequestUrl(url) || !url.startsWith('/')) {
+    return false
+  }
+
+  const configuredBaseUrl = axiosInstance.defaults.baseURL ?? ''
+
+  // A request-level baseURL can redirect an otherwise relative URL to another
+  // origin, so only the instance's configured base URL is trusted.
+  if (config.baseURL && config.baseURL !== configuredBaseUrl) {
+    return false
+  }
+
+  try {
+    // Storage is root-mounted outside /api/v1; resolve it against the
+    // configured backend origin rather than the API path prefix.
+    const origin = new URL(configuredBaseUrl || '/', 'http://localhost').origin
+    const pathname = normalizePath(new URL(url, origin).pathname)
+
+    return matchesPathPrefix(pathname, '/storage')
+  } catch {
+    return false
+  }
+}
+
 function isStreamLike(data: unknown): boolean {
   if (!isRecord(data)) {
     return false
@@ -256,11 +283,14 @@ axiosInstance.interceptors.request.use((config) => {
   }
 
   const method = config.method?.toUpperCase() ?? 'GET'
+  const storageSafeMethod =
+    (method === 'GET' || method === 'HEAD') && isTrustedStorageTarget(config)
 
   if (
-    !SAFE_METHODS.has(method) &&
-    !isCsrfExempt(config.url) &&
-    isTrustedCsrfTarget(config)
+    storageSafeMethod ||
+    (!SAFE_METHODS.has(method) &&
+      !isCsrfExempt(config.url) &&
+      isTrustedCsrfTarget(config))
   ) {
     const token = getCsrfToken()
 
@@ -279,8 +309,15 @@ axiosInstance.interceptors.response.use(undefined, async (error: unknown) => {
 
   const config = error.config as CsrfRetryConfig | undefined
   const method = config?.method?.toUpperCase()
+  const trustedStorage = config ? isTrustedStorageTarget(config) : false
+  const storageSafeMethod =
+    (method === 'GET' || method === 'HEAD') && trustedStorage
 
-  if (config && isTrustedCsrfTarget(config) && isAuthRequiredError(error)) {
+  if (
+    config &&
+    (isTrustedCsrfTarget(config) || trustedStorage) &&
+    isAuthRequiredError(error)
+  ) {
     clearCsrfToken()
     notifyAuthInvalidated(
       classifyAuthInvalidationSource(config.url, config.method),
@@ -290,10 +327,10 @@ axiosInstance.interceptors.response.use(undefined, async (error: unknown) => {
   if (
     !config ||
     !method ||
-    SAFE_METHODS.has(method) ||
+    (SAFE_METHODS.has(method) && !storageSafeMethod) ||
     isCsrfExempt(config.url) ||
     config._csrfRetry ||
-    !isTrustedCsrfTarget(config) ||
+    (!isTrustedCsrfTarget(config) && !storageSafeMethod) ||
     !canReplayRequestBody(config.data) ||
     !isCsrfError(error)
   ) {
