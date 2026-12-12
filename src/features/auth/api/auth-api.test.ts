@@ -14,6 +14,7 @@ import {
   setCsrfToken,
 } from '#/integrations/auth/csrf-token'
 import {
+  InvalidAuthUserResponseError,
   fetchCurrentUser,
   login,
   logout,
@@ -89,7 +90,7 @@ describe('auth API', () => {
     await expect(fetchCurrentUser()).resolves.toEqual(user)
   })
 
-  it('treats a 401 current-user response as unauthenticated', async () => {
+  it('treats a 401 AUTH_REQUIRED response as unauthenticated', async () => {
     setCsrfToken('stale-token')
     vi.mocked(getApiV1UserMe).mockRejectedValue({
       isAxiosError: true,
@@ -103,6 +104,33 @@ describe('auth API', () => {
     })
 
     await expect(fetchCurrentUser()).resolves.toBeNull()
+  })
+
+  it('does not treat another 401 error as unauthenticated', async () => {
+    vi.mocked(getApiV1UserMe).mockRejectedValue({
+      isAxiosError: true,
+      message: 'Session revoked',
+      response: {
+        data: {
+          error: { code: 'SESSION_REVOKED', message: 'Session revoked' },
+        },
+        status: 401,
+      },
+    })
+
+    await expect(fetchCurrentUser()).rejects.toBeDefined()
+  })
+
+  it('rejects a malformed current-user response', async () => {
+    vi.mocked(getApiV1UserMe).mockResolvedValue({
+      data: {
+        user: { id: 'user-1' } as AuthUser,
+      },
+    })
+
+    await expect(fetchCurrentUser()).rejects.toBeInstanceOf(
+      InvalidAuthUserResponseError,
+    )
   })
 
   it('registers a user without creating a session', async () => {

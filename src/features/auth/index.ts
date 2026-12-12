@@ -1,10 +1,10 @@
 export {
-  csrfSyncQueryOptions,
   currentUserQueryOptions,
+  csrfSyncQueryOptions,
 } from './api/auth-queries'
 export {
+  getSessionStatus,
   requireAuthenticatedRoute,
-  requireGuestRoute,
 } from './api/auth-route-guards'
 export { LoginPage } from './pages/login-page'
 export { RegisterPage } from './pages/register-page'

@@ -1,9 +1,13 @@
 import { QueryClient } from '@tanstack/react-query'
 import { AxiosError } from 'axios'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { axiosInstance } from '#/integrations/api/axios-instance'
-import { clearCsrfToken } from '#/integrations/auth/csrf-token'
-import { currentUserQueryOptions, requireGuestRoute } from '#/features/auth'
+import {
+  clearCsrfToken,
+  getCsrfToken,
+  setCsrfToken,
+} from '#/integrations/auth/csrf-token'
+import { Route } from './_public/route'
 import type { AuthUser } from '#/features/auth'
 import type { AxiosAdapter, AxiosResponse } from 'axios'
 
@@ -19,84 +23,124 @@ const user: AuthUser = {
   updatedAt: 1_700_000_000,
 }
 
+const originalAdapter = axiosInstance.defaults.adapter
+const originalBaseUrl = axiosInstance.defaults.baseURL
+
+const beforeLoad = Route.options.beforeLoad
+
+if (!beforeLoad) {
+  throw new Error('Public route is missing beforeLoad.')
+}
+
+type BeforeLoadArgs = Parameters<typeof beforeLoad>[0]
+
 function createQueryClient() {
   return new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
 }
 
-function authRequiredError(config: Parameters<AxiosAdapter>[0]) {
-  return new AxiosError(
-    'Authentication required',
-    'ERR_BAD_REQUEST',
-    config,
-    undefined,
-    {
-      config,
-      data: {
-        error: { code: 'AUTH_REQUIRED', message: 'Authentication required' },
-      },
-      headers: {},
-      status: 401,
-      statusText: 'Unauthorized',
-    } satisfies AxiosResponse,
-  )
+function createBeforeLoadArgs(queryClient: QueryClient): BeforeLoadArgs {
+  return {
+    context: { queryClient },
+  } as unknown as BeforeLoadArgs
 }
 
-describe('public route guard', () => {
-  it('allows unauthenticated users to open public pages', async () => {
-    const queryClient = createQueryClient()
-    queryClient.setQueryData(currentUserQueryOptions.queryKey, null)
+function userResponse(config: Parameters<AxiosAdapter>[0]) {
+  return {
+    config,
+    data: { data: { user } },
+    headers: {},
+    status: 200,
+    statusText: 'OK',
+  } satisfies AxiosResponse
+}
 
-    await expect(requireGuestRoute(queryClient)).resolves.toBe('allowed')
+function csrfResponse(config: Parameters<AxiosAdapter>[0]) {
+  return {
+    config,
+    data: { data: { csrfToken: 'public-route-token' } },
+    headers: {},
+    status: 200,
+    statusText: 'OK',
+  } satisfies AxiosResponse
+}
+
+function httpError(
+  config: Parameters<AxiosAdapter>[0],
+  status: number,
+  code: string,
+) {
+  return new AxiosError(code, 'ERR_BAD_REQUEST', config, undefined, {
+    config,
+    data: { error: { code, message: code } },
+    headers: {},
+    status,
+    statusText: String(status),
+  } satisfies AxiosResponse)
+}
+
+describe('public route beforeLoad', () => {
+  beforeEach(() => {
+    clearCsrfToken()
+    axiosInstance.defaults.adapter = originalAdapter
+    axiosInstance.defaults.baseURL = originalBaseUrl
   })
 
-  it('redirects authenticated users away from login and register', async () => {
-    const queryClient = createQueryClient()
-    queryClient.setQueryData(currentUserQueryOptions.queryKey, user)
+  afterEach(() => {
+    clearCsrfToken()
+    axiosInstance.defaults.adapter = originalAdapter
+    axiosInstance.defaults.baseURL = originalBaseUrl
+  })
 
-    await expect(requireGuestRoute(queryClient)).rejects.toMatchObject({
+  it('redirects a fully authenticated session to the root route', async () => {
+    axiosInstance.defaults.adapter = async (config) => {
+      if (config.url === '/api/v1/user/me') {
+        return userResponse(config)
+      }
+
+      if (config.url === '/api/v1/user/auth/csrf') {
+        return csrfResponse(config)
+      }
+
+      throw new Error(`Unexpected request: ${config.url}`)
+    }
+
+    await expect(
+      beforeLoad(createBeforeLoadArgs(createQueryClient())),
+    ).rejects.toMatchObject({
       options: { to: '/', replace: true },
     })
   })
 
-  it('allows public pages when restoring the current user returns AUTH_REQUIRED', async () => {
-    const queryClient = createQueryClient()
-    const originalAdapter = axiosInstance.defaults.adapter
-    const originalBaseUrl = axiosInstance.defaults.baseURL
-    clearCsrfToken()
-
+  it('allows the login page for an unauthenticated visitor', async () => {
     axiosInstance.defaults.adapter = async (config) => {
-      throw authRequiredError(config)
+      throw httpError(config, 401, 'AUTH_REQUIRED')
     }
 
-    try {
-      await expect(requireGuestRoute(queryClient)).resolves.toBe('allowed')
-    } finally {
-      axiosInstance.defaults.adapter = originalAdapter
-      axiosInstance.defaults.baseURL = originalBaseUrl
-      clearCsrfToken()
-    }
+    await expect(
+      beforeLoad(createBeforeLoadArgs(createQueryClient())),
+    ).resolves.toEqual({
+      sessionCheckFailed: false,
+    })
   })
 
-  it('reports a network error without blocking public pages', async () => {
-    const queryClient = createQueryClient()
-    const originalAdapter = axiosInstance.defaults.adapter
-    const originalBaseUrl = axiosInstance.defaults.baseURL
-    clearCsrfToken()
+  it('allows the login page and flags verification failure', async () => {
+    setCsrfToken('existing-token')
 
-    axiosInstance.defaults.adapter = async () => {
-      throw new AxiosError('Network Error', 'ERR_NETWORK')
+    axiosInstance.defaults.adapter = async (config) => {
+      if (config.url === '/api/v1/user/me') {
+        return userResponse(config)
+      }
+
+      throw httpError(config, 500, 'INTERNAL_SERVER_ERROR')
     }
 
-    try {
-      await expect(requireGuestRoute(queryClient)).resolves.toBe(
-        'network-error',
-      )
-    } finally {
-      axiosInstance.defaults.adapter = originalAdapter
-      axiosInstance.defaults.baseURL = originalBaseUrl
-      clearCsrfToken()
-    }
+    await expect(
+      beforeLoad(createBeforeLoadArgs(createQueryClient())),
+    ).resolves.toEqual({
+      sessionCheckFailed: true,
+    })
+    expect(getCsrfToken()).toBe('existing-token')
   })
 })

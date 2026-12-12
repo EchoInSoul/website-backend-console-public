@@ -1,27 +1,18 @@
-import { Outlet, createFileRoute } from '@tanstack/react-router'
-import { AuthLayout } from '#/app/layouts/auth-layout'
-import { PublicApiStatusProvider } from '#/integrations/auth/public-api-status'
-import { PublicApiUnavailableNotice } from '#/integrations/auth/public-api-unavailable-notice'
-
-function PublicLayout() {
-  const { apiUnavailable } = Route.useRouteContext()
-
-  return (
-    <PublicApiStatusProvider unavailable={apiUnavailable}>
-      <PublicApiUnavailableNotice unavailable={apiUnavailable} />
-      <AuthLayout>
-        <Outlet />
-      </AuthLayout>
-    </PublicApiStatusProvider>
-  )
-}
+import { createFileRoute, redirect } from '@tanstack/react-router'
+import { PublicLayout } from '#/app/layouts/public-layout'
 
 export const Route = createFileRoute('/_public')({
   beforeLoad: async ({ context }) => {
-    const { requireGuestRoute } = await import('#/features/auth')
-    const result = await requireGuestRoute(context.queryClient)
+    const { getSessionStatus } = await import('#/features/auth')
+    const sessionStatus = await getSessionStatus(context.queryClient)
 
-    return { apiUnavailable: result === 'network-error' }
+    if (sessionStatus === 'authenticated') {
+      throw redirect({ to: '/', replace: true })
+    }
+
+    return {
+      sessionCheckFailed: sessionStatus === 'verification-failed',
+    }
   },
   component: PublicLayout,
 })

@@ -27,15 +27,68 @@ export type RegisterResult = PostApiV1UserAuthRegister201DataUser
 export type LoginInput = PostApiV1UserAuthLoginBody
 export type RegisterInput = PostApiV1UserAuthRegisterBody
 
+export class InvalidAuthUserResponseError extends Error {
+  constructor() {
+    super('Current user response has an invalid shape.')
+    this.name = 'InvalidAuthUserResponseError'
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
+function isAuthUser(value: unknown): value is AuthUser {
+  if (!isRecord(value)) {
+    return false
+  }
+
+  if (
+    typeof value.id !== 'string' ||
+    typeof value.username !== 'string' ||
+    typeof value.email !== 'string' ||
+    typeof value.nickname !== 'string' ||
+    (value.role !== 'admin' && value.role !== 'user') ||
+    !['active', 'banned', 'disabled', 'deleted'].includes(
+      typeof value.status === 'string' ? value.status : '',
+    ) ||
+    typeof value.createdAt !== 'number' ||
+    !Number.isFinite(value.createdAt) ||
+    typeof value.updatedAt !== 'number' ||
+    !Number.isFinite(value.updatedAt)
+  ) {
+    return false
+  }
+
+  if (value.avatar !== null) {
+    if (
+      !isRecord(value.avatar) ||
+      typeof value.avatar.mediaId !== 'string' ||
+      typeof value.avatar.url !== 'string'
+    ) {
+      return false
+    }
+  }
+
+  return true
+}
+
 export async function fetchCurrentUser(): Promise<AuthUser | null> {
   try {
     const response = await getApiV1UserMe()
+    const body: unknown = response
+    const user =
+      isRecord(body) && isRecord(body.data) ? body.data.user : undefined
 
-    return response.data.user
+    if (!isAuthUser(user)) {
+      throw new InvalidAuthUserResponseError()
+    }
+
+    return user
   } catch (error) {
     const apiError = normalizeApiError(error)
 
-    if (apiError.status === 401) {
+    if (apiError.status === 401 && apiError.code === 'AUTH_REQUIRED') {
       return null
     }
 

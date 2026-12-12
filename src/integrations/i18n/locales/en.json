@@ -2,6 +2,9 @@
   "common": {
     "apiRequestError": "API request failed",
     "serviceUnavailable": "Service unavailable",
+    "notFoundTitle": "Page not found",
+    "notFoundDescription": "The page you requested does not exist or has been removed.",
+    "backHome": "Back to home",
     "password": {
       "show": "Show password",
       "hide": "Hide password"
@@ -21,6 +24,8 @@
     }
   },
   "auth": {
+    "sessionCheckFailed": "Unable to verify your session. Please sign in again.",
+    "serviceUnavailableTitle": "Service temporarily unavailable",
     "login": {
       "pageTitle": "Console Sign In",
       "title": "Login",

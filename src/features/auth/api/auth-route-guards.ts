@@ -1,51 +1,43 @@
 import { redirect } from '@tanstack/react-router'
-import { normalizeApiError } from '#/integrations/api/api-error'
 import { csrfSyncQueryOptions, currentUserQueryOptions } from './auth-queries'
-import type { AuthUser } from './auth-api'
 import type { QueryClient } from '@tanstack/react-query'
 
-export type GuestRouteResult = 'allowed' | 'network-error'
+export type SessionStatus =
+  'authenticated' | 'unauthenticated' | 'verification-failed'
+
+const loginRedirect = () => redirect({ to: '/login', replace: true })
+
+export async function getSessionStatus(
+  queryClient: QueryClient,
+): Promise<SessionStatus> {
+  let user
+
+  try {
+    user = await queryClient.query({
+      ...currentUserQueryOptions,
+      staleTime: 0,
+    })
+  } catch {
+    return 'verification-failed'
+  }
+
+  if (!user) {
+    return 'unauthenticated'
+  }
+
+  try {
+    await queryClient.query(csrfSyncQueryOptions)
+  } catch {
+    return 'verification-failed'
+  }
+
+  return 'authenticated'
+}
 
 export async function requireAuthenticatedRoute(
   queryClient: QueryClient,
 ): Promise<void> {
-  const user = await queryClient.ensureQueryData(currentUserQueryOptions)
-
-  if (!user) {
-    throw redirect({ to: '/login', replace: true })
+  if ((await getSessionStatus(queryClient)) !== 'authenticated') {
+    throw loginRedirect()
   }
-
-  try {
-    await queryClient.ensureQueryData(csrfSyncQueryOptions)
-  } catch (error) {
-    const apiError = normalizeApiError(error)
-
-    if (apiError.status === 401 && apiError.code === 'AUTH_REQUIRED') {
-      throw redirect({ to: '/login', replace: true })
-    }
-
-    throw error
-  }
-}
-
-export async function requireGuestRoute(
-  queryClient: QueryClient,
-): Promise<GuestRouteResult> {
-  let user: AuthUser | null | undefined
-
-  try {
-    user = await queryClient.ensureQueryData(currentUserQueryOptions)
-  } catch (error) {
-    if (normalizeApiError(error).status === undefined) {
-      return 'network-error'
-    }
-
-    throw error
-  }
-
-  if (user) {
-    throw redirect({ to: '/', replace: true })
-  }
-
-  return 'allowed'
 }
