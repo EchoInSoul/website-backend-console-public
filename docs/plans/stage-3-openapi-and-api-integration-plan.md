@@ -2,11 +2,11 @@
 
 > 阶段：Stage 3 — OpenAPI Contract & API Integration
 >
-> 状态：API 基础设施与 P0 契约确认已完成（2026-12-12）；API-003 已确认登录/注册不要求 CSRF；运行时验证与 UI 未开始
+> 状态：API 基础设施与 P0 契约确认已完成（2026-12-12）；OpenAPI 安全契约补全已完成（2026-12-13）；运行时验证与 UI 未开始
 >
 > 前置：Stage 1 工程基础规范；Stage 2 文件路由与 Feature 模块规范
 >
-> 当前契约快照：`openapi/backend.openapi.json`（OpenAPI 3.1.0，24 paths / 31 operations，后端提交 `f6e452e`）
+> 当前契约快照：`openapi/backend.openapi.json`（OpenAPI 3.1.0，24 paths / 32 operations，后端提交 `9cd3790`）；补全结果见 `docs/architecture/current-api-domain-map.md` §7.5
 >
 > 当前后端状态：部分功能已实现，现有契约仅为当前 API 基线
 

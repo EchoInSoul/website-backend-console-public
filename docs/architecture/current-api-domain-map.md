@@ -6,24 +6,24 @@
 >
 > 来源：`http://localhost:3001/api/v1/openapi.json`
 >
-> 获取日期：2026-12-11；后端提交：`f6e452e`
+> 快照日期：2026-12-13；后端提交：`9cd3790`
 >
-> 统计：24 paths / 31 HTTP operations / 5 tags；`components.schemas` 0；`securitySchemes` 0；未声明 `servers`
+> 统计：24 paths / 32 HTTP operations / 5 tags；`components.schemas` 20；`securitySchemes` 1；未声明 `servers`
 >
-> 确认状态：P0 已按后端实现（`f6e452e`）确认；API-003 登录 CSRF 已确认契约策略（登录/注册不要求 CSRF，登录响应返回后续写请求所需 Token）；P1/P2 见 §7.4
+> 确认状态：2026-12-13 已完成 OpenAPI 安全契约补全；P0 已按后端实现确认，Cookie Session 和可选 CSRF Header 已写入契约；P1/P2 结果见 §7.4、§7.5
 
 ## 1. 当前接口覆盖
 
-| 当前领域       | 路径 / 操作                                                                                                                                     | 操作数 | 说明                                       |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -----: | ------------------------------------------ |
-| Health         | `GET /api/v1/health`                                                                                                                            |      1 | 服务与数据库健康状态。                     |
-| Auth           | `POST /api/v1/user/auth/register`、`POST /api/v1/user/auth/login`、`POST /api/v1/user/auth/logout`、`GET /api/v1/user/auth/csrf`                |      4 | 注册、登录、退出、CSRF Token。             |
-| Account        | `GET/PATCH /api/v1/user/me`、`POST /api/v1/user/me/password`、`GET /api/v1/user/me/sessions`、`DELETE /api/v1/user/me/sessions/{sessionId}`     |      5 | 当前用户、个人资料、密码、个人会话。       |
-| Admin Users    | `POST/GET /api/v1/admin/users`、`GET/PATCH /api/v1/admin/users/{id}`、`PATCH .../status`、`PATCH .../role`、`POST .../password`                 |      7 | 管理员用户 CRUD / 状态 / 角色 / 密码管理。 |
-| Admin Sessions | `GET/DELETE /api/v1/admin/users/{id}/sessions`、`DELETE .../sessions/{sessionId}`、`GET /api/v1/admin/sessions`                                 |      4 | 目标用户会话、全局会话与撤销。             |
-| Settings       | `GET /api/v1/settings/public`、`GET /api/v1/settings/public/{group}`、`GET /api/v1/admin/settings`、`GET/PATCH /api/v1/admin/settings/{target}` |      5 | 公共和管理端设置。                         |
-| Media          | `POST/GET /api/v1/media`、`GET/DELETE /api/v1/media/{id}`、`GET /storage/{storage_key}`                                                         |      5 | 上传、媒体列表、详情、删除、文件读取。     |
-| **总计**       | **24 paths**                                                                                                                                    | **31** | 当前已实现部分接口。                       |
+| 当前领域       | 路径 / 操作                                                                                                                                     | 操作数 | 说明                                          |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -----: | --------------------------------------------- |
+| Health         | `GET /api/v1/health`                                                                                                                            |      1 | 服务与数据库健康状态。                        |
+| Auth           | `POST /api/v1/user/auth/register`、`POST /api/v1/user/auth/login`、`POST /api/v1/user/auth/logout`、`GET /api/v1/user/auth/csrf`                |      4 | 注册、登录、退出、CSRF Token。                |
+| Account        | `GET/PATCH /api/v1/user/me`、`POST /api/v1/user/me/password`、`GET /api/v1/user/me/sessions`、`DELETE /api/v1/user/me/sessions/{sessionId}`     |      5 | 当前用户、个人资料、密码、个人会话。          |
+| Admin Users    | `POST/GET /api/v1/admin/users`、`GET/PATCH /api/v1/admin/users/{id}`、`PATCH .../status`、`PATCH .../role`、`POST .../password`                 |      7 | 管理员用户 CRUD / 状态 / 角色 / 密码管理。    |
+| Admin Sessions | `GET/DELETE /api/v1/admin/users/{id}/sessions`、`DELETE .../sessions/{sessionId}`、`GET /api/v1/admin/sessions`                                 |      4 | 目标用户会话、全局会话与撤销。                |
+| Settings       | `GET /api/v1/settings/public`、`GET /api/v1/settings/public/{group}`、`GET /api/v1/admin/settings`、`GET/PATCH /api/v1/admin/settings/{target}` |      5 | 公共和管理端设置。                            |
+| Media          | `POST/GET /api/v1/media`、`GET/DELETE /api/v1/media/{id}`、`GET/HEAD /storage/{storage_key}`                                                    |      6 | 上传、媒体列表、详情、删除、文件读取/元数据。 |
+| **总计**       | **24 paths**                                                                                                                                    | **32** | 当前已实现部分接口。                          |
 
 说明：后端 Tag 目前为 `health`、`user`、`admin`、`settings`、`media`。Tag 是契约分组，不要求前端 Feature 目录与 Tag 一一相同。
 
@@ -162,6 +162,7 @@ Login CSRF 的当前策略：
 | GET    | `/api/v1/media/{id}`                            | `getMedia`                  |
 | DELETE | `/api/v1/media/{id}`                            | `deleteMedia`               |
 | GET    | `/storage/{storage_key}`                        | `getStorageObject`          |
+| HEAD   | `/storage/{storage_key}`                        | `headStorageObject`         |
 
 ## 6. 重要说明
 
@@ -182,11 +183,11 @@ Login CSRF 的当前策略：
 
 ### 7.2 确认进度
 
-| 范围 | 项目                                                             | 状态                 |
-| ---- | ---------------------------------------------------------------- | -------------------- |
-| P0   | API-001 至 API-006（认证、Session Cookie、CSRF、CORS、错误码）   | 已确认（含 API-003） |
-| P1   | API-007 至 API-011（operationId、Schema、错误体、servers、Tags） | 部分确认             |
-| P2   | API-012 至 API-022（字段约束、分页、时间戳、Settings、Storage）  | 已确认主要项         |
+| 范围 | 项目                                                             | 状态                           |
+| ---- | ---------------------------------------------------------------- | ------------------------------ |
+| P0   | API-001 至 API-006（认证、Session Cookie、CSRF、CORS、错误码）   | 已确认，安全方案已写入契约     |
+| P1   | API-007 至 API-011（operationId、Schema、错误体、servers、Tags） | 已解决主要项（Tags 仍为 5 个） |
+| P2   | API-012 至 API-022（字段约束、分页、时间戳、Settings、Storage）  | 已解决主要项                   |
 
 ### 7.3 P0 确认结果（基于后端实现）
 
@@ -195,7 +196,7 @@ Login CSRF 的当前策略：
 - 名称：`__Host-website_session`
 - Max-Age：604800 秒（7 天）
 - 属性：`Path=/`、`HttpOnly`、`Secure`、`SameSite=Lax`、无 `Domain`
-- OpenAPI 仍未声明 Cookie Security Scheme，属于契约质量缺口，不影响前端按上述实现接入。
+- OpenAPI 已声明 `sessionCookie`（`apiKey` / `cookie`），并为受保护 Operation 添加 `security`；公开 Operation 不继承全局安全要求。
 - `__Host-` 前缀 + `Secure` 要求 HTTPS；本地纯 HTTP 环境下的 Cookie 行为需在联调时验证。
 
 #### API-002：CSRF
@@ -219,6 +220,7 @@ Login CSRF 的当前策略：
   - `PATCH /api/v1/admin/settings/{target}`
   - 私有 `/storage` 内容在 Handler 内额外校验 CSRF
 - 失败错误码：`CSRF_TOKEN_INVALID`，HTTP 403。
+- OpenAPI 已在受保护写操作上声明可选 `X-CSRF-Token` Header；运行时仍严格校验，Axios 统一注入。
 
 #### API-003：登录 CSRF
 
@@ -260,37 +262,54 @@ Login CSRF 的当前策略：
   "error": {
     "code": "STABLE_MACHINE_CODE",
     "message": "Human-readable message",
-    "details": [{ "field": "optional.field", "message": "detail" }]
+    "details": [
+      {
+        "field": "optional.field",
+        "code": "INVALID_FORMAT",
+        "message": "detail"
+      }
+    ]
   }
 }
 ```
 
 - 没有 `requestId` 字段。
-- `details` 是数组，元素可带可选 `field`。
+- `details` 是数组，元素包含稳定 `code` 和 `message`，字段级错误可带 `field`。
 
 ### 7.4 P1 / P2 确认结果
 
-| 编号    | 结论                                                                                                                            |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| API-007 | 仍未解决：OpenAPI 没有 `operationId`。                                                                                          |
-| API-008 | 仍未解决：`components.schemas` 为空，模型以内联 Schema 为主。                                                                   |
-| API-009 | 仍未解决：错误响应在 OpenAPI 中只有 description；运行时已有统一错误 envelope。                                                  |
-| API-010 | 已解决：不声明 `servers`，前端使用 `VITE_API_BASE_URL` 表示后端 Origin。                                                        |
-| API-011 | 部分解决：仍为 5 个 Tag，auth/account 都在 `user` 下；可按后续生成需要再拆。                                                    |
-| API-012 | 部分解决：创建用户请求的 role/status 有 enum；PATCH status/role 请求体仍为裸 `string`。                                         |
-| API-013 | 已确认不一致：register/login/reset 请求体为宽 `string`；admin 创建用户有 email/nickname/password 约束；运行时 Zod 规则完整。    |
-| API-014 | 已解决：个人 Session 列表 `pageSize` 固定 20（`z.literal`）；admin/media 分页为正整数。                                         |
-| API-015 | 已解决：users、media、health 的时间戳均为 Unix 秒（`z.number().int().nonnegative()`）。                                         |
-| API-016 | 已确认不一致：OpenAPI 把 `createdFrom` / `createdTo` 描述为 `integer` 或 `null`；运行时查询为可选非负整数。                     |
-| API-017 | 已确认：Settings 响应为 `Record<string, unknown>`，OpenAPI 使用宽泛 `additionalProperties`。                                    |
-| API-018 | 已确认：PATCH Settings 请求体 `additionalProperties: true`，无 `oneOf`；运行时按 `target` 是否已知区分单项更新与分组更新。      |
-| API-019 | 已确认：OpenAPI 只有 200/206/416 等 description；运行时实际返回 Content-Type、Content-Length、Content-Disposition、Range 等头。 |
-| API-020 | 已确认：`storage_key` 是既定参数名；运行时用通配符接收路径，OpenAPI 登记为单参数。                                              |
-| API-021 | 已解决：503 响应的 `status` 为 `degraded`、`database.status` 为 `down`；枚举为 `ok` 或 `degraded`。                             |
-| API-022 | 已解决：`PATCH /user/me` 允许空对象；OpenAPI 未声明 `minProperties`，与运行时一致。                                             |
+| 编号    | 结论                                                                                                                         |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| API-007 | 已解决：32 个操作均有唯一 `operationId`，包括 `headStorageObject`。                                                          |
+| API-008 | 已解决：`components.schemas` 已抽取 20 个模型，覆盖 User、Session、Media、Settings、错误响应等。                             |
+| API-009 | 已解决：错误响应统一引用 `ErrorResponse`；Health 503 保留 `HealthResponse`。                                                 |
+| API-010 | 已解决：不声明 `servers`，前端使用 `VITE_API_BASE_URL` 表示后端 Origin。                                                     |
+| API-011 | 部分解决：仍为 5 个 Tag，auth/account 都在 `user` 下；可按后续生成需要再拆。                                                 |
+| API-012 | 部分解决：创建用户请求的 role/status 有 enum；PATCH status/role 请求体仍为裸 `string`。                                      |
+| API-013 | 已确认不一致：register/login/reset 请求体为宽 `string`；admin 创建用户有 email/nickname/password 约束；运行时 Zod 规则完整。 |
+| API-014 | 已解决：个人 Session 列表 `pageSize` 固定 20（`z.literal`）；admin/media 分页为正整数。                                      |
+| API-015 | 已解决：users、media、health 的时间戳均为 Unix 秒（`z.number().int().nonnegative()`）。                                      |
+| API-016 | 已确认不一致：OpenAPI 把 `createdFrom` / `createdTo` 描述为 `integer` 或 `null`；运行时查询为可选非负整数。                  |
+| API-017 | 已确认：Settings 响应为 `Record<string, unknown>`，OpenAPI 使用宽泛 `additionalProperties`。                                 |
+| API-018 | 已确认：PATCH Settings 请求体 `additionalProperties: true`，无 `oneOf`；运行时按 `target` 是否已知区分单项更新与分组更新。   |
+| API-019 | 已解决：Storage GET/HEAD 声明 binary、Range、206/416 和响应 Header；HEAD 无响应主体。                                        |
+| API-020 | 已确认：`storage_key` 是既定参数名；运行时用通配符接收路径，OpenAPI 登记为单参数。                                           |
+| API-021 | 已解决：503 响应的 `status` 为 `degraded`、`database.status` 为 `down`；枚举为 `ok` 或 `degraded`。                          |
+| API-022 | 已解决：`PATCH /user/me` 允许空对象；OpenAPI 未声明 `minProperties`，与运行时一致。                                          |
 
 说明：
 
-- P0 已确认，Auth / CSRF 可以进入设计与实现；但本阶段仍不调用后端接口，也不实现 UI。
+- P0 已确认并已写入 OpenAPI 契约；Auth / CSRF 已进入实现。
 - API-003 已确认登录/注册不要求 CSRF；登录响应返回后续写请求所需 Token。后端未提供显式 Login CSRF Token，剩余风险见 §7.3。
-- 所有未解决项必须保持“未知”，不得通过前端猜测补齐字段、错误码或安全配置。
+- 仍未解决或保留的字段级问题必须继续保持“未知”，不得通过前端猜测补齐字段、错误码或安全配置。
+
+### 7.5 2026-12-13 契约补全结果
+
+- 32 operations / 20 components / 1 securityScheme。
+- 5 个公开操作、2 个 Storage 匿名或 Session、25 个必须 Session。
+- 16 个操作声明可选 `X-CSRF-Token`；运行时仍严格校验。
+- 429 覆盖全部 32 个操作；405 覆盖 31 个非 Health 操作；415/413 覆盖 11 个带请求体操作。
+- Settings 与 Media/Storage 的缺失 403/404/503 等状态已补齐。
+- Storage GET/HEAD 已声明 binary、Range、206/416 和响应 Header。
+- 仍保留的契约瑕疵：API-011 Tags 粒度、API-012/013/016/017/018/020 等字段级差异；API-003 Login CSRF 剩余风险由后端安全评审决定。
+- 最终后端 HEAD `9cd3790`，Console HEAD `747c56d`。

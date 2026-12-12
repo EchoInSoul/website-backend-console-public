@@ -343,3 +343,15 @@
 1. Auth API 与 CSRF Hardening 已完成；新增受保护写接口必须复用统一 Axios 实例，不得绕过 CSRF 目标与重试策略。
 2. 首个业务模块创建后，补充 Feature Query Key / Options / Mutation。
 3. 本阶段继续不调用后端接口、不做 UI。
+
+---
+
+## OpenAPI 安全契约补全（2026-12-13）
+
+后续阶段已完成 OpenAPI 安全契约补全，最终状态见 `docs/architecture/current-api-domain-map.md` §7.5。
+
+- Backend：`development` HEAD `9cd3790`；32 operations / 20 schemas / 1 securityScheme。
+- Console：`master` HEAD `747c56d`；`pnpm api:check` 通过，80 个生成文件一致。
+- 已覆盖 Cookie Session、可选 CSRF Header、429/405/415/413、Settings/Media 缺失状态、Storage GET/HEAD binary/Range。
+- ErrorDetail 已恢复字段级稳定 `code`；ADR-0005 已相应修订。
+- 验证：Backend 665 个测试通过；Console 175 个测试通过，`pnpm check` 与 `pnpm build` 通过。
