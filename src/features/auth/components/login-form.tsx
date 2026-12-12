@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from '@tanstack/react-router'
@@ -13,11 +13,13 @@ import {
   FormLabel,
 } from '#/components/ui/form'
 import { Input } from '#/components/ui/input'
+import { Spinner } from '#/components/ui/spinner'
 import { normalizeApiError } from '#/integrations/api/api-error'
 import { cn } from '#/lib/utils'
 import { usePublicApiUnavailable } from '#/integrations/auth/public-api-status'
 import { useLoginMutation } from '../api/auth-mutations'
 import { createLoginFormSchema } from '../schemas/login-schema'
+import { waitMinimumSubmitFeedback } from '../utils/submit-feedback'
 import type { FieldErrors } from 'react-hook-form'
 import type { LoginFormValues } from '../schemas/login-schema'
 
@@ -47,6 +49,7 @@ export function LoginForm({ className }: LoginFormProps) {
   const navigate = useNavigate()
   const loginMutation = useLoginMutation()
   const apiUnavailable = usePublicApiUnavailable()
+  const [pending, setPending] = useState(false)
   const formSchema = useMemo(() => createLoginFormSchema(t), [t])
 
   const form = useForm<LoginFormValues>({
@@ -58,16 +61,27 @@ export function LoginForm({ className }: LoginFormProps) {
   })
 
   async function onSubmit(values: LoginFormValues) {
-    if (apiUnavailable || loginMutation.isPending) {
+    if (apiUnavailable || pending) {
       return
     }
+
+    const startedAt = performance.now()
+    let errorKey: string | null = null
+    setPending(true)
 
     try {
       await loginMutation.mutateAsync(values)
     } catch (error) {
       const apiError = normalizeApiError(error)
 
-      toast.info(t(loginErrorKey(apiError.code)))
+      errorKey = loginErrorKey(apiError.code)
+    }
+
+    await waitMinimumSubmitFeedback(startedAt)
+    setPending(false)
+
+    if (errorKey) {
+      toast.info(t(errorKey))
       return
     }
 
@@ -129,13 +143,18 @@ export function LoginForm({ className }: LoginFormProps) {
         <Button
           type="submit"
           className="rounded-[7px]"
-          disabled={apiUnavailable || loginMutation.isPending}
+          disabled={apiUnavailable || pending}
         >
-          {apiUnavailable
-            ? t('common.serviceUnavailable')
-            : loginMutation.isPending
-              ? t('auth.login.submitting')
-              : t('auth.login.submit')}
+          {apiUnavailable ? (
+            t('common.serviceUnavailable')
+          ) : pending ? (
+            <>
+              <Spinner data-icon="inline-start" />
+              {t('auth.login.submitting')}
+            </>
+          ) : (
+            t('auth.login.submit')
+          )}
         </Button>
       </form>
     </Form>

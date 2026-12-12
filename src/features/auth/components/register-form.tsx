@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from '@tanstack/react-router'
@@ -13,11 +13,13 @@ import {
   FormLabel,
 } from '#/components/ui/form'
 import { Input } from '#/components/ui/input'
+import { Spinner } from '#/components/ui/spinner'
 import { normalizeApiError } from '#/integrations/api/api-error'
 import { cn } from '#/lib/utils'
 import { usePublicApiUnavailable } from '#/integrations/auth/public-api-status'
 import { useRegisterMutation } from '../api/auth-mutations'
 import { createRegisterFormSchema } from '../schemas/register-schema'
+import { waitMinimumSubmitFeedback } from '../utils/submit-feedback'
 import type { FieldErrors } from 'react-hook-form'
 import type { RegisterFormValues } from '../schemas/register-schema'
 
@@ -43,6 +45,7 @@ export function RegisterForm({ className }: RegisterFormProps) {
   const navigate = useNavigate()
   const registerMutation = useRegisterMutation()
   const apiUnavailable = usePublicApiUnavailable()
+  const [pending, setPending] = useState(false)
   const formSchema = useMemo(() => createRegisterFormSchema(t), [t])
 
   const form = useForm<RegisterFormValues>({
@@ -56,9 +59,13 @@ export function RegisterForm({ className }: RegisterFormProps) {
   })
 
   async function onSubmit(values: RegisterFormValues) {
-    if (apiUnavailable || registerMutation.isPending) {
+    if (apiUnavailable || pending) {
       return
     }
+
+    const startedAt = performance.now()
+    let errorKey: string | null = null
+    setPending(true)
 
     try {
       await registerMutation.mutateAsync({
@@ -69,7 +76,14 @@ export function RegisterForm({ className }: RegisterFormProps) {
     } catch (error) {
       const apiError = normalizeApiError(error)
 
-      toast.info(t(registerErrorKey(apiError.code)))
+      errorKey = registerErrorKey(apiError.code)
+    }
+
+    await waitMinimumSubmitFeedback(startedAt)
+    setPending(false)
+
+    if (errorKey) {
+      toast.info(t(errorKey))
       return
     }
 
@@ -169,13 +183,18 @@ export function RegisterForm({ className }: RegisterFormProps) {
         <Button
           type="submit"
           className="rounded-[7px]"
-          disabled={apiUnavailable || registerMutation.isPending}
+          disabled={apiUnavailable || pending}
         >
-          {apiUnavailable
-            ? t('common.serviceUnavailable')
-            : registerMutation.isPending
-              ? t('auth.register.submitting')
-              : t('auth.register.submit')}
+          {apiUnavailable ? (
+            t('common.serviceUnavailable')
+          ) : pending ? (
+            <>
+              <Spinner data-icon="inline-start" />
+              {t('auth.register.submitting')}
+            </>
+          ) : (
+            t('auth.register.submit')
+          )}
         </Button>
       </form>
     </Form>
