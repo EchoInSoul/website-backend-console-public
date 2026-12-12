@@ -36,18 +36,19 @@
 
 ### 3.2 阶段计划与记录
 
-| 文档                                                                                            | 说明                                                     |
-| ----------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| [Stage 5 实施计划](plans/stage-5-code-standards-and-local-quality.md)                           | 代码规范与本地质量体系的任务、边界、调整意见与验收标准。 |
-| [Stage 3 实施计划](plans/stage-3-openapi-and-api-integration-plan.md)                           | OpenAPI 契约审查与 API 集成任务、门禁与验收标准。        |
-| [Stage 3 实施记录](plans/stage-3-implementation-record.md)                                      | 快照基线、文档拆分、契约确认状态与验证记录。             |
-| [CSRF Interceptor Hardening 计划](plans/csrf-interceptor-hardening-plan.md)                     | CSRF 401 语义、目标限制、请求体重放与 Session generation |
-| [Auth Data Layer Hardening 计划](plans/auth-data-layer-hardening-plan.md)                       | Token 单一数据源、Session 状态、认证失效与登出语义       |
-| [Auth 服务可用性与访问控制计划](plans/auth-service-availability-and-access-control-plan.md)     | 健康检查、公开页横幅、受保护路由重定向与登录状态验证     |
-| [Stage 2 实施计划](plans/stage-2-routing-and-project-standards.md)                              | 文件路由与项目架构规范化的任务、边界、验收标准与交付物。 |
-| [Stage 2 实施记录](plans/stage-2-implementation-record.md)                                      | 基线检查、执行结果、验证记录与未解决问题。               |
-| [Stage 1 实施计划](plans/Stage-1-Engineering-Foundation-Standardization-Implementation-Plan.md) | 工程基础规范化阶段计划。                                 |
-| [Stage 1 实施记录](plans/Stage-1-Implementation-Record.md)                                      | Stage 1 执行、验证与验收记录。                           |
+| 文档                                                                                                  | 说明                                                     |
+| ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| [Stage 5 实施计划](plans/stage-5-code-standards-and-local-quality.md)                                 | 代码规范与本地质量体系的任务、边界、调整意见与验收标准。 |
+| [Stage 3 实施计划](plans/stage-3-openapi-and-api-integration-plan.md)                                 | OpenAPI 契约审查与 API 集成任务、门禁与验收标准。        |
+| [Stage 3 实施记录](plans/stage-3-implementation-record.md)                                            | 快照基线、文档拆分、契约确认状态与验证记录。             |
+| [CSRF Interceptor Hardening 计划](plans/csrf-interceptor-hardening-plan.md)                           | CSRF 401 语义、目标限制、请求体重放与 Session generation |
+| [Console Sidebar 防误选与防原生拖拽计划](plans/console-sidebar-selection-and-drag-prevention-plan.md) | 后台侧边栏 Select None、原生拖拽控制、测试与验收范围。   |
+| [Auth Data Layer Hardening 计划](plans/auth-data-layer-hardening-plan.md)                             | Token 单一数据源、Session 状态、认证失效与登出语义       |
+| [Auth 服务可用性与访问控制计划](plans/auth-service-availability-and-access-control-plan.md)           | 健康检查、公开页横幅、受保护路由重定向与登录状态验证     |
+| [Stage 2 实施计划](plans/stage-2-routing-and-project-standards.md)                                    | 文件路由与项目架构规范化的任务、边界、验收标准与交付物。 |
+| [Stage 2 实施记录](plans/stage-2-implementation-record.md)                                            | 基线检查、执行结果、验证记录与未解决问题。               |
+| [Stage 1 实施计划](plans/Stage-1-Engineering-Foundation-Standardization-Implementation-Plan.md)       | 工程基础规范化阶段计划。                                 |
+| [Stage 1 实施记录](plans/Stage-1-Implementation-Record.md)                                            | Stage 1 执行、验证与验收记录。                           |
 
 ### 3.3 报告
 

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderRouterTestApp } from '#/test/router-test-utils'
@@ -111,6 +111,73 @@ describe('ConsolePage router integration', () => {
     })
     await waitForSettledPanel('primary')
     expect(document.querySelector('[data-panel="secondary"]')).toBeNull()
+  })
+
+  it('keeps selection disabled inside the sidebar and disables native drag on triggers', async () => {
+    const currentApp = await renderApp('/users')
+
+    await waitFor(() => {
+      expect(currentApp.router.state.location.pathname).toBe('/users')
+    })
+
+    const header = document.querySelector<HTMLElement>(
+      '[data-slot="sidebar-header"]',
+    )
+    const content = document.querySelector<HTMLElement>(
+      '[data-slot="sidebar-content"]',
+    )
+    const footer = document.querySelector<HTMLElement>(
+      '[data-slot="sidebar-footer"]',
+    )
+    const sidebarInset = document.querySelector<HTMLElement>(
+      '[data-slot="sidebar-inset"]',
+    )
+
+    expect(header).toHaveClass('select-none')
+    expect(content).toHaveClass('select-none')
+    expect(footer).toHaveClass('select-none')
+    expect(sidebarInset).not.toHaveClass('select-none')
+
+    const insetHeader = sidebarInset?.querySelector('header')
+
+    expect(insetHeader).not.toBeNull()
+    expect(
+      within(insetHeader as HTMLElement).getByRole('button', {
+        name: 'Toggle Sidebar',
+      }),
+    ).toHaveAttribute('draggable', 'false')
+    expect(
+      within(footer as HTMLElement).getByRole('button', {
+        name: 'Toggle Sidebar',
+      }),
+    ).toHaveAttribute('draggable', 'false')
+  })
+
+  it('keeps the sidebar selection rules when the mobile sheet is open', async () => {
+    const currentApp = await renderApp('/users', { mobile: true })
+
+    await waitFor(() => {
+      expect(currentApp.router.state.location.pathname).toBe('/users')
+    })
+
+    const trigger = (
+      await screen.findAllByRole('button', { name: 'Toggle Sidebar' })
+    )[0]
+
+    expect(trigger).toHaveAttribute('draggable', 'false')
+
+    await userEvent.setup().click(trigger)
+    await screen.findByRole('dialog')
+
+    expect(document.querySelector('[data-slot="sidebar-header"]')).toHaveClass(
+      'select-none',
+    )
+    expect(document.querySelector('[data-slot="sidebar-content"]')).toHaveClass(
+      'select-none',
+    )
+    expect(document.querySelector('[data-slot="sidebar-footer"]')).toHaveClass(
+      'select-none',
+    )
   })
 
   it('does not repeat authentication requests when switching account children', async () => {

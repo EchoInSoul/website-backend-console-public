@@ -30,8 +30,8 @@ export function ConsoleShell({
   return (
     <SidebarProvider defaultOpen>
       <Sidebar collapsible="icon" variant="sidebar">
-        <SidebarHeader className="relative h-[60px] justify-center p-2 after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-border" />
-        <SidebarContent>
+        <SidebarHeader className="relative h-[60px] select-none justify-center p-2 after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-border" />
+        <SidebarContent className="select-none">
           <ConsoleSidebarNav />
         </SidebarContent>
         <ConsoleSidebarFooter
@@ -47,6 +47,7 @@ export function ConsoleShell({
           <div className="relative flex h-full items-center gap-3 px-4 py-3 sm:gap-4">
             <SidebarTrigger
               variant="ghost"
+              draggable={false}
               className="max-md:scale-125 md:hidden"
             />
           </div>

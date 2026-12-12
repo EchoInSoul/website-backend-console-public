@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -195,6 +196,27 @@ describe('ConsoleSidebarFooter', () => {
     expect(
       await screen.findByRole('tooltip', { hidden: true }),
     ).toHaveTextContent('Alice')
+  })
+
+  it('prevents native drag on footer controls and keeps the footer unselectable', () => {
+    renderFooter({ authorAvatarUrl: 'https://example.com/avatar.png' })
+
+    const footer = document.querySelector<HTMLElement>(
+      '[data-slot="sidebar-footer"]',
+    )
+
+    expect(footer).toHaveClass('select-none')
+    expect(
+      screen.getByRole('button', { name: 'layout.author.openMenu' }),
+    ).toHaveAttribute('draggable', 'false')
+    expect(
+      document.querySelector('[data-slot="avatar-image"]'),
+    ).toHaveAttribute('draggable', 'false')
+    expect(
+      within(footer as HTMLElement).getByRole('button', {
+        name: 'Toggle Sidebar',
+      }),
+    ).toHaveAttribute('draggable', 'false')
   })
 
   it('requests the profile route from the account menu', async () => {

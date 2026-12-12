@@ -143,7 +143,11 @@ function PrimaryNavPanel({
                 aria-label={t(item.label)}
                 className={buttonClassName}
               >
-                <Link to={item.to} onClick={() => onEnterModule(item)}>
+                <Link
+                  to={item.to}
+                  draggable={false}
+                  onClick={() => onEnterModule(item)}
+                >
                   <item.icon aria-hidden="true" />
                   <span>{t(item.label)}</span>
                   {!collapsed && (
@@ -164,7 +168,7 @@ function PrimaryNavPanel({
               aria-label={t(item.label)}
               className={buttonClassName}
             >
-              <Link to={item.to}>
+              <Link to={item.to} draggable={false}>
                 <item.icon aria-hidden="true" />
                 <span>{t(item.label)}</span>
               </Link>
@@ -194,6 +198,7 @@ function SecondaryNavPanel({
       <div className="px-2 pt-2">
         <button
           type="button"
+          draggable={false}
           onClick={onBack}
           aria-label={`${t('layout.nav.back')}: ${t(module.label)}`}
           className="relative flex h-9 w-full items-center rounded-md px-2 text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
@@ -213,7 +218,7 @@ function SecondaryNavPanel({
               tooltip={t(child.label)}
               aria-label={t(child.label)}
             >
-              <Link to={child.to}>
+              <Link to={child.to} draggable={false}>
                 <child.icon aria-hidden="true" />
                 <span>{t(child.label)}</span>
               </Link>

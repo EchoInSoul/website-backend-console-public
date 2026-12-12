@@ -61,6 +61,32 @@ describe('ConsoleSidebarNav real router navigation', () => {
     })
   })
 
+  it('prevents native drag on sidebar navigation links and the back button', async () => {
+    app = await renderRouterTestApp('/users')
+
+    const usersLink = await waitForLink('primary', '/users')
+    const accountLink = await waitForLink('primary', '/account/profile')
+
+    expect(usersLink).toHaveAttribute('draggable', 'false')
+    expect(accountLink).toHaveAttribute('draggable', 'false')
+
+    fireEvent.click(accountLink)
+    await waitForSettledPanel('secondary')
+
+    expect(linkInPanel('secondary', '/account/profile')).toHaveAttribute(
+      'draggable',
+      'false',
+    )
+    expect(linkInPanel('secondary', '/account/sessions')).toHaveAttribute(
+      'draggable',
+      'false',
+    )
+    expect(screen.getByRole('button', { name: /返回|back/i })).toHaveAttribute(
+      'draggable',
+      'false',
+    )
+  })
+
   it('navigates Account to profile and opens the secondary panel', async () => {
     app = await renderRouterTestApp('/')
     const accountLink = await waitForLink('primary', '/account/profile')
@@ -257,7 +283,11 @@ describe('ConsoleSidebarNav real router navigation', () => {
     app = await renderRouterTestApp('/users', { mobile: true })
     await openMobileSidebar()
 
-    fireEvent.click(await waitForLink('primary', '/users'))
+    const usersLink = await waitForLink('primary', '/users')
+
+    expect(usersLink).toHaveAttribute('draggable', 'false')
+
+    fireEvent.click(usersLink)
 
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(app.router.state.location.pathname).toBe('/users')
@@ -344,7 +374,11 @@ describe('ConsoleSidebarNav real router navigation', () => {
       ).not.toBeNull()
     })
 
-    fireEvent.click(await waitForLink('primary', '/users'))
+    const usersLink = await waitForLink('primary', '/users')
+
+    expect(usersLink).toHaveAttribute('draggable', 'false')
+
+    fireEvent.click(usersLink)
 
     await waitFor(() => {
       expect(app?.router.state.location.pathname).toBe('/users')

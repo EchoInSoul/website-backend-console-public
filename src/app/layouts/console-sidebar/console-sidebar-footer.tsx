@@ -114,7 +114,7 @@ export function ConsoleSidebarFooter({
   }
 
   return (
-    <SidebarFooter className="mt-auto h-[60px] border-t p-2">
+    <SidebarFooter className="mt-auto h-[60px] select-none border-t p-2">
       <div className="flex h-full items-center gap-1 group-data-[collapsible=icon]:justify-center">
         <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
           <SidebarMenu>
@@ -123,13 +123,18 @@ export function ConsoleSidebarFooter({
                 <DropdownMenuTrigger asChild>
                   <SidebarMenuButton
                     size="lg"
+                    draggable={false}
                     tooltip={authorName}
                     aria-label={t('layout.author.openMenu')}
                     className="h-11 px-2 py-1.5 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
                   >
                     <Avatar className="size-8 rounded-full" aria-hidden="true">
                       {authorAvatarUrl ? (
-                        <AvatarImage src={authorAvatarUrl} alt="" />
+                        <AvatarImage
+                          src={authorAvatarUrl}
+                          alt=""
+                          draggable={false}
+                        />
                       ) : null}
                       <AvatarFallback className="rounded-full bg-sidebar-accent text-sidebar-accent-foreground">
                         {t('layout.author.avatarFallback')}
@@ -230,7 +235,11 @@ export function ConsoleSidebarFooter({
           </SidebarMenu>
         </div>
 
-        <SidebarTrigger variant="ghost" className="size-11 shrink-0" />
+        <SidebarTrigger
+          variant="ghost"
+          draggable={false}
+          className="size-11 shrink-0"
+        />
       </div>
     </SidebarFooter>
   )
