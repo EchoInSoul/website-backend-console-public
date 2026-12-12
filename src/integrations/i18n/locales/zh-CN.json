@@ -1,5 +1,6 @@
 {
   "common": {
+    "close": "关闭",
     "apiRequestError": "API 请求失败",
     "serviceUnavailable": "服务不可用",
     "notFoundTitle": "页面不存在",

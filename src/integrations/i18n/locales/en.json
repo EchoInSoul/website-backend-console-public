@@ -1,5 +1,6 @@
 {
   "common": {
+    "close": "Close",
     "apiRequestError": "API request failed",
     "serviceUnavailable": "Service unavailable",
     "notFoundTitle": "Page not found",
