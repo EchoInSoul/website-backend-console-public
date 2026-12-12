@@ -13,6 +13,7 @@ import type { ReactNode } from 'react'
 type ConsoleShellProps = {
   authorName: string
   authorAvatarUrl: string | null
+  onProfile: () => void
   onLogout: () => void
   logoutPending: boolean
   children: ReactNode
@@ -21,6 +22,7 @@ type ConsoleShellProps = {
 export function ConsoleShell({
   authorName,
   authorAvatarUrl,
+  onProfile,
   onLogout,
   logoutPending,
   children,
@@ -35,6 +37,7 @@ export function ConsoleShell({
         <ConsoleSidebarFooter
           authorName={authorName}
           authorAvatarUrl={authorAvatarUrl}
+          onProfile={onProfile}
           onLogout={onLogout}
           logoutPending={logoutPending}
         />

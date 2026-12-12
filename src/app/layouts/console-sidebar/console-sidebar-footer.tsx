@@ -49,6 +49,7 @@ const LANGUAGE_OPTIONS = [
 type ConsoleSidebarFooterProps = {
   authorName: string
   authorAvatarUrl: string | null
+  onProfile: () => void
   onLogout: () => void
   logoutPending: boolean
 }
@@ -68,6 +69,7 @@ function isLocale(value: string): value is Locale {
 export function ConsoleSidebarFooter({
   authorName,
   authorAvatarUrl,
+  onProfile,
   onLogout,
   logoutPending,
 }: ConsoleSidebarFooterProps) {
@@ -203,7 +205,10 @@ export function ConsoleSidebarFooter({
 
                   <DropdownMenuSeparator className="mx-2 my-0" />
 
-                  <DropdownMenuItem className="rounded-[7px] px-3 py-2.5">
+                  <DropdownMenuItem
+                    className="rounded-[7px] px-3 py-2.5"
+                    onSelect={() => onProfile()}
+                  >
                     <User className="text-foreground" aria-hidden="true" />
                     <span>{t('layout.author.profile')}</span>
                   </DropdownMenuItem>

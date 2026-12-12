@@ -100,6 +100,7 @@ function stubImage(mode: ImageMode = 'load') {
 function renderFooter(overrides?: {
   authorName?: string
   authorAvatarUrl?: string | null
+  onProfile?: () => void
   onLogout?: () => void
   logoutPending?: boolean
 }) {
@@ -108,6 +109,7 @@ function renderFooter(overrides?: {
       <ConsoleSidebarFooter
         authorName={overrides?.authorName ?? 'Alice'}
         authorAvatarUrl={overrides?.authorAvatarUrl ?? null}
+        onProfile={overrides?.onProfile ?? vi.fn()}
         onLogout={overrides?.onLogout ?? vi.fn()}
         logoutPending={overrides?.logoutPending ?? false}
       />
@@ -193,6 +195,21 @@ describe('ConsoleSidebarFooter', () => {
     expect(
       await screen.findByRole('tooltip', { hidden: true }),
     ).toHaveTextContent('Alice')
+  })
+
+  it('requests the profile route from the account menu', async () => {
+    const onProfile = vi.fn()
+    renderFooter({ onProfile })
+    const user = await openAccountMenu()
+
+    await user.click(
+      screen.getByRole('menuitem', { name: 'layout.author.profile' }),
+    )
+
+    expect(onProfile).toHaveBeenCalledOnce()
+    await waitFor(() =>
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument(),
+    )
   })
 
   it('reflects the current locale and switches language', async () => {

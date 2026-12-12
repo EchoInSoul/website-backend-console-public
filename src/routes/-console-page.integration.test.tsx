@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderRouterTestApp } from '#/test/router-test-utils'
 
@@ -23,6 +24,36 @@ async function renderApp(
   return app
 }
 
+async function openFooterAccountMenu() {
+  const user = userEvent.setup()
+
+  await user.click(
+    await screen.findByRole('button', {
+      name: /打开账号菜单|open account menu/i,
+    }),
+  )
+  await screen.findByRole('menu')
+}
+
+async function clickProfileShortcut() {
+  const user = userEvent.setup()
+
+  await user.click(
+    await screen.findByRole('menuitem', {
+      name: /个人资料|profile/i,
+    }),
+  )
+}
+
+async function waitForSettledPanel(panel: 'primary' | 'secondary') {
+  await waitFor(() => {
+    const panels = document.querySelectorAll('[data-panel]')
+
+    expect(panels).toHaveLength(1)
+    expect(panels[0]).toHaveAttribute('data-panel', panel)
+  })
+}
+
 describe('ConsolePage router integration', () => {
   it('renders the matched child route inside the real ConsoleShell outlet', async () => {
     const currentApp = await renderApp('/users')
@@ -39,6 +70,47 @@ describe('ConsolePage router integration', () => {
     expect(
       document.querySelectorAll('[data-slot="sidebar-inset"]'),
     ).toHaveLength(1)
+  })
+
+  it('navigates to the account profile from the footer shortcut', async () => {
+    const currentApp = await renderApp('/users')
+
+    await waitFor(() => {
+      expect(currentApp.router.state.location.pathname).toBe('/users')
+    })
+
+    await openFooterAccountMenu()
+    await clickProfileShortcut()
+
+    await waitFor(() => {
+      expect(currentApp.router.state.location.pathname).toBe('/account/profile')
+    })
+    await screen.findByTestId('outlet-route-marker')
+    await waitForSettledPanel('secondary')
+    await waitFor(() => {
+      expect(
+        document.querySelector(
+          '[data-panel="secondary"] a[href="/account/profile"]',
+        ),
+      ).toHaveAttribute('data-active', 'true')
+    })
+  })
+
+  it('keeps the manually collapsed account panel for the current profile shortcut', async () => {
+    const currentApp = await renderApp('/account/profile')
+
+    await waitForSettledPanel('secondary')
+    fireEvent.click(screen.getByRole('button', { name: /返回|back/i }))
+    await waitForSettledPanel('primary')
+
+    await openFooterAccountMenu()
+    await clickProfileShortcut()
+
+    await waitFor(() => {
+      expect(currentApp.router.state.location.pathname).toBe('/account/profile')
+    })
+    await waitForSettledPanel('primary')
+    expect(document.querySelector('[data-panel="secondary"]')).toBeNull()
   })
 
   it('does not repeat authentication requests when switching account children', async () => {

@@ -29,6 +29,10 @@ export function ConsolePage() {
     setLogoutConfirmOpen(true)
   }
 
+  function handleProfileRequest() {
+    void router.navigate({ to: '/account/profile' })
+  }
+
   async function handleConfirmLogout() {
     if (logoutSubmissionRef.current || logoutMutation.isPending) {
       return
@@ -60,6 +64,7 @@ export function ConsolePage() {
       <ConsoleShell
         authorName={authorName}
         authorAvatarUrl={authorAvatarUrl}
+        onProfile={handleProfileRequest}
         onLogout={handleLogoutRequest}
         logoutPending={logoutMutation.isPending}
       >
