@@ -24,6 +24,21 @@
       "en": "English"
     }
   },
+  "layout": {
+    "nav": {
+      "account": "Account",
+      "users": "Users"
+    },
+    "author": {
+      "placeholderName": "Administrator",
+      "avatarFallback": "A",
+      "openMenu": "Open account menu",
+      "theme": "Theme",
+      "language": "Language",
+      "profile": "Profile",
+      "logout": "Sign out"
+    }
+  },
   "auth": {
     "sessionExpired": "Your session has expired. Please sign in again.",
     "sessionCheckFailed": "Unable to verify your session. Please sign in again.",

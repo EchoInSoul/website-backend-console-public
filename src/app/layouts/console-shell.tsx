@@ -1,0 +1,35 @@
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarHeader,
+  SidebarInset,
+  SidebarProvider,
+  SidebarTrigger,
+} from '#/components/ui/sidebar'
+import { ConsoleSidebarFooter } from './console-sidebar-footer'
+import { ConsoleSidebarNav } from './console-sidebar-nav'
+
+export function ConsoleShell() {
+  return (
+    <SidebarProvider defaultOpen>
+      <Sidebar collapsible="icon" variant="sidebar">
+        <SidebarHeader className="relative h-[60px] justify-center p-2 after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-border" />
+        <SidebarContent>
+          <ConsoleSidebarNav />
+        </SidebarContent>
+        <ConsoleSidebarFooter />
+      </Sidebar>
+      <SidebarInset className="min-h-svh">
+        <header className="relative z-50 h-[60px] after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-border">
+          <div className="relative flex h-full items-center gap-3 px-4 py-3 sm:gap-4">
+            <SidebarTrigger
+              variant="ghost"
+              className="max-md:scale-125 md:hidden"
+            />
+          </div>
+        </header>
+        <div className="flex-1" />
+      </SidebarInset>
+    </SidebarProvider>
+  )
+}
