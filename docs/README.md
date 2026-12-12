@@ -52,15 +52,16 @@
 
 ### 3.3 报告
 
-| 文档                                                                               | 说明                                                             |
-| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| [Stage 5.0 现状审查报告](reports/stage-5-current-state-audit.md)                   | 工具链、代码抽样、基线命令、缺口与审查后工作区变化。             |
-| [Stage 5.2 工具链配置记录](reports/stage-5.2-toolchain-configuration.md)           | ESLint / TypeScript / Prettier / 测试配置、Lint 结果与未解决项。 |
-| [Stage 5.3 代码整改记录](reports/stage-5.3-code-remediation.md)                    | 边界修复、Lint 告警清零、API 测试补充与本地门禁结果。            |
-| [Stage 5.5 长期维护审查](reports/stage-5.5-maintenance-audit.md)                   | 质量体系审查、问题清单与 Stage 5 收尾判断。                      |
-| [Stage 5.5.2 Guard 设计](reports/stage-5.5-architecture-guard-design.md)           | Architecture Guard 规则、依赖矩阵与决策基线。                    |
-| [Stage 5.5.3 Guard 实施](reports/stage-5.5.3-architecture-guard-implementation.md) | Zone 实现、fixture 测试与门禁结果。                              |
-| [Stage 5 本地质量验收报告](reports/stage-5-local-quality-acceptance.md)            | 最终工具、命令、架构/API 回归结果与遗留风险。                    |
+| 文档                                                                                                  | 说明                                                             |
+| ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| [Stage 5.0 现状审查报告](reports/stage-5-current-state-audit.md)                                      | 工具链、代码抽样、基线命令、缺口与审查后工作区变化。             |
+| [Stage 5.2 工具链配置记录](reports/stage-5.2-toolchain-configuration.md)                              | ESLint / TypeScript / Prettier / 测试配置、Lint 结果与未解决项。 |
+| [Stage 5.3 代码整改记录](reports/stage-5.3-code-remediation.md)                                       | 边界修复、Lint 告警清零、API 测试补充与本地门禁结果。            |
+| [Stage 5.5 长期维护审查](reports/stage-5.5-maintenance-audit.md)                                      | 质量体系审查、问题清单与 Stage 5 收尾判断。                      |
+| [Stage 5.5.2 Guard 设计](reports/stage-5.5-architecture-guard-design.md)                              | Architecture Guard 规则、依赖矩阵与决策基线。                    |
+| [Stage 5.5.3 Guard 实施](reports/stage-5.5.3-architecture-guard-implementation.md)                    | Zone 实现、fixture 测试与门禁结果。                              |
+| [Stage 5 本地质量验收报告](reports/stage-5-local-quality-acceptance.md)                               | 最终工具、命令、架构/API 回归结果与遗留风险。                    |
+| [生产预览 SPA Shell 与登录态刷新排查报告](reports/production-spa-shell-auth-refresh-investigation.md) | 刷新后登录态丢失的原因、Vite Preview SPA 回退修复与验证结果。    |
 
 ## 4. 规范优先级
 
@@ -111,6 +112,7 @@ Stage 5.5.3 Architecture Guard 已实施：`import/no-restricted-paths` 已接�
 
 ## 7. 修订记录
 
+- 生产预览登录态排查（2026-12-13）：为 Vite Preview 增加 SPA Shell 路径回退，完成格式、类型、构建和 HTTP 路由验证；真实浏览器登录后刷新待最终验收。详见 [排查报告](reports/production-spa-shell-auth-refresh-investigation.md)。
 - Auth 服务可用性与访问控制（2026-12-12）：简化为公开页会话验证失败仍渲染、Sonner 提示并保留服务横幅；完整会话重定向首页；受保护路由验证失败统一重定向登录；移除独立错误页与 `AuthStatus`。
 - Stage 3 Auth Flow Integration（2026-12-12）：登录/注册表单接入真实 API；根路由增加登录守卫并在刷新恢复用户后同步 CSRF Token；注册成功回到登录页。
 - Stage 3 Auth Data Layer Hardening（2026-12-12）：CSRF Token 单一数据源；拆分 `isAuthenticated` / `isSessionReady`；增加认证失效通知与 Auth 缓存 Bridge；明确登出错误策略。
