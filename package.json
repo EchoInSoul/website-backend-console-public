@@ -12,8 +12,8 @@
   "scripts": {
     "dev": "vite dev --port 3002",
     "build": "vite build",
-    "start": "vite preview --port 4173",
-    "preview": "vite preview",
+    "start": "vite preview --port 3002",
+    "preview": "vite preview --port 3002",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings 0",

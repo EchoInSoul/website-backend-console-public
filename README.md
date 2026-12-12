@@ -68,8 +68,8 @@ pnpm dev
 | ------------------- | --------------------------------------------------- |
 | `pnpm dev`          | 启动开发服务器（端口 3002）                         |
 | `pnpm build`        | 生产构建                                            |
-| `pnpm start`        | 以生产构建启动本地预览（端口 4173）                 |
-| `pnpm preview`      | 预览生产构建（Vite 默认端口）                       |
+| `pnpm start`        | 以生产构建启动本地预览（端口 3002）                 |
+| `pnpm preview`      | 预览生产构建（端口 3002）                           |
 | `pnpm format`       | Prettier 写入格式化                                 |
 | `pnpm format:check` | Prettier 格式检查（不修改文件）                     |
 | `pnpm lint`         | ESLint 检查（warning 视为失败）                     |
@@ -91,7 +91,9 @@ pnpm build
 pnpm start
 ```
 
-`pnpm start` 启动 Vite 的生产构建预览，默认地址为 [http://localhost:4173](http://localhost:4173)。它用于本地验证生产产物，不是长期运行的静态服务器；正式部署仍需按下面的静态服务器规则处理 `dist/client/`。
+`pnpm start` 启动 Vite 的生产构建预览，默认地址为 [http://localhost:3002](http://localhost:3002)。它用于本地验证生产产物，不是长期运行的静态服务器；正式部署仍需按下面的静态服务器规则处理 `dist/client/`。
+
+开发服务器与生产预览都使用端口 3002，不能同时启动；切换前需要先停止另一个进程。
 
 生产静态产物位于 `dist/client/`，入口为 `dist/client/_shell.html`。
 

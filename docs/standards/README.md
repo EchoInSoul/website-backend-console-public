@@ -170,8 +170,8 @@ const value = externalLibrary.get()
 | -------------------------------------- | ---------------------------------------------- |
 | `pnpm dev`                             | 开发服务器                                     |
 | `pnpm build`                           | 生产构建                                       |
-| `pnpm start`                           | 以生产构建启动本地预览（端口 4173）            |
-| `pnpm preview`                         | 预览生产构建（Vite 默认端口）                  |
+| `pnpm start`                           | 以生产构建启动本地预览（端口 3002）            |
+| `pnpm preview`                         | 预览生产构建（端口 3002）                      |
 | `pnpm format` / `pnpm format:check`    | Prettier 写入 / 检查                           |
 | `pnpm lint` / `pnpm lint:fix`          | ESLint 检查（warning 失败）/ 修复              |
 | `pnpm typecheck`                       | TypeScript 类型检查                            |
