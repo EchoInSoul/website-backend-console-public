@@ -27,7 +27,10 @@
   "layout": {
     "nav": {
       "account": "Account",
-      "users": "Users"
+      "users": "Users",
+      "profile": "Profile",
+      "sessions": "Sessions",
+      "back": "Back"
     },
     "author": {
       "placeholderName": "Administrator",

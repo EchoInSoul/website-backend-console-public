@@ -27,7 +27,10 @@
   "layout": {
     "nav": {
       "account": "账户",
-      "users": "用户"
+      "users": "用户",
+      "profile": "个人资料",
+      "sessions": "会话",
+      "back": "返回"
     },
     "author": {
       "placeholderName": "管理员",

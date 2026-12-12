@@ -6,8 +6,8 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from '#/components/ui/sidebar'
-import { ConsoleSidebarFooter } from './console-sidebar-footer'
-import { ConsoleSidebarNav } from './console-sidebar-nav'
+import { ConsoleSidebarFooter } from './console-sidebar/console-sidebar-footer'
+import { ConsoleSidebarNav } from './console-sidebar/console-sidebar-nav'
 
 export function ConsoleShell() {
   return (

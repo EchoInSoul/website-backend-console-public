@@ -142,3 +142,75 @@
     }
   }
 }
+
+/* Sidebar panel transitions */
+.sidebar-panel {
+  will-change: transform, opacity;
+}
+
+.sidebar-panel[data-animation='in-right'] {
+  animation: sidebar-panel-in-right 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sidebar-panel[data-animation='out-left'] {
+  animation: sidebar-panel-out-left 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sidebar-panel[data-animation='in-left'] {
+  animation: sidebar-panel-in-left 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sidebar-panel[data-animation='out-right'] {
+  animation: sidebar-panel-out-right 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes sidebar-panel-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes sidebar-panel-out-left {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes sidebar-panel-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes sidebar-panel-out-right {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-panel {
+    animation: none !important;
+    transition: none !important;
+  }
+}
