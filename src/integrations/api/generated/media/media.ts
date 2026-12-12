@@ -5,11 +5,9 @@
  * OpenAPI spec version: 1.0.0
  */
 import type {
-  DeleteMedia200,
-  GetMedia200,
-  ListMedia200,
   ListMediaParams,
-  UploadMedia201,
+  MediaDetailResponse,
+  MediaListResponse,
   UploadMediaBody
 } from '../model';
 
@@ -21,13 +19,13 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
   export const uploadMedia = (
     uploadMediaBody: UploadMediaBody,
- options?: SecondParameter<typeof customInstance<UploadMedia201>>,) => {const formData = new FormData();
+ options?: SecondParameter<typeof customInstance<MediaDetailResponse>>,) => {const formData = new FormData();
 formData.append(`file`, uploadMediaBody.file);
 if(uploadMediaBody.access !== undefined) {
  formData.append(`access`, uploadMediaBody.access);
  }
 
-      return customInstance<UploadMedia201>(
+      return customInstance<MediaDetailResponse>(
       {url: `/api/v1/media`, method: 'POST',
       headers: {'Content-Type': 'multipart/form-data', },
        data: formData
@@ -36,8 +34,8 @@ if(uploadMediaBody.access !== undefined) {
     }
   export const listMedia = (
     params?: ListMediaParams,
- options?: SecondParameter<typeof customInstance<ListMedia200>>,) => {
-      return customInstance<ListMedia200>(
+ options?: SecondParameter<typeof customInstance<MediaListResponse>>,) => {
+      return customInstance<MediaListResponse>(
       {url: `/api/v1/media`, method: 'GET',
         params
     },
@@ -45,16 +43,16 @@ if(uploadMediaBody.access !== undefined) {
     }
   export const getMedia = (
     id: string,
- options?: SecondParameter<typeof customInstance<GetMedia200>>,) => {
-      return customInstance<GetMedia200>(
+ options?: SecondParameter<typeof customInstance<MediaDetailResponse>>,) => {
+      return customInstance<MediaDetailResponse>(
       {url: `/api/v1/media/${id}`, method: 'GET'
     },
       options);
     }
   export const deleteMedia = (
     id: string,
- options?: SecondParameter<typeof customInstance<DeleteMedia200>>,) => {
-      return customInstance<DeleteMedia200>(
+ options?: SecondParameter<typeof customInstance<MediaDetailResponse>>,) => {
+      return customInstance<MediaDetailResponse>(
       {url: `/api/v1/media/${id}`, method: 'DELETE'
     },
       options);

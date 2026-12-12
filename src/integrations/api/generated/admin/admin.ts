@@ -5,23 +5,19 @@
  * OpenAPI spec version: 1.0.0
  */
 import type {
-  CreateAdminUser201,
+  AdminSessionListResponse,
   CreateAdminUserBody,
-  GetAdminUser200,
-  ListAdminSessions200,
   ListAdminSessionsParams,
-  ListAdminUserSessions200,
   ListAdminUserSessionsParams,
-  ListAdminUsers200,
   ListAdminUsersParams,
   ResetAdminUserPasswordBody,
-  RevokeAdminUserSessions200,
-  UpdateAdminUserProfile200,
+  RevokedSessionsResponse,
+  SessionListResponse,
   UpdateAdminUserProfileBody,
-  UpdateAdminUserRole200,
   UpdateAdminUserRoleBody,
-  UpdateAdminUserStatus200,
-  UpdateAdminUserStatusBody
+  UpdateAdminUserStatusBody,
+  UserDataResponse,
+  UserListResponse
 } from '../model';
 
 import { customInstance } from '../../orval-mutator.ts';
@@ -32,8 +28,8 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
   export const createAdminUser = (
     createAdminUserBody: CreateAdminUserBody,
- options?: SecondParameter<typeof customInstance<CreateAdminUser201>>,) => {
-      return customInstance<CreateAdminUser201>(
+ options?: SecondParameter<typeof customInstance<UserDataResponse>>,) => {
+      return customInstance<UserDataResponse>(
       {url: `/api/v1/admin/users`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: createAdminUserBody
@@ -42,8 +38,8 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
     }
   export const listAdminUsers = (
     params?: ListAdminUsersParams,
- options?: SecondParameter<typeof customInstance<ListAdminUsers200>>,) => {
-      return customInstance<ListAdminUsers200>(
+ options?: SecondParameter<typeof customInstance<UserListResponse>>,) => {
+      return customInstance<UserListResponse>(
       {url: `/api/v1/admin/users`, method: 'GET',
         params
     },
@@ -51,8 +47,8 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
     }
   export const getAdminUser = (
     id: string,
- options?: SecondParameter<typeof customInstance<GetAdminUser200>>,) => {
-      return customInstance<GetAdminUser200>(
+ options?: SecondParameter<typeof customInstance<UserDataResponse>>,) => {
+      return customInstance<UserDataResponse>(
       {url: `/api/v1/admin/users/${id}`, method: 'GET'
     },
       options);
@@ -60,8 +56,8 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
   export const updateAdminUserProfile = (
     id: string,
     updateAdminUserProfileBody: UpdateAdminUserProfileBody,
- options?: SecondParameter<typeof customInstance<UpdateAdminUserProfile200>>,) => {
-      return customInstance<UpdateAdminUserProfile200>(
+ options?: SecondParameter<typeof customInstance<UserDataResponse>>,) => {
+      return customInstance<UserDataResponse>(
       {url: `/api/v1/admin/users/${id}`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateAdminUserProfileBody
@@ -71,8 +67,8 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
   export const updateAdminUserStatus = (
     id: string,
     updateAdminUserStatusBody: UpdateAdminUserStatusBody,
- options?: SecondParameter<typeof customInstance<UpdateAdminUserStatus200>>,) => {
-      return customInstance<UpdateAdminUserStatus200>(
+ options?: SecondParameter<typeof customInstance<UserDataResponse>>,) => {
+      return customInstance<UserDataResponse>(
       {url: `/api/v1/admin/users/${id}/status`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateAdminUserStatusBody
@@ -82,8 +78,8 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
   export const updateAdminUserRole = (
     id: string,
     updateAdminUserRoleBody: UpdateAdminUserRoleBody,
- options?: SecondParameter<typeof customInstance<UpdateAdminUserRole200>>,) => {
-      return customInstance<UpdateAdminUserRole200>(
+ options?: SecondParameter<typeof customInstance<UserDataResponse>>,) => {
+      return customInstance<UserDataResponse>(
       {url: `/api/v1/admin/users/${id}/role`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateAdminUserRoleBody
@@ -104,8 +100,8 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
   export const listAdminUserSessions = (
     id: string,
     params?: ListAdminUserSessionsParams,
- options?: SecondParameter<typeof customInstance<ListAdminUserSessions200>>,) => {
-      return customInstance<ListAdminUserSessions200>(
+ options?: SecondParameter<typeof customInstance<SessionListResponse>>,) => {
+      return customInstance<SessionListResponse>(
       {url: `/api/v1/admin/users/${id}/sessions`, method: 'GET',
         params
     },
@@ -113,8 +109,8 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
     }
   export const revokeAdminUserSessions = (
     id: string,
- options?: SecondParameter<typeof customInstance<RevokeAdminUserSessions200>>,) => {
-      return customInstance<RevokeAdminUserSessions200>(
+ options?: SecondParameter<typeof customInstance<RevokedSessionsResponse>>,) => {
+      return customInstance<RevokedSessionsResponse>(
       {url: `/api/v1/admin/users/${id}/sessions`, method: 'DELETE'
     },
       options);
@@ -130,8 +126,8 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
     }
   export const listAdminSessions = (
     params?: ListAdminSessionsParams,
- options?: SecondParameter<typeof customInstance<ListAdminSessions200>>,) => {
-      return customInstance<ListAdminSessions200>(
+ options?: SecondParameter<typeof customInstance<AdminSessionListResponse>>,) => {
+      return customInstance<AdminSessionListResponse>(
       {url: `/api/v1/admin/sessions`, method: 'GET',
         params
     },

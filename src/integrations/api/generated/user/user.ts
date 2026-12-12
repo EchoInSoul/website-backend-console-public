@@ -6,16 +6,14 @@
  */
 import type {
   ChangeCurrentUserPasswordBody,
-  GetCsrfToken200,
-  GetCurrentUser200,
-  ListCurrentUserSessions200,
+  CsrfResponse,
   ListCurrentUserSessionsParams,
-  LoginUser200,
+  LoginResponse,
   LoginUserBody,
-  RegisterUser201,
   RegisterUserBody,
-  UpdateCurrentUser200,
-  UpdateCurrentUserBody
+  SessionListResponse,
+  UpdateCurrentUserBody,
+  UserResponse
 } from '../model';
 
 import { customInstance } from '../../orval-mutator.ts';
@@ -26,8 +24,8 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
   export const registerUser = (
     registerUserBody: RegisterUserBody,
- options?: SecondParameter<typeof customInstance<RegisterUser201>>,) => {
-      return customInstance<RegisterUser201>(
+ options?: SecondParameter<typeof customInstance<UserResponse>>,) => {
+      return customInstance<UserResponse>(
       {url: `/api/v1/user/auth/register`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: registerUserBody
@@ -36,8 +34,8 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
     }
   export const loginUser = (
     loginUserBody: LoginUserBody,
- options?: SecondParameter<typeof customInstance<LoginUser200>>,) => {
-      return customInstance<LoginUser200>(
+ options?: SecondParameter<typeof customInstance<LoginResponse>>,) => {
+      return customInstance<LoginResponse>(
       {url: `/api/v1/user/auth/login`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: loginUserBody
@@ -54,16 +52,16 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
     }
   export const getCurrentUser = (
 
- options?: SecondParameter<typeof customInstance<GetCurrentUser200>>,) => {
-      return customInstance<GetCurrentUser200>(
+ options?: SecondParameter<typeof customInstance<UserResponse>>,) => {
+      return customInstance<UserResponse>(
       {url: `/api/v1/user/me`, method: 'GET'
     },
       options);
     }
   export const updateCurrentUser = (
     updateCurrentUserBody: UpdateCurrentUserBody,
- options?: SecondParameter<typeof customInstance<UpdateCurrentUser200>>,) => {
-      return customInstance<UpdateCurrentUser200>(
+ options?: SecondParameter<typeof customInstance<UserResponse>>,) => {
+      return customInstance<UserResponse>(
       {url: `/api/v1/user/me`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateCurrentUserBody
@@ -72,8 +70,8 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
     }
   export const getCsrfToken = (
 
- options?: SecondParameter<typeof customInstance<GetCsrfToken200>>,) => {
-      return customInstance<GetCsrfToken200>(
+ options?: SecondParameter<typeof customInstance<CsrfResponse>>,) => {
+      return customInstance<CsrfResponse>(
       {url: `/api/v1/user/auth/csrf`, method: 'GET'
     },
       options);
@@ -90,8 +88,8 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
     }
   export const listCurrentUserSessions = (
     params?: ListCurrentUserSessionsParams,
- options?: SecondParameter<typeof customInstance<ListCurrentUserSessions200>>,) => {
-      return customInstance<ListCurrentUserSessions200>(
+ options?: SecondParameter<typeof customInstance<SessionListResponse>>,) => {
+      return customInstance<SessionListResponse>(
       {url: `/api/v1/user/me/sessions`, method: 'GET',
         params
     },

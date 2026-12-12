@@ -21,16 +21,15 @@ import {
   markSessionEstablished,
 } from '#/integrations/auth/session-notice'
 import type {
-  GetCurrentUser200DataUser,
-  LoginUser200Data,
+  LoginResponseData,
   LoginUserBody,
-  RegisterUser201DataUser,
   RegisterUserBody,
+  User,
 } from '#/integrations/api/generated/model'
 
-export type AuthUser = GetCurrentUser200DataUser
-export type LoginResult = LoginUser200Data
-export type RegisterResult = RegisterUser201DataUser
+export type AuthUser = User
+export type LoginResult = LoginResponseData
+export type RegisterResult = User
 export type LoginInput = LoginUserBody
 export type RegisterInput = RegisterUserBody
 

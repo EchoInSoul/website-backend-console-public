@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { getHealth } from './generated/health/health'
-import type { GetHealth200 } from './generated/model'
+import type { HealthResponse } from './generated/model'
 
 describe('customInstance', () => {
   it('forwards the AbortSignal from the generated client to Axios', async () => {
@@ -26,7 +26,7 @@ describe('customInstance', () => {
   })
 
   it('returns response data rather than the Axios response object', async () => {
-    const payload: GetHealth200 = {
+    const payload: HealthResponse = {
       data: {
         status: 'ok',
         service: 'api',
