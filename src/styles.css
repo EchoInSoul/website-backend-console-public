@@ -145,7 +145,7 @@
 
 /* Sidebar panel transitions */
 .sidebar-panel {
-  will-change: transform, opacity;
+  will-change: transform, opacity, filter;
 }
 
 .sidebar-panel[data-animation='in-right'] {
@@ -167,11 +167,13 @@
 @keyframes sidebar-panel-in-right {
   from {
     opacity: 0;
-    transform: translateX(100%);
+    transform: translateX(10px);
+    filter: blur(1.2px);
   }
   to {
     opacity: 1;
     transform: translateX(0);
+    filter: blur(0);
   }
 }
 
@@ -179,21 +181,25 @@
   from {
     opacity: 1;
     transform: translateX(0);
+    filter: blur(0);
   }
   to {
     opacity: 0;
-    transform: translateX(-100%);
+    transform: translateX(-10px);
+    filter: blur(1.2px);
   }
 }
 
 @keyframes sidebar-panel-in-left {
   from {
     opacity: 0;
-    transform: translateX(-100%);
+    transform: translateX(-10px);
+    filter: blur(1.2px);
   }
   to {
     opacity: 1;
     transform: translateX(0);
+    filter: blur(0);
   }
 }
 
@@ -201,10 +207,12 @@
   from {
     opacity: 1;
     transform: translateX(0);
+    filter: blur(0);
   }
   to {
     opacity: 0;
-    transform: translateX(100%);
+    transform: translateX(10px);
+    filter: blur(1.2px);
   }
 }
 
