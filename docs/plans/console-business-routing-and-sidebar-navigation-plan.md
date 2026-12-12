@@ -1,7 +1,7 @@
 # Console 业务独立路由、认证布局与侧边栏导航绑定实施计划
 
 > **文档状态：** 已实施（2026-12-13），认证父路由缓存与测试已同步
-> **计划版本：** 1.6
+> **计划版本：** 1.9
 > **目标项目：** E:\full-stack\console
 > **目标路由目录：** E:\full-stack\console\src\routes
 > **参考项目（只读）：** E:\full-stack\shadcn-admin
@@ -501,6 +501,10 @@ Account 父项以及二级菜单中的 Profile、Sessions 均使用 TanStack Rou
 
 活动状态使用现有 Sidebar 组件的 isActive 能力，不新建自定义高亮组件或视觉系统。二级面板打开时主面板的 Account 父项不可见，因此只对当前可见的 Profile 或 Sessions 叶子项呈现视觉 active；Account 的逻辑分组归属由当前路径表达。当用户手动收起二级面板返回主面板时，Account 父项根据 /account/* 路径呈现 active。测试分别验证逻辑分组归属和可见活动项，不要求隐藏的父项同时处于可见/active DOM 状态。
 
+进入 Account 二级面板的 primary → secondary 动画期间，正在退出的主面板不得把 Account 父项渲染为 active；只有面板稳定在 primary（手动返回后）或折叠态主面板中才显示 Account active。否则会先高亮 Account、再切换到 Profile，产生视觉闪烁。
+
+反向的 secondary → primary 动画允许进入的主面板 Account 与退出的二级面板 Profile 在 220ms 动画期间同时 active，作为两侧反向滑动的交接观感；动画结束后仅 Account active。这是有意的视觉例外，不属于闪烁 bug。
+
 ### 7.4 Account 二级面板与路由状态同步
 
 必须考虑直接访问 URL，而不只是点击菜单的情况。
@@ -555,6 +559,17 @@ Account 的交互规则：点击主菜单中的 Account，等同于进入其默�
 
 不增加新导航模块、新的 Account 页面、新的页面布局、新的导航权限体系、新的菜单管理服务或复杂的动态菜单配置系统。
 
+### 7.7 Footer“个人资料”快捷入口
+
+Footer 账号菜单中的“个人资料”从占位项改为返回 `/account/profile` 的快捷入口：
+
+- `ConsolePage` 通过 `onProfile` 回调传入 `ConsoleShell`，再由 Footer 的“个人资料” DropdownMenuItem 调用；`src/app` 不导入 Router。
+- 当前不在 `/account/*`（例如 `/` 或 `/users`）时，导航到 `/account/profile`，复用现有 pathname 同步逻辑从主面板动画进入 Account 二级面板，并激活 Profile。
+- 当前已在账户子路由（例如 `/account/sessions`）时，直接切换到 `/account/profile`；二级面板已经打开，不重复播放进入 Account 面板的动画。
+- 当前已经在 `/account/profile` 且二级面板被手动收起时，按用户决策只确认当前路由，保持二级面板收起，不重新播放进入动画。
+- 移动端沿用 Sheet 保持打开的行为，导航与面板切换在侧边栏内部完成。
+- 快捷入口不改变现有的活动态、手动收起标记和动画排队规则。
+
 ---
 
 ## 8. 具体修改文件清单
@@ -577,10 +592,12 @@ Account 的交互规则：点击主菜单中的 Account，等同于进入其默�
 
 | 文件                                                                  | 修改内容                                                                                                                                        |
 | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| src/routes/-console-page.tsx                                          | 保留用户/退出逻辑，使用 Outlet 填充 ConsoleShell                                                                                                |
+| src/routes/-console-page.tsx                                          | 保留用户/退出逻辑，使用 Outlet 填充 ConsoleShell；提供 onProfile 快捷导航回调                                                                   |
 | src/routes/-console-page.test.tsx                                     | 保留 ConsoleShell、features/auth、useRouter 文件级 mock；为新增的 Outlet import 提供 Outlet: () => null 单测替身，继续作为 ConsolePage 单元测试 |
 | src/routes/-index.test.tsx → src/routes/-authenticated-route.test.tsx | 将现有首页认证守卫测试文件重命名并扩展为父路由守卫测试；只保留重命名后的文件，不新增/保留重复守卫测试                                           |
-| src/app/layouts/console-shell.tsx                                     | 增加 children 插槽                                                                                                                              |
+| src/app/layouts/console-shell.tsx                                     | 增加 children 插槽，并向 Footer 透传 onProfile                                                                                                  |
+| src/app/layouts/console-sidebar/console-sidebar-footer.tsx            | “个人资料”菜单项接入 onProfile 快捷回调                                                                                                         |
+| src/app/layouts/console-sidebar/console-sidebar-footer.test.tsx       | 覆盖“个人资料”菜单项触发回调与菜单关闭                                                                                                          |
 | src/app/layouts/console-sidebar/console-sidebar-data.ts               | 为叶子导航项增加路由目标和类型                                                                                                                  |
 | src/app/layouts/console-sidebar/console-sidebar-nav.tsx               | 接入 Link、活动状态、深链接面板同步和移动端保持 Sheet 打开                                                                                      |
 | src/app/layouts/console-sidebar/console-sidebar-nav.test.tsx          | 更新并增加路由导航、活动项和面板同步测试                                                                                                        |
@@ -672,6 +689,7 @@ Account 的交互规则：点击主菜单中的 Account，等同于进入其默�
 10. 二级面板返回按钮只收起面板，不改变当前路由。
 11. 移动端点击 Users/Profile/Sessions 或 Account 后，导航/面板切换在侧边栏内完成，Sheet 保持打开；不调用 setOpenMobile(false)，用户主动关闭时才收起。桌面端 setOpen 行为不变。
 12. 保留现有面板动画、返回按钮、折叠状态和无障碍标签。
+13. Footer“个人资料”菜单项通过 onProfile 回调导航到 `/account/profile`；复用现有 pathname 面板同步，不在 src/app 导入 Router；同路径且面板手动收起时保持收起。
 
 **验收：** 侧边栏三个页面入口均能真正导航，活动状态和当前 URL 一致。
 
@@ -823,31 +841,36 @@ vi.mock('#/routes/-empty-route-page', () => ({
 
 - 两类测试文件由 Vitest 隔离模块缓存；不得将 ConsolePage 单元测试中的文件级 mock 抽到共享 setup，也不得从集成文件导入该单测文件。
 
-| 测试场景                              | 预期结果                                                                              |
-| ------------------------------------- | ------------------------------------------------------------------------------------- |
-| 点击 Users                            | URL 变为 /users                                                                       |
-| 点击 Account                          | 导航到 `/account/profile`，并打开 Account 二级面板，Profile 激活                      |
-| 点击 Profile                          | URL 变为 /account/profile                                                             |
-| 点击 Sessions                         | URL 变为 /account/sessions                                                            |
-| 直接打开 Profile URL                  | Account 面板自动打开，Profile 激活                                                    |
-| 直接打开 Sessions URL                 | Account 面板自动打开，Sessions 激活                                                   |
-| 当前 URL 为 Users                     | Users 激活                                                                            |
-| Account 二级面板点击返回              | 收起二级面板，不改变当前页面 URL；当前页面仍为 Profile 或 Sessions                    |
-| Account 页面切换至 Users              | 回到主菜单，Users 激活                                                                |
-| 浏览器前进/后退                       | 活动项及面板和 URL 同步                                                               |
-| 二级面板打开时的活动状态              | 只对可见的 Profile/Sessions 叶子项呈现视觉 active；Account 作为逻辑分组由当前路径表达 |
-| 返回主面板后                          | 当前 URL 属于 /account/* 时 Account 父项显示 active                                   |
-| 手动收起后同路径重渲染                | 二级面板保持收起，不因同路径 effect/render 自动重开                                   |
-| 手动收起后切换到另一个账户子路由      | pathname 实际变化后重新打开 Account 二级面板并激活新叶子项                            |
-| Account 动画期间再次点击 Account      | 导航意图进入队列；动画结束后面板打开，URL/面板状态一致                                |
-| 移动端点击会改变 pathname 的路由链接  | 导航完成后 Sheet 保持打开，活动项在侧边栏内更新                                       |
-| 移动端点击 Account 且 pathname 未变化 | 打开 Account 二级菜单，Sheet 保持打开                                                 |
-| 移动端点击 Account 且 pathname 变化   | 导航到 `/account/profile` 并打开 Account 二级菜单，Sheet 保持打开                     |
-| 移动端点击当前已激活的 Users          | pathname 仍为 /users，Sheet 保持打开                                                  |
-| 移动端点击当前已激活的 Profile        | pathname 仍为 /account/profile，Sheet 保持打开                                        |
-| 移动端点击当前已激活的 Sessions       | pathname 仍为 /account/sessions，Sheet 保持打开                                       |
-| 桌面折叠侧栏点击 Users                | 正常导航且保留折叠状态                                                                |
-| reduced motion 环境                   | 无动画依赖错误，路由仍正常                                                            |
+| 测试场景                                           | 预期结果                                                                                 |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| 点击 Users                                         | URL 变为 /users                                                                          |
+| 点击 Account                                       | 导航到 `/account/profile`，并打开 Account 二级面板，Profile 激活                         |
+| 点击 Profile                                       | URL 变为 /account/profile                                                                |
+| 点击 Sessions                                      | URL 变为 /account/sessions                                                               |
+| 直接打开 Profile URL                               | Account 面板自动打开，Profile 激活                                                       |
+| 直接打开 Sessions URL                              | Account 面板自动打开，Sessions 激活                                                      |
+| 当前 URL 为 Users                                  | Users 激活                                                                               |
+| Account 二级面板点击返回                           | 收起二级面板，不改变当前页面 URL；当前页面仍为 Profile 或 Sessions                       |
+| Account 页面切换至 Users                           | 回到主菜单，Users 激活                                                                   |
+| 浏览器前进/后退                                    | 活动项及面板和 URL 同步                                                                  |
+| 二级面板打开时的活动状态                           | 只对可见的 Profile/Sessions 叶子项呈现视觉 active；Account 作为逻辑分组由当前路径表达    |
+| 返回主面板后                                       | 当前 URL 属于 /account/* 时 Account 父项显示 active                                      |
+| 手动收起后同路径重渲染                             | 二级面板保持收起，不因同路径 effect/render 自动重开                                      |
+| 手动收起后切换到另一个账户子路由                   | pathname 实际变化后重新打开 Account 二级面板并激活新叶子项                               |
+| Account 动画期间再次点击 Account                   | 导航意图进入队列；动画结束后面板打开，URL/面板状态一致                                   |
+| Account 进入动画期间                               | 退出的主面板中 Account 父项不呈现 active，避免先高亮 Account 再切到 Profile 的闪烁       |
+| Account 返回动画期间                               | 进入的主面板 Account 与退出的二级面板 Profile 可同时 active；动画结束后仅 Account active |
+| 移动端点击会改变 pathname 的路由链接               | 导航完成后 Sheet 保持打开，活动项在侧边栏内更新                                          |
+| 移动端点击 Account 且 pathname 未变化              | 打开 Account 二级菜单，Sheet 保持打开                                                    |
+| 移动端点击 Account 且 pathname 变化                | 导航到 `/account/profile` 并打开 Account 二级菜单，Sheet 保持打开                        |
+| 移动端点击当前已激活的 Users                       | pathname 仍为 /users，Sheet 保持打开                                                     |
+| 移动端点击当前已激活的 Profile                     | pathname 仍为 /account/profile，Sheet 保持打开                                           |
+| 移动端点击当前已激活的 Sessions                    | pathname 仍为 /account/sessions，Sheet 保持打开                                          |
+| Footer 个人资料快捷入口（非账户区）                | 导航到 /account/profile，侧边栏动画进入 Account 二级面板并激活 Profile                   |
+| Footer 个人资料快捷入口（账户子路由）              | 直接切换到 /account/profile，已打开的二级面板切换活动项，不重复播放进入动画              |
+| Footer 个人资料快捷入口（当前 Profile 且面板收起） | pathname 不变，二级面板保持收起                                                          |
+| 桌面折叠侧栏点击 Users                             | 正常导航且保留折叠状态                                                                   |
+| reduced motion 环境                                | 无动画依赖错误，路由仍正常                                                               |
 
 本节所列集成测试必须通过上面的真实 Router Harness 验收；mock click 回调只能用于补充单元测试，不得替代对真实 URL 变化的验证。
 
@@ -1135,11 +1158,15 @@ pnpm build
 - [x] Account 分组逻辑归属与当前可见面板的视觉活动项定义一致。
 - [x] 手动收起二级面板后，同路径重渲染不自动重开；真实 pathname 变化按规则同步。
 - [x] 动画进行中产生的导航/面板意图不会被 transition 锁丢弃。
+- [x] 进入 Account 二级面板的动画期间，退出的主面板 Account 父项不呈现 active，避免闪烁。
+- [x] 返回主面板的反向动画允许 Account 与 Profile 在交接期间同时 active，动画结束后仅 Account active。
 - [x] 直接访问账户子路由能打开正确的二级面板。
 - [x] 浏览器前进/后退与面板状态同步。
 - [x] 移动端实际路由导航后 Sheet 保持打开，导航/活动项在侧边栏内更新；桌面端状态不受影响。
 - [x] Account 点击无论 pathname 是否变化，都保持移动端 Sheet 打开并打开二级面板。
 - [x] 移动端点击当前已激活的 Users/Profile/Sessions 叶子链接时，Sheet 保持打开，即使 pathname 不变。
+- [x] Footer“个人资料”快捷入口从非账户区导航到 /account/profile 并打开 Account 二级面板。
+- [x] Footer“个人资料”快捷入口在账户子路由内直接切换 Profile；当前已是 Profile 且面板手动收起时保持收起。
 - [x] 真实 Router Harness 覆盖 pathname、Outlet、深链接、前进/后退和移动端导航。
 - [x] Harness 在 routeTree 导入前将 RootDocument mock 为 passthrough shell，不渲染 html 文档结构。
 - [x] Router context 和 QueryClientProvider 使用同一个 test QueryClient。
@@ -1193,5 +1220,7 @@ pnpm build
 21. **CSRF 认证依赖：** Axios mock 必须同时模拟 /api/v1/user/me 和 /api/v1/user/auth/csrf，覆盖 CSRF endpoint 成功及失败。
 22. **ConsolePage 单测的 Outlet 兼容：** 保留 -console-page.test.tsx 的文件级 mocks，并为 `@tanstack/react-router` mock 显式提供 `Outlet: () => null`；真实 Outlet 只由独立集成测试验证。
 23. **认证父路由缓存：** 实测父路由 beforeLoad 会在子路由切换时重跑，`shouldReload` 不阻止 beforeLoad；采用 `WeakMap<QueryClient, { generation, promise }>` 按会话代次缓存，登录/登出/AUTH_REQUIRED/CSRF 失效时失效，失败不缓存；语义取舍记录于 §14.1。
+24. **Footer 个人资料快捷入口：** 账号菜单“个人资料”通过 onProfile 回调导航到 `/account/profile`；非账户区复用现有面板动画，账户子路由内直接切换，当前 Profile 且面板手动收起时保持收起；移动端 Sheet 保持打开。
+25. **Account 动画活动态：** primary → secondary 动画期间，退出的主面板不将 Account 父项渲染为 active，避免先高亮 Account 再切到 Profile 的闪烁；secondary → primary 反向动画允许进入的 Account 与退出的 Profile 同时 active，作为交接观感，动画结束后仅 Account active。
 
 **本文件记录已实施的业务路由、认证布局与侧边栏导航改动；后续新增改动仍需重新取得实施授权。**
