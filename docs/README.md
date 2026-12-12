@@ -21,18 +21,19 @@
 
 ### 3.1 架构与规范
 
-| 文档                                                                  | 主要内容                                                                               |
-| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| [Stage 5 代码规范索引](standards/README.md)                           | 格式、类型、命名与导入、React、Hooks、状态、错误处理和测试规范的总览与规则映射。       |
-| [前端总体架构](architecture/frontend-architecture.md)                 | 技术定位、SPA 边界、分层职责、Router / Query / Axios 关系、数据流及安全边界。          |
-| [API 集成总体架构](architecture/api-integration-architecture.md)      | OpenAPI、Orval、Axios、TanStack Query 职责、数据流、Session / CSRF 与生成策略。        |
-| [文件路由规范](standards/routing-conventions.md)                      | 路由目录、文件命名、Pathless Layout、动态参数、Search Params、路由文件职责及错误处理。 |
-| [项目结构规范](standards/project-structure.md)                        | `src/` 目标结构、目录归属、Feature 内部结构、全局目录准入规则。                        |
-| [模块边界与依赖规范](standards/module-boundaries.md)                  | Feature 边界、公开接口、依赖方向、跨 Feature 协作和循环依赖规则。                      |
-| [命名规范](standards/naming-conventions.md)                           | 文件、目录、组件、Hook、变量、类型、常量、路由及测试命名。                             |
-| [代码组织与测试规范](standards/code-organization.md)                  | 组件、Hook、类型、Schema、API、状态、样式、测试和质量门禁规则。                        |
-| [API 契约规范](standards/api-contract-conventions.md)                 | OpenAPI operationId、Schema、安全、错误、分页、Settings、媒体与生成规范。              |
-| [当前 API 领域映射与契约审查](architecture/current-api-domain-map.md) | 当前接口清单、候选 Feature 映射、API-001 至 API-022 契约问题及确认状态。               |
+| 文档                                                                  | 主要内容                                                                                |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| [Stage 5 代码规范索引](standards/README.md)                           | 格式、类型、命名与导入、React、Hooks、状态、错误处理和测试规范的总览与规则映射。        |
+| [前端总体架构](architecture/frontend-architecture.md)                 | 技术定位、SPA 边界、分层职责、Router / Query / Axios 关系、数据流及安全边界。           |
+| [API 集成总体架构](architecture/api-integration-architecture.md)      | OpenAPI、Orval、Axios、TanStack Query 职责、数据流、Session / CSRF 与生成策略。         |
+| [文件路由规范](standards/routing-conventions.md)                      | 路由目录、文件命名、Pathless Layout、动态参数、Search Params、路由文件职责及错误处理。  |
+| [项目结构规范](standards/project-structure.md)                        | `src/` 目标结构、目录归属、Feature 内部结构、全局目录准入规则。                         |
+| [模块边界与依赖规范](standards/module-boundaries.md)                  | Feature 边界、公开接口、依赖方向、跨 Feature 协作和循环依赖规则。                       |
+| [命名规范](standards/naming-conventions.md)                           | 文件、目录、组件、Hook、变量、类型、常量、路由及测试命名。                              |
+| [代码组织与测试规范](standards/code-organization.md)                  | 组件、Hook、类型、Schema、API、状态、样式、测试和质量门禁规则。                         |
+| [API 契约规范](standards/api-contract-conventions.md)                 | OpenAPI operationId、Schema、安全、错误、分页、Settings、媒体与生成规范。               |
+| [Git 分支与提交信息规范](standards/git-workflow.md)                   | `main` / `development` 双分支管理、开发与合并流程，以及英文提交前缀和具体中文描述约定。 |
+| [当前 API 领域映射与契约审查](architecture/current-api-domain-map.md) | 当前接口清单、候选 Feature 映射、API-001 至 API-022 契约问题及确认状态。                |
 
 ### 3.2 阶段计划与记录
 
