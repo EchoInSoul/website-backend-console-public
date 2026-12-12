@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { DEFAULT_THEME, ThemeContext } from './theme-context'
 import type { ResolvedTheme, Theme, ThemeProviderState } from './theme-context'
 
 const THEME_STORAGE_KEY = 'console-theme'
+const DARK_MEDIA_QUERY = '(prefers-color-scheme: dark)'
 
 type ThemeProviderProps = {
   children: React.ReactNode
@@ -22,6 +23,14 @@ function readStoredTheme(storageKey: string): Theme | null {
     : null
 }
 
+function readSystemTheme(): ResolvedTheme {
+  if (typeof window === 'undefined') {
+    return 'light'
+  }
+
+  return window.matchMedia(DARK_MEDIA_QUERY).matches ? 'dark' : 'light'
+}
+
 export function ThemeProvider({
   children,
   defaultTheme = DEFAULT_THEME,
@@ -30,20 +39,25 @@ export function ThemeProvider({
   const [theme, setThemeState] = useState<Theme>(
     () => readStoredTheme(storageKey) ?? defaultTheme,
   )
+  const [systemTheme, setSystemTheme] = useState<ResolvedTheme>(readSystemTheme)
 
-  const resolvedTheme = useMemo((): ResolvedTheme => {
-    if (theme !== 'system') {
-      return theme
-    }
+  const resolvedTheme = theme === 'system' ? systemTheme : theme
 
+  useEffect(() => {
     if (typeof window === 'undefined') {
-      return 'light'
+      return
     }
 
-    return window.matchMedia('(prefers-color-scheme: dark)').matches
-      ? 'dark'
-      : 'light'
-  }, [theme])
+    const mediaQuery = window.matchMedia(DARK_MEDIA_QUERY)
+
+    const handleChange = (event: MediaQueryListEvent) => {
+      setSystemTheme(event.matches ? 'dark' : 'light')
+    }
+
+    mediaQuery.addEventListener('change', handleChange)
+
+    return () => mediaQuery.removeEventListener('change', handleChange)
+  }, [])
 
   useEffect(() => {
     if (typeof window === 'undefined') {
@@ -51,27 +65,13 @@ export function ThemeProvider({
     }
 
     const root = window.document.documentElement
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
 
-    const applyTheme = (current: ResolvedTheme) => {
-      root.classList.remove('light', 'dark')
-      root.classList.add(current)
-      document
-        .querySelector("meta[name='theme-color']")
-        ?.setAttribute('content', current === 'dark' ? '#18171d' : '#fff')
-    }
-
-    const handleChange = () => {
-      if (theme === 'system') {
-        applyTheme(mediaQuery.matches ? 'dark' : 'light')
-      }
-    }
-
-    applyTheme(resolvedTheme)
-    mediaQuery.addEventListener('change', handleChange)
-
-    return () => mediaQuery.removeEventListener('change', handleChange)
-  }, [theme, resolvedTheme])
+    root.classList.remove('light', 'dark')
+    root.classList.add(resolvedTheme)
+    document
+      .querySelector("meta[name='theme-color']")
+      ?.setAttribute('content', resolvedTheme === 'dark' ? '#18171d' : '#fff')
+  }, [resolvedTheme])
 
   const setTheme = (next: Theme) => {
     if (typeof window !== 'undefined') {

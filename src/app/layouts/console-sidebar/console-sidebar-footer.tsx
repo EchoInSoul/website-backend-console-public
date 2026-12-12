@@ -8,6 +8,7 @@ import {
   User,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { Avatar, AvatarFallback } from '#/components/ui/avatar'
 import {
   DropdownMenu,
@@ -28,6 +29,11 @@ import {
   SidebarMenuItem,
   SidebarTrigger,
 } from '#/components/ui/sidebar'
+import { i18n } from '#/integrations/i18n/i18n'
+import { useLocale } from '#/integrations/i18n/use-locale'
+import { useTheme } from '#/integrations/theme/use-theme'
+import type { Locale } from '#/integrations/i18n/i18n'
+import type { Theme } from '#/integrations/theme/use-theme'
 
 const THEME_OPTIONS = [
   { value: 'light', label: 'common.theme.light', Icon: Sun },
@@ -40,13 +46,67 @@ const LANGUAGE_OPTIONS = [
   { value: 'en', label: 'common.language.en' },
 ] as const
 
+type ConsoleSidebarFooterProps = {
+  onLogout: () => void
+  logoutPending: boolean
+}
+
 function keepMenuOpen(event: Event) {
   event.preventDefault()
 }
 
-export function ConsoleSidebarFooter() {
+function isTheme(value: string): value is Theme {
+  return THEME_OPTIONS.some((option) => option.value === value)
+}
+
+function isLocale(value: string): value is Locale {
+  return LANGUAGE_OPTIONS.some((option) => option.value === value)
+}
+
+export function ConsoleSidebarFooter({
+  onLogout,
+  logoutPending,
+}: ConsoleSidebarFooterProps) {
   const { t } = useTranslation()
+  const { locale, setLocale } = useLocale()
+  const { theme, setTheme } = useTheme()
   const displayName = t('layout.author.placeholderName')
+
+  async function handleLocaleChange(nextLocale: string) {
+    if (!isLocale(nextLocale) || nextLocale === locale) {
+      return
+    }
+
+    try {
+      await setLocale(nextLocale)
+    } catch {
+      toast.info(i18n.t('common.language.switchFailed'))
+      return
+    }
+
+    toast.info(
+      i18n.t('common.language.switchedTo', {
+        language: i18n.t(
+          nextLocale === 'zh-CN'
+            ? 'common.language.zhCN'
+            : 'common.language.en',
+        ),
+      }),
+    )
+  }
+
+  function handleThemeChange(nextTheme: string) {
+    if (!isTheme(nextTheme) || nextTheme === theme) {
+      return
+    }
+
+    setTheme(nextTheme)
+    toast.info(
+      t('common.theme.switchedTo', {
+        theme: t(`common.theme.${nextTheme}`),
+      }),
+    )
+  }
 
   return (
     <SidebarFooter className="mt-auto h-[60px] border-t p-2">
@@ -89,7 +149,10 @@ export function ConsoleSidebarFooter() {
                       sideOffset={12}
                       className="flex w-52 flex-col gap-1 rounded-[7px] p-2"
                     >
-                      <DropdownMenuRadioGroup value="system">
+                      <DropdownMenuRadioGroup
+                        value={theme}
+                        onValueChange={handleThemeChange}
+                      >
                         {THEME_OPTIONS.map(({ value, label, Icon }) => (
                           <DropdownMenuRadioItem
                             key={value}
@@ -114,7 +177,12 @@ export function ConsoleSidebarFooter() {
                       sideOffset={12}
                       className="flex w-52 flex-col gap-1 rounded-[7px] p-2"
                     >
-                      <DropdownMenuRadioGroup value="zh-CN">
+                      <DropdownMenuRadioGroup
+                        value={locale}
+                        onValueChange={(value) =>
+                          void handleLocaleChange(value)
+                        }
+                      >
                         {LANGUAGE_OPTIONS.map(({ value, label }) => (
                           <DropdownMenuRadioItem
                             key={value}
@@ -135,9 +203,20 @@ export function ConsoleSidebarFooter() {
                     <User className="text-foreground" aria-hidden="true" />
                     <span>{t('layout.author.profile')}</span>
                   </DropdownMenuItem>
-                  <DropdownMenuItem className="rounded-[7px] px-3 py-2.5">
+                  <DropdownMenuItem
+                    className="rounded-[7px] px-3 py-2.5"
+                    disabled={logoutPending}
+                    onSelect={(event) => {
+                      event.preventDefault()
+                      onLogout()
+                    }}
+                  >
                     <LogOut className="text-foreground" aria-hidden="true" />
-                    <span>{t('layout.author.logout')}</span>
+                    <span>
+                      {logoutPending
+                        ? t('auth.logout.pending')
+                        : t('layout.author.logout')}
+                    </span>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>

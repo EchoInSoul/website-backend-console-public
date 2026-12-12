@@ -22,6 +22,7 @@
     "language": {
       "toggle": "切换语言",
       "switchedTo": "语言已切换为{{language}}",
+      "switchFailed": "语言切换失败，请稍后重试。",
       "zhCN": "中文",
       "en": "English"
     }
@@ -48,6 +49,10 @@
     "sessionExpired": "登录状态已失效，请重新登录。",
     "sessionCheckFailed": "登录状态验证失败，请重新登录。",
     "serviceUnavailableTitle": "服务暂时不可用",
+    "logout": {
+      "pending": "正在退出登录…",
+      "failed": "退出登录失败，请稍后重试。"
+    },
     "login": {
       "pageTitle": "Console 登录",
       "title": "登录",

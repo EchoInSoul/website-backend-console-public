@@ -1,3 +1,4 @@
+export { useLogoutMutation } from './api/auth-mutations'
 export {
   currentUserQueryOptions,
   csrfSyncQueryOptions,

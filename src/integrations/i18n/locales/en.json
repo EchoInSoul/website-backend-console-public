@@ -22,6 +22,7 @@
     "language": {
       "toggle": "Switch language",
       "switchedTo": "Language switched to {{language}}",
+      "switchFailed": "Failed to switch language. Please try again.",
       "zhCN": "Chinese",
       "en": "English"
     }
@@ -48,6 +49,10 @@
     "sessionExpired": "Your session has expired. Please sign in again.",
     "sessionCheckFailed": "Unable to verify your session. Please sign in again.",
     "serviceUnavailableTitle": "Service temporarily unavailable",
+    "logout": {
+      "pending": "Signing out…",
+      "failed": "Failed to sign out. Please try again."
+    },
     "login": {
       "pageTitle": "Console Sign In",
       "title": "Login",

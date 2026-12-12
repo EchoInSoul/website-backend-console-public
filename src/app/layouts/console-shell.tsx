@@ -9,7 +9,12 @@ import {
 import { ConsoleSidebarFooter } from './console-sidebar/console-sidebar-footer'
 import { ConsoleSidebarNav } from './console-sidebar/console-sidebar-nav'
 
-export function ConsoleShell() {
+type ConsoleShellProps = {
+  onLogout: () => void
+  logoutPending: boolean
+}
+
+export function ConsoleShell({ onLogout, logoutPending }: ConsoleShellProps) {
   return (
     <SidebarProvider defaultOpen>
       <Sidebar collapsible="icon" variant="sidebar">
@@ -17,7 +22,10 @@ export function ConsoleShell() {
         <SidebarContent>
           <ConsoleSidebarNav />
         </SidebarContent>
-        <ConsoleSidebarFooter />
+        <ConsoleSidebarFooter
+          onLogout={onLogout}
+          logoutPending={logoutPending}
+        />
       </Sidebar>
       <SidebarInset className="min-h-svh">
         <header className="relative z-50 h-[60px] after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-border">
