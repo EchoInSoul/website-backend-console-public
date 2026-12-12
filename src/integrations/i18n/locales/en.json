@@ -1,6 +1,8 @@
 {
   "common": {
     "close": "Close",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
     "apiRequestError": "API request failed",
     "serviceUnavailable": "Service unavailable",
     "notFoundTitle": "Page not found",

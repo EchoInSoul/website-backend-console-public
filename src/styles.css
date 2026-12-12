@@ -114,6 +114,53 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+@theme inline {
+  --animate-dialog-in: dialog-in 160ms ease-out;
+  --animate-dialog-backdrop-in: dialog-backdrop-in 160ms ease-out;
+  --animate-dialog-out: dialog-out 160ms ease-in;
+  --animate-dialog-backdrop-out: dialog-backdrop-out 160ms ease-in;
+
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes dialog-backdrop-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes dialog-out {
+    from {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: translateY(8px) scale(0.97);
+    }
+  }
+
+  @keyframes dialog-backdrop-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -220,5 +267,14 @@
   .sidebar-panel {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-dialog-in,
+  .animate-dialog-out,
+  .animate-dialog-backdrop-in,
+  .animate-dialog-backdrop-out {
+    animation: none !important;
   }
 }
