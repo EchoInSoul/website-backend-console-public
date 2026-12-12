@@ -10,11 +10,18 @@ import { ConsoleSidebarFooter } from './console-sidebar/console-sidebar-footer'
 import { ConsoleSidebarNav } from './console-sidebar/console-sidebar-nav'
 
 type ConsoleShellProps = {
+  authorName: string
+  authorAvatarUrl: string | null
   onLogout: () => void
   logoutPending: boolean
 }
 
-export function ConsoleShell({ onLogout, logoutPending }: ConsoleShellProps) {
+export function ConsoleShell({
+  authorName,
+  authorAvatarUrl,
+  onLogout,
+  logoutPending,
+}: ConsoleShellProps) {
   return (
     <SidebarProvider defaultOpen>
       <Sidebar collapsible="icon" variant="sidebar">
@@ -23,6 +30,8 @@ export function ConsoleShell({ onLogout, logoutPending }: ConsoleShellProps) {
           <ConsoleSidebarNav />
         </SidebarContent>
         <ConsoleSidebarFooter
+          authorName={authorName}
+          authorAvatarUrl={authorAvatarUrl}
           onLogout={onLogout}
           logoutPending={logoutPending}
         />

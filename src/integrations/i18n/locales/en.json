@@ -51,7 +51,11 @@
     "serviceUnavailableTitle": "Service temporarily unavailable",
     "logout": {
       "pending": "Signing out…",
-      "failed": "Failed to sign out. Please try again."
+      "failed": "Failed to sign out. Please try again.",
+      "success": "You have been signed out.",
+      "confirmTitle": "Sign out?",
+      "confirmDescription": "Are you sure you want to sign out of the current account?",
+      "confirmAction": "Sign out"
     },
     "login": {
       "pageTitle": "Console Sign In",

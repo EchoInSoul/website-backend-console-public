@@ -51,7 +51,11 @@
     "serviceUnavailableTitle": "服务暂时不可用",
     "logout": {
       "pending": "正在退出登录…",
-      "failed": "退出登录失败，请稍后重试。"
+      "failed": "退出登录失败，请稍后重试。",
+      "success": "登录已退出。",
+      "confirmTitle": "确认退出登录？",
+      "confirmDescription": "确定要退出当前登录账号吗？",
+      "confirmAction": "确认退出"
     },
     "login": {
       "pageTitle": "Console 登录",

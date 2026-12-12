@@ -19,6 +19,21 @@ const mocks = vi.hoisted(() => ({
   toastInfo: vi.fn(),
 }))
 
+type ImageMode = 'load' | 'error'
+
+let imageMode: ImageMode = 'load'
+
+class MockImage {
+  complete = true
+  crossOrigin: string | null = null
+  naturalWidth = imageMode === 'load' ? 1 : 0
+  referrerPolicy = ''
+
+  addEventListener() {}
+  removeEventListener() {}
+  set src(_value: string) {}
+}
+
 vi.mock('#/integrations/i18n/i18n', () => ({
   i18n: { t: mocks.i18nT },
 }))
@@ -77,13 +92,22 @@ function stubResizeObserver() {
   )
 }
 
+function stubImage(mode: ImageMode = 'load') {
+  imageMode = mode
+  vi.stubGlobal('Image', MockImage)
+}
+
 function renderFooter(overrides?: {
+  authorName?: string
+  authorAvatarUrl?: string | null
   onLogout?: () => void
   logoutPending?: boolean
 }) {
   return render(
     <SidebarProvider defaultOpen>
       <ConsoleSidebarFooter
+        authorName={overrides?.authorName ?? 'Alice'}
+        authorAvatarUrl={overrides?.authorAvatarUrl ?? null}
         onLogout={overrides?.onLogout ?? vi.fn()}
         logoutPending={overrides?.logoutPending ?? false}
       />
@@ -110,6 +134,7 @@ describe('ConsoleSidebarFooter', () => {
     mocks.setLocale.mockResolvedValue(undefined)
     stubMatchMedia(false)
     stubResizeObserver()
+    stubImage()
   })
 
   afterEach(() => {
@@ -126,6 +151,48 @@ describe('ConsoleSidebarFooter', () => {
     expect(
       screen.getByRole('button', { name: 'Toggle Sidebar' }),
     ).toBeInTheDocument()
+  })
+
+  it('renders the author name and fallback avatar', () => {
+    renderFooter({ authorName: 'Alice' })
+
+    expect(screen.getByText('Alice')).toBeInTheDocument()
+    expect(screen.getByText('layout.author.avatarFallback')).toBeInTheDocument()
+    expect(
+      document.querySelector('[data-slot="avatar-image"]'),
+    ).not.toBeInTheDocument()
+  })
+
+  it('renders the avatar image when a url is provided', () => {
+    renderFooter({ authorAvatarUrl: 'https://example.com/avatar.png' })
+
+    expect(
+      document.querySelector('[data-slot="avatar-image"]'),
+    ).toHaveAttribute('src', 'https://example.com/avatar.png')
+  })
+
+  it('falls back to the avatar placeholder when the image fails', () => {
+    stubImage('error')
+
+    renderFooter({ authorAvatarUrl: 'https://example.com/avatar.png' })
+
+    expect(
+      document.querySelector('[data-slot="avatar-image"]'),
+    ).not.toBeInTheDocument()
+    expect(screen.getByText('layout.author.avatarFallback')).toBeInTheDocument()
+  })
+
+  it('uses the author name in the account tooltip', async () => {
+    renderFooter({ authorName: 'Alice' })
+
+    const user = userEvent.setup()
+    await user.hover(
+      screen.getByRole('button', { name: 'layout.author.openMenu' }),
+    )
+
+    expect(
+      await screen.findByRole('tooltip', { hidden: true }),
+    ).toHaveTextContent('Alice')
   })
 
   it('reflects the current locale and switches language', async () => {
@@ -206,7 +273,7 @@ describe('ConsoleSidebarFooter', () => {
     expect(mocks.toastInfo).toHaveBeenCalledWith('common.theme.switchedTo')
   })
 
-  it('invokes the logout callback without closing the menu', async () => {
+  it('requests logout and lets the menu close', async () => {
     const onLogout = vi.fn()
     renderFooter({ onLogout })
     const user = await openAccountMenu()
@@ -216,7 +283,9 @@ describe('ConsoleSidebarFooter', () => {
     )
 
     expect(onLogout).toHaveBeenCalledOnce()
-    expect(screen.getByRole('menu')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument(),
+    )
   })
 
   it('disables the logout item and shows the pending label while logging out', async () => {

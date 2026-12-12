@@ -9,7 +9,7 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { Avatar, AvatarFallback } from '#/components/ui/avatar'
+import { Avatar, AvatarFallback, AvatarImage } from '#/components/ui/avatar'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -47,6 +47,8 @@ const LANGUAGE_OPTIONS = [
 ] as const
 
 type ConsoleSidebarFooterProps = {
+  authorName: string
+  authorAvatarUrl: string | null
   onLogout: () => void
   logoutPending: boolean
 }
@@ -64,13 +66,14 @@ function isLocale(value: string): value is Locale {
 }
 
 export function ConsoleSidebarFooter({
+  authorName,
+  authorAvatarUrl,
   onLogout,
   logoutPending,
 }: ConsoleSidebarFooterProps) {
   const { t } = useTranslation()
   const { locale, setLocale } = useLocale()
   const { theme, setTheme } = useTheme()
-  const displayName = t('layout.author.placeholderName')
 
   async function handleLocaleChange(nextLocale: string) {
     if (!isLocale(nextLocale) || nextLocale === locale) {
@@ -118,19 +121,20 @@ export function ConsoleSidebarFooter({
                 <DropdownMenuTrigger asChild>
                   <SidebarMenuButton
                     size="lg"
-                    tooltip={displayName}
+                    tooltip={authorName}
                     aria-label={t('layout.author.openMenu')}
                     className="h-11 px-2 py-1.5 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
                   >
                     <Avatar className="size-8 rounded-full" aria-hidden="true">
+                      {authorAvatarUrl ? (
+                        <AvatarImage src={authorAvatarUrl} alt="" />
+                      ) : null}
                       <AvatarFallback className="rounded-full bg-sidebar-accent text-sidebar-accent-foreground">
                         {t('layout.author.avatarFallback')}
                       </AvatarFallback>
                     </Avatar>
                     <div className="grid flex-1 text-start text-sm leading-tight">
-                      <span className="truncate font-medium">
-                        {displayName}
-                      </span>
+                      <span className="truncate font-medium">{authorName}</span>
                     </div>
                   </SidebarMenuButton>
                 </DropdownMenuTrigger>
@@ -206,10 +210,7 @@ export function ConsoleSidebarFooter({
                   <DropdownMenuItem
                     className="rounded-[7px] px-3 py-2.5"
                     disabled={logoutPending}
-                    onSelect={(event) => {
-                      event.preventDefault()
-                      onLogout()
-                    }}
+                    onSelect={() => onLogout()}
                   >
                     <LogOut className="text-foreground" aria-hidden="true" />
                     <span>
