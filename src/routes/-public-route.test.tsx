@@ -48,7 +48,7 @@ describe('public route guard', () => {
     const queryClient = createQueryClient()
     queryClient.setQueryData(currentUserQueryOptions.queryKey, null)
 
-    await expect(requireGuestRoute(queryClient)).resolves.toBeUndefined()
+    await expect(requireGuestRoute(queryClient)).resolves.toBe('allowed')
   })
 
   it('redirects authenticated users away from login and register', async () => {
@@ -71,7 +71,28 @@ describe('public route guard', () => {
     }
 
     try {
-      await expect(requireGuestRoute(queryClient)).resolves.toBeUndefined()
+      await expect(requireGuestRoute(queryClient)).resolves.toBe('allowed')
+    } finally {
+      axiosInstance.defaults.adapter = originalAdapter
+      axiosInstance.defaults.baseURL = originalBaseUrl
+      clearCsrfToken()
+    }
+  })
+
+  it('reports a network error without blocking public pages', async () => {
+    const queryClient = createQueryClient()
+    const originalAdapter = axiosInstance.defaults.adapter
+    const originalBaseUrl = axiosInstance.defaults.baseURL
+    clearCsrfToken()
+
+    axiosInstance.defaults.adapter = async () => {
+      throw new AxiosError('Network Error', 'ERR_NETWORK')
+    }
+
+    try {
+      await expect(requireGuestRoute(queryClient)).resolves.toBe(
+        'network-error',
+      )
     } finally {
       axiosInstance.defaults.adapter = originalAdapter
       axiosInstance.defaults.baseURL = originalBaseUrl

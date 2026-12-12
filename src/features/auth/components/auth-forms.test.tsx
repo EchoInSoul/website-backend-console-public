@@ -1,8 +1,15 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
+import { PublicApiStatusProvider } from '#/integrations/auth/public-api-status'
 import { LoginForm } from './login-form'
 import { RegisterForm } from './register-form'
 import type { ReactNode } from 'react'
@@ -358,5 +365,74 @@ describe('auth form submission', () => {
       expect(toast.info).toHaveBeenLastCalledWith('auth.login.failed'),
     )
     expect(navigateMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('public API unavailable state', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  afterEach(() => {
+    cleanup()
+  })
+
+  it('disables the login submit button', () => {
+    renderWithQuery(
+      <PublicApiStatusProvider unavailable>
+        <LoginForm />
+      </PublicApiStatusProvider>,
+    )
+
+    expect(
+      screen.getByRole('button', { name: 'common.serviceUnavailable' }),
+    ).toBeDisabled()
+  })
+
+  it('disables the register submit button', () => {
+    renderWithQuery(
+      <PublicApiStatusProvider unavailable>
+        <RegisterForm />
+      </PublicApiStatusProvider>,
+    )
+
+    expect(
+      screen.getByRole('button', { name: 'common.serviceUnavailable' }),
+    ).toBeDisabled()
+  })
+
+  it('does not submit the login form when API is unavailable', async () => {
+    const userEventInstance = userEvent.setup()
+    renderWithQuery(
+      <PublicApiStatusProvider unavailable>
+        <LoginForm />
+      </PublicApiStatusProvider>,
+    )
+
+    await userEventInstance.type(
+      screen.getByLabelText('auth.login.email'),
+      user.email,
+    )
+    await userEventInstance.type(
+      screen.getByLabelText('auth.login.password'),
+      'password123',
+    )
+
+    const submit = screen.getByRole('button', {
+      name: 'common.serviceUnavailable',
+    })
+    const form = submit.closest('form')
+
+    if (!form) {
+      throw new Error('Login form not found')
+    }
+
+    fireEvent.submit(form)
+
+    await waitFor(() => {
+      expect(loginMock).not.toHaveBeenCalled()
+      expect(navigateMock).not.toHaveBeenCalled()
+      expect(toast.info).not.toHaveBeenCalled()
+    })
   })
 })

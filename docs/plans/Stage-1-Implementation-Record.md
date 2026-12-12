@@ -249,7 +249,7 @@ Prettier 配置保持 `semi: false`、`singleQuote: true`、`trailingComma: 'all
 ### 修改文件
 
 - `README.md`：完全重写为项目开发文档，包含项目简介、技术栈、架构边界、环境要求（Node engines 与 pnpm）、安装、本地启动、开发命令、质量检查、自动化测试、生产构建、SPA 部署要求（静态资源优先 + 回退 `/_shell.html`）、目录规范入口、AI 约束入口与参考文档。
-- `.cursorrules`：补充项目级 AI 开发约束（SPA-only、技术栈固定、生成文件保护、组件分层、依赖与检查要求），保留 Shadcn 安装说明。
+- `agents.md`：补充项目级 AI 开发约束（SPA-only、技术栈固定、生成文件保护、组件分层、依赖与检查要求），保留 Shadcn 安装说明。
 
 ### 验证结果
 
@@ -257,7 +257,7 @@ Prettier 配置保持 `semi: false`、`singleQuote: true`、`trailingComma: 'all
 - 文档中不再包含 Nitro 部署、Server Functions、Server Routes 或 loader 数据请求示例。
 - Nitro / Server Functions / Server Routes 仅作为禁止事项出现。
 - `pnpm format:check`、`pnpm lint`：通过。
-- 文档链接路径有效（`docs/plans`、`.cursorrules`）。
+- 文档链接路径有效（`docs/plans`、`agents.md`）。
 
 ### 未解决问题
 
@@ -287,7 +287,7 @@ Prettier 配置保持 `semi: false`、`singleQuote: true`、`trailingComma: 'all
 
 ### Nitro 与构建产物
 
-- `package.json`、`pnpm-lock.yaml`、`vite.config.ts`、`README.md`、`.cursorrules` 均无 Nitro 引用。
+- `package.json`、`pnpm-lock.yaml`、`vite.config.ts`、`README.md`、`agents.md` 均无 Nitro 引用。
 - 删除脚手架遗留的 `.output`（Nitro Node Server 产物）。
 - 当前 `dist/` 中无 `nitro.json` 或 `server/index.mjs`；`dist/server/` 仅为预渲染构建产物。
 

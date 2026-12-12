@@ -203,17 +203,33 @@ Query 的 queryFn 应把 TanStack Query 提供的 AbortSignal 传递至生成 AP
 - CSRF Token 若由 JSON 响应返回，应由单独的认证适配层维护；在未确认服务端另有 CSRF Cookie 机制前，不得假设 Axios 内建 XSRF Cookie 读取功能会自动读取 JSON 中的 Token。
 - 不把 Session Cookie 或 CSRF Token 写入 URL、日志或错误遥测。
 
-### 6.3 CSRF Token 建议生命周期
+### 6.3 CSRF Token 生命周期与自动重试
 
-建议将 CSRF Token 放在轻量级、仅内存的认证适配状态中：
+CSRF Token 只存放在轻量级、仅内存的认证适配状态中：
 
 1. 登录成功：从响应读取 Token 并保存到内存。
-2. 页面刷新：先恢复 Session（例如检查当前用户），再调用 CSRF 获取接口恢复 Token；具体先后顺序须依据后端接口实际要求。
+2. 页面刷新：先恢复 Session（检查当前用户），成功后再调用 CSRF 获取接口恢复 Token。
 3. 受保护的写操作：由统一请求层按后端确认的 Header 名称和操作清单附加 Token。
 4. 登出成功或确认 Session 失效：清空 Token，并清理当前用户的私有 Query Cache。
-5. CSRF Token 失效：按错误码识别；刷新 Token 后是否允许自动重试，需由后端保证该请求未产生副作用并在专项设计中明确。默认不自动重放非幂等写请求。
+5. CSRF Token 失效：仅在满足 6.3.1 条件时自动刷新并重试一次。
 
 不要在本阶段提前决定 localStorage、sessionStorage 或 Cookie 存储 CSRF Token。除非后端明确采用可读 CSRF Cookie 方案，否则优先内存管理。
+
+#### 6.3.1 自动重试前提
+
+当前实现不是无条件重放，只有同时满足以下条件才对 `403 CSRF_TOKEN_INVALID` 自动刷新并重试：
+
+- 请求方法不是 `GET` / `HEAD` / `OPTIONS`，且不是登录/注册豁免路径。
+- 请求目标是可信 API Origin 与允许的 API 路径前缀。
+- 错误码明确为 `CSRF_TOKEN_INVALID`，不是其他 403。
+- 当前请求尚未执行过 CSRF 重试；最多重试一次。
+- 请求体可安全重放：JSON、FormData、Blob/File、ArrayBuffer 等允许；Stream / ReadableStream 不自动重试，也不触发刷新。
+- 刷新结果属于当前 Session generation；登录、登出或认证重置后的旧刷新结果不得写入 Token 或重放旧请求。
+- 并发失效请求共享同一个 single-flight 刷新 Promise。
+
+后端保证：受保护写路由的 CSRF 校验在业务 Handler 之前执行，因此 CSRF 失败响应不会代表业务操作已经发生。若后端执行顺序变化，必须立即停止自动重试，改为由业务层显式处理。
+
+刷新失败时传播刷新错误，不把最初的 403 冒充为刷新错误；重试错误也直接传播。刷新失败会清除内存 Token 并清理同步标记，后续写操作需要重新同步或由用户重试。
 
 ### 6.4 CORS 与 Cookie
 

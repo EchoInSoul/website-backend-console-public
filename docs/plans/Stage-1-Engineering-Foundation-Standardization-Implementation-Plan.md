@@ -873,7 +873,7 @@ export function getRouter() {
 **涉及文件：**
 
 - `README.md`
-- `.cursorrules`
+- `agents.md`
 
 #### 8.1 README
 
@@ -907,7 +907,7 @@ SPA 部署文档必须说明：静态服务器需要把应用内部路由回退�
 
 #### 8.2 AI 开发规范
 
-更新 `.cursorrules`。
+更新 `agents.md`。
 
 当前只有 Shadcn 安装说明，需要补充项目基础约束：
 

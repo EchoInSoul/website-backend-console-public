@@ -1,7 +1,10 @@
 import { redirect } from '@tanstack/react-router'
 import { normalizeApiError } from '#/integrations/api/api-error'
 import { csrfSyncQueryOptions, currentUserQueryOptions } from './auth-queries'
+import type { AuthUser } from './auth-api'
 import type { QueryClient } from '@tanstack/react-query'
+
+export type GuestRouteResult = 'allowed' | 'network-error'
 
 export async function requireAuthenticatedRoute(
   queryClient: QueryClient,
@@ -27,10 +30,22 @@ export async function requireAuthenticatedRoute(
 
 export async function requireGuestRoute(
   queryClient: QueryClient,
-): Promise<void> {
-  const user = await queryClient.ensureQueryData(currentUserQueryOptions)
+): Promise<GuestRouteResult> {
+  let user: AuthUser | null | undefined
+
+  try {
+    user = await queryClient.ensureQueryData(currentUserQueryOptions)
+  } catch (error) {
+    if (normalizeApiError(error).status === undefined) {
+      return 'network-error'
+    }
+
+    throw error
+  }
 
   if (user) {
     throw redirect({ to: '/', replace: true })
   }
+
+  return 'allowed'
 }

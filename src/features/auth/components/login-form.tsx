@@ -15,6 +15,7 @@ import {
 import { Input } from '#/components/ui/input'
 import { normalizeApiError } from '#/integrations/api/api-error'
 import { cn } from '#/lib/utils'
+import { usePublicApiUnavailable } from '#/integrations/auth/public-api-status'
 import { useLoginMutation } from '../api/auth-mutations'
 import { createLoginFormSchema } from '../schemas/login-schema'
 import type { FieldErrors } from 'react-hook-form'
@@ -45,6 +46,7 @@ export function LoginForm({ className }: LoginFormProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const loginMutation = useLoginMutation()
+  const apiUnavailable = usePublicApiUnavailable()
   const formSchema = useMemo(() => createLoginFormSchema(t), [t])
 
   const form = useForm<LoginFormValues>({
@@ -56,7 +58,7 @@ export function LoginForm({ className }: LoginFormProps) {
   })
 
   async function onSubmit(values: LoginFormValues) {
-    if (loginMutation.isPending) {
+    if (apiUnavailable || loginMutation.isPending) {
       return
     }
 
@@ -127,11 +129,13 @@ export function LoginForm({ className }: LoginFormProps) {
         <Button
           type="submit"
           className="rounded-[7px]"
-          disabled={loginMutation.isPending}
+          disabled={apiUnavailable || loginMutation.isPending}
         >
-          {loginMutation.isPending
-            ? t('auth.login.submitting')
-            : t('auth.login.submit')}
+          {apiUnavailable
+            ? t('common.serviceUnavailable')
+            : loginMutation.isPending
+              ? t('auth.login.submitting')
+              : t('auth.login.submit')}
         </Button>
       </form>
     </Form>

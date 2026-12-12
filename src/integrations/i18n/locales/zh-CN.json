@@ -1,5 +1,7 @@
 {
   "common": {
+    "apiRequestError": "API 请求失败",
+    "serviceUnavailable": "服务不可用",
     "password": {
       "show": "显示密码",
       "hide": "隐藏密码"

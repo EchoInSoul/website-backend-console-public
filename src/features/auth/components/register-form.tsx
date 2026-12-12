@@ -15,6 +15,7 @@ import {
 import { Input } from '#/components/ui/input'
 import { normalizeApiError } from '#/integrations/api/api-error'
 import { cn } from '#/lib/utils'
+import { usePublicApiUnavailable } from '#/integrations/auth/public-api-status'
 import { useRegisterMutation } from '../api/auth-mutations'
 import { createRegisterFormSchema } from '../schemas/register-schema'
 import type { FieldErrors } from 'react-hook-form'
@@ -41,6 +42,7 @@ export function RegisterForm({ className }: RegisterFormProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const registerMutation = useRegisterMutation()
+  const apiUnavailable = usePublicApiUnavailable()
   const formSchema = useMemo(() => createRegisterFormSchema(t), [t])
 
   const form = useForm<RegisterFormValues>({
@@ -54,7 +56,7 @@ export function RegisterForm({ className }: RegisterFormProps) {
   })
 
   async function onSubmit(values: RegisterFormValues) {
-    if (registerMutation.isPending) {
+    if (apiUnavailable || registerMutation.isPending) {
       return
     }
 
@@ -167,11 +169,13 @@ export function RegisterForm({ className }: RegisterFormProps) {
         <Button
           type="submit"
           className="rounded-[7px]"
-          disabled={registerMutation.isPending}
+          disabled={apiUnavailable || registerMutation.isPending}
         >
-          {registerMutation.isPending
-            ? t('auth.register.submitting')
-            : t('auth.register.submit')}
+          {apiUnavailable
+            ? t('common.serviceUnavailable')
+            : registerMutation.isPending
+              ? t('auth.register.submitting')
+              : t('auth.register.submit')}
         </Button>
       </form>
     </Form>

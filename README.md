@@ -163,7 +163,7 @@ docs/                    工程规范、阶段计划与实施记录
 
 ## AI 辅助开发约束入口
 
-AI 编码约束见 [.cursorrules](./.cursorrules)。
+AI 编码约束见 [agents.md](./agents.md)。
 
 ## 参考文档
 

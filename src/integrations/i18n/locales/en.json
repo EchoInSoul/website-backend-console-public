@@ -1,5 +1,7 @@
 {
   "common": {
+    "apiRequestError": "API request failed",
+    "serviceUnavailable": "Service unavailable",
     "password": {
       "show": "Show password",
       "hide": "Hide password"
