@@ -7,6 +7,12 @@ import {
   getCsrfToken,
   setCsrfToken,
 } from '#/integrations/auth/csrf-token'
+import {
+  clearSessionEstablished,
+  clearSessionExpiredNotice,
+  hasSessionExpiredNotice,
+  markSessionEstablished,
+} from '#/integrations/auth/session-notice'
 import { getSessionStatus, requireAuthenticatedRoute } from '#/features/auth'
 import type { AuthUser } from '#/features/auth'
 import type { AxiosAdapter, AxiosResponse } from 'axios'
@@ -69,12 +75,16 @@ function httpError(
 describe('root auth guard', () => {
   beforeEach(() => {
     clearCsrfToken()
+    clearSessionEstablished()
+    clearSessionExpiredNotice()
     axiosInstance.defaults.adapter = originalAdapter
     axiosInstance.defaults.baseURL = originalBaseUrl
   })
 
   afterEach(() => {
     clearCsrfToken()
+    clearSessionEstablished()
+    clearSessionExpiredNotice()
     axiosInstance.defaults.adapter = originalAdapter
     axiosInstance.defaults.baseURL = originalBaseUrl
   })
@@ -122,6 +132,22 @@ describe('root auth guard', () => {
       options: { to: '/login', replace: true },
     })
     expect(getCsrfToken()).toBeNull()
+    expect(hasSessionExpiredNotice()).toBe(false)
+  })
+
+  it('flags an expired notice when a previously established session is gone', async () => {
+    markSessionEstablished()
+
+    axiosInstance.defaults.adapter = async (config) => {
+      throw httpError(config, 401, 'AUTH_REQUIRED')
+    }
+
+    await expect(
+      requireAuthenticatedRoute(createQueryClient()),
+    ).rejects.toMatchObject({
+      options: { to: '/login', replace: true },
+    })
+    expect(hasSessionExpiredNotice()).toBe(true)
   })
 
   it('allows an authenticated user and restores CSRF', async () => {

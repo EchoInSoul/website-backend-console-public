@@ -281,7 +281,7 @@ axiosInstance.interceptors.response.use(undefined, async (error: unknown) => {
 
   if (config && isTrustedCsrfTarget(config) && isAuthRequiredError(error)) {
     clearCsrfToken()
-    notifyAuthInvalidated()
+    notifyAuthInvalidated({ url: config.url, method: config.method })
   }
 
   if (

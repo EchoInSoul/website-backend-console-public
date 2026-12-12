@@ -1,23 +1,56 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
+import { useRouter } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { authKeys } from '#/integrations/auth/auth-keys'
 import {
   subscribeToAuthInvalidation,
   subscribeToCsrfTokenCleared,
 } from '#/integrations/auth/auth-events'
+import {
+  hasEstablishedSession,
+  isLogoutInProgress,
+  markSessionExpiredNotice,
+} from '#/integrations/auth/session-notice'
+
+const PUBLIC_PATHS = new Set(['/login', '/register'])
+
+function isCurrentUserRequest(url: string | undefined): boolean {
+  return url?.includes('/user/me') ?? false
+}
 
 export function AuthSessionBridge() {
   const queryClient = useQueryClient()
+  const router = useRouter()
+  const navigatingRef = useRef(false)
 
   useEffect(() => {
-    const unsubscribeAuth = subscribeToAuthInvalidation(() => {
+    const unsubscribeAuth = subscribeToAuthInvalidation((source) => {
       void queryClient
         .cancelQueries({ queryKey: authKeys.currentUser })
         .catch(() => undefined)
       queryClient.setQueryData(authKeys.currentUser, null)
       queryClient.removeQueries({ queryKey: authKeys.csrf })
-      // Future user-scoped Feature queries must be registered here (or in a
-      // shared user-cache registry) when those caches are introduced.
+
+      if (isLogoutInProgress()) {
+        return
+      }
+
+      if (hasEstablishedSession()) {
+        markSessionExpiredNotice()
+      }
+
+      if (
+        isCurrentUserRequest(source.url) ||
+        PUBLIC_PATHS.has(router.state.location.pathname) ||
+        navigatingRef.current
+      ) {
+        return
+      }
+
+      navigatingRef.current = true
+      void router.navigate({ to: '/login', replace: true }).finally(() => {
+        navigatingRef.current = false
+      })
     })
     const unsubscribeCsrf = subscribeToCsrfTokenCleared(() => {
       queryClient.removeQueries({ queryKey: authKeys.csrf })
@@ -27,7 +60,7 @@ export function AuthSessionBridge() {
       unsubscribeAuth()
       unsubscribeCsrf()
     }
-  }, [queryClient])
+  }, [queryClient, router])
 
   return null
 }

@@ -24,6 +24,7 @@
     }
   },
   "auth": {
+    "sessionExpired": "登录状态已失效，请重新登录。",
     "sessionCheckFailed": "登录状态验证失败，请重新登录。",
     "serviceUnavailableTitle": "服务暂时不可用",
     "login": {

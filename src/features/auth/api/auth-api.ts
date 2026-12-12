@@ -13,6 +13,13 @@ import {
   getSessionGeneration,
   setCsrfToken,
 } from '#/integrations/auth/csrf-token'
+import {
+  beginLogout,
+  cancelLogout,
+  clearSessionExpiredNotice,
+  finishLogout,
+  markSessionEstablished,
+} from '#/integrations/auth/session-notice'
 import type {
   GetApiV1UserMe200DataUser,
   PostApiV1UserAuthLogin200Data,
@@ -84,6 +91,8 @@ export async function fetchCurrentUser(): Promise<AuthUser | null> {
       throw new InvalidAuthUserResponseError()
     }
 
+    markSessionEstablished()
+
     return user
   } catch (error) {
     const apiError = normalizeApiError(error)
@@ -101,6 +110,8 @@ export async function login(input: LoginInput): Promise<LoginResult> {
 
   beginSession()
   setCsrfToken(response.data.csrfToken)
+  clearSessionExpiredNotice()
+  markSessionEstablished()
 
   return response.data
 }
@@ -114,12 +125,16 @@ export async function register(input: RegisterInput): Promise<RegisterResult> {
 export async function logout(): Promise<void> {
   const generation = getSessionGeneration()
 
+  beginLogout()
+
   try {
     await postApiV1UserAuthLogout()
   } catch (error) {
     const apiError = normalizeApiError(error)
 
     if (apiError.status === 401 && apiError.code === 'AUTH_REQUIRED') {
+      finishLogout()
+
       if (getSessionGeneration() === generation) {
         clearCsrfToken()
       }
@@ -127,8 +142,12 @@ export async function logout(): Promise<void> {
       return
     }
 
+    cancelLogout()
+
     throw error
   }
+
+  finishLogout()
 
   if (getSessionGeneration() === generation) {
     clearCsrfToken()

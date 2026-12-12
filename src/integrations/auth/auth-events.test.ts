@@ -23,6 +23,20 @@ describe('auth events', () => {
     unsubscribeHealthy()
   })
 
+  it('passes the invalidation source to listeners', () => {
+    const listener = vi.fn()
+    const unsubscribe = subscribeToAuthInvalidation(listener)
+
+    notifyAuthInvalidated({ url: '/api/v1/orders', method: 'get' })
+
+    expect(listener).toHaveBeenCalledWith({
+      url: '/api/v1/orders',
+      method: 'get',
+    })
+
+    unsubscribe()
+  })
+
   it('keeps auth invalidation and CSRF-cleared channels separate', () => {
     const authListener = vi.fn()
     const csrfListener = vi.fn()

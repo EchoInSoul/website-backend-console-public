@@ -1,0 +1,84 @@
+const SESSION_ESTABLISHED_KEY = 'auth:session-established'
+const SESSION_EXPIRED_NOTICE_KEY = 'auth:session-expired-notice'
+
+let logoutInProgress = false
+
+function readStorage(key: string): string | null {
+  try {
+    return window.sessionStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+function writeStorage(key: string, value: string): void {
+  try {
+    window.sessionStorage.setItem(key, value)
+  } catch {
+    // Storage may be unavailable in private browsing or restricted contexts.
+  }
+}
+
+function removeStorage(key: string): void {
+  try {
+    window.sessionStorage.removeItem(key)
+  } catch {
+    // Storage may be unavailable in private browsing or restricted contexts.
+  }
+}
+
+export function markSessionEstablished(): void {
+  writeStorage(SESSION_ESTABLISHED_KEY, 'true')
+}
+
+export function hasEstablishedSession(): boolean {
+  return readStorage(SESSION_ESTABLISHED_KEY) === 'true'
+}
+
+export function clearSessionEstablished(): void {
+  removeStorage(SESSION_ESTABLISHED_KEY)
+}
+
+export function markSessionExpiredNotice(): void {
+  if (!hasEstablishedSession()) {
+    return
+  }
+
+  writeStorage(SESSION_EXPIRED_NOTICE_KEY, 'pending')
+}
+
+export function hasSessionExpiredNotice(): boolean {
+  return readStorage(SESSION_EXPIRED_NOTICE_KEY) === 'pending'
+}
+
+export function consumeSessionExpiredNotice(): boolean {
+  if (!hasSessionExpiredNotice()) {
+    return false
+  }
+
+  removeStorage(SESSION_EXPIRED_NOTICE_KEY)
+
+  return true
+}
+
+export function clearSessionExpiredNotice(): void {
+  removeStorage(SESSION_EXPIRED_NOTICE_KEY)
+}
+
+export function beginLogout(): void {
+  logoutInProgress = true
+}
+
+export function isLogoutInProgress(): boolean {
+  return logoutInProgress
+}
+
+export function finishLogout(): void {
+  logoutInProgress = false
+  clearSessionEstablished()
+  clearSessionExpiredNotice()
+}
+
+export function cancelLogout(): void {
+  logoutInProgress = false
+}

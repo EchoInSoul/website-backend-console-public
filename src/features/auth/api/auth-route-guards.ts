@@ -1,4 +1,8 @@
 import { redirect } from '@tanstack/react-router'
+import {
+  hasEstablishedSession,
+  markSessionExpiredNotice,
+} from '#/integrations/auth/session-notice'
 import { csrfSyncQueryOptions, currentUserQueryOptions } from './auth-queries'
 import type { QueryClient } from '@tanstack/react-query'
 
@@ -37,7 +41,13 @@ export async function getSessionStatus(
 export async function requireAuthenticatedRoute(
   queryClient: QueryClient,
 ): Promise<void> {
-  if ((await getSessionStatus(queryClient)) !== 'authenticated') {
+  const status = await getSessionStatus(queryClient)
+
+  if (status === 'unauthenticated' && hasEstablishedSession()) {
+    markSessionExpiredNotice()
+  }
+
+  if (status !== 'authenticated') {
     throw loginRedirect()
   }
 }

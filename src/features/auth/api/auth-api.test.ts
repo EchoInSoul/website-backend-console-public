@@ -14,6 +14,14 @@ import {
   setCsrfToken,
 } from '#/integrations/auth/csrf-token'
 import {
+  clearSessionEstablished,
+  clearSessionExpiredNotice,
+  hasEstablishedSession,
+  hasSessionExpiredNotice,
+  markSessionEstablished,
+  markSessionExpiredNotice,
+} from '#/integrations/auth/session-notice'
+import {
   InvalidAuthUserResponseError,
   fetchCurrentUser,
   login,
@@ -46,6 +54,8 @@ const user: AuthUser = {
 describe('auth API', () => {
   beforeEach(() => {
     clearCsrfToken()
+    clearSessionEstablished()
+    clearSessionExpiredNotice()
     vi.clearAllMocks()
   })
 
@@ -58,6 +68,19 @@ describe('auth API', () => {
       login({ email: user.email, password: 'password' }),
     ).resolves.toEqual({ user, csrfToken: 'csrf-token' })
     expect(getCsrfToken()).toBe('csrf-token')
+    expect(hasEstablishedSession()).toBe(true)
+  })
+
+  it('clears an expired notice when login succeeds', async () => {
+    markSessionEstablished()
+    markSessionExpiredNotice()
+    vi.mocked(postApiV1UserAuthLogin).mockResolvedValue({
+      data: { user, csrfToken: 'csrf-token' },
+    })
+
+    await login({ email: user.email, password: 'password' })
+
+    expect(hasSessionExpiredNotice()).toBe(false)
   })
 
   it('keeps an existing token when login fails with invalid credentials', async () => {
@@ -84,10 +107,11 @@ describe('auth API', () => {
     expect(getSessionGeneration()).toBe(generation)
   })
 
-  it('returns the current user', async () => {
+  it('returns the current user and records an established session', async () => {
     vi.mocked(getApiV1UserMe).mockResolvedValue({ data: { user } })
 
     await expect(fetchCurrentUser()).resolves.toEqual(user)
+    expect(hasEstablishedSession()).toBe(true)
   })
 
   it('treats a 401 AUTH_REQUIRED response as unauthenticated', async () => {
@@ -168,18 +192,24 @@ describe('auth API', () => {
     expect(getCsrfToken()).toBeNull()
   })
 
-  it('logs out and clears the CSRF token', async () => {
+  it('logs out and clears the CSRF token and session markers', async () => {
     setCsrfToken('csrf-token')
+    markSessionEstablished()
+    markSessionExpiredNotice()
     vi.mocked(postApiV1UserAuthLogout).mockResolvedValue(undefined)
 
     await logout()
 
     expect(postApiV1UserAuthLogout).toHaveBeenCalledOnce()
     expect(getCsrfToken()).toBeNull()
+    expect(hasEstablishedSession()).toBe(false)
+    expect(hasSessionExpiredNotice()).toBe(false)
   })
 
   it('treats logout AUTH_REQUIRED as a completed logout', async () => {
     setCsrfToken('csrf-token')
+    markSessionEstablished()
+    markSessionExpiredNotice()
     vi.mocked(postApiV1UserAuthLogout).mockRejectedValue({
       isAxiosError: true,
       message: 'Authentication required',
@@ -196,20 +226,28 @@ describe('auth API', () => {
 
     await expect(logout()).resolves.toBeUndefined()
     expect(getCsrfToken()).toBeNull()
+    expect(hasEstablishedSession()).toBe(false)
+    expect(hasSessionExpiredNotice()).toBe(false)
   })
 
-  it('preserves the token when logout fails with a network error', async () => {
+  it('preserves the token and markers when logout fails with a network error', async () => {
     setCsrfToken('csrf-token')
+    markSessionEstablished()
+    markSessionExpiredNotice()
     vi.mocked(postApiV1UserAuthLogout).mockRejectedValue(
       new Error('Network unavailable'),
     )
 
     await expect(logout()).rejects.toThrow('Network unavailable')
     expect(getCsrfToken()).toBe('csrf-token')
+    expect(hasEstablishedSession()).toBe(true)
+    expect(hasSessionExpiredNotice()).toBe(true)
   })
 
-  it('preserves the token when logout returns a server error', async () => {
+  it('preserves the token and markers when logout returns a server error', async () => {
     setCsrfToken('csrf-token')
+    markSessionEstablished()
+    markSessionExpiredNotice()
     vi.mocked(postApiV1UserAuthLogout).mockRejectedValue({
       isAxiosError: true,
       message: 'Server error',
@@ -223,6 +261,8 @@ describe('auth API', () => {
 
     await expect(logout()).rejects.toBeDefined()
     expect(getCsrfToken()).toBe('csrf-token')
+    expect(hasEstablishedSession()).toBe(true)
+    expect(hasSessionExpiredNotice()).toBe(true)
   })
 
   it('preserves the token when logout returns INVALID_CREDENTIALS', async () => {

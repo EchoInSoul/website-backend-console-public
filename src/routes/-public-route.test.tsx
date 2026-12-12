@@ -7,6 +7,11 @@ import {
   getCsrfToken,
   setCsrfToken,
 } from '#/integrations/auth/csrf-token'
+import {
+  clearSessionEstablished,
+  clearSessionExpiredNotice,
+  markSessionEstablished,
+} from '#/integrations/auth/session-notice'
 import { Route } from './_public/route'
 import type { AuthUser } from '#/features/auth'
 import type { AxiosAdapter, AxiosResponse } from 'axios'
@@ -83,12 +88,16 @@ function httpError(
 describe('public route beforeLoad', () => {
   beforeEach(() => {
     clearCsrfToken()
+    clearSessionEstablished()
+    clearSessionExpiredNotice()
     axiosInstance.defaults.adapter = originalAdapter
     axiosInstance.defaults.baseURL = originalBaseUrl
   })
 
   afterEach(() => {
     clearCsrfToken()
+    clearSessionEstablished()
+    clearSessionExpiredNotice()
     axiosInstance.defaults.adapter = originalAdapter
     axiosInstance.defaults.baseURL = originalBaseUrl
   })
@@ -122,6 +131,22 @@ describe('public route beforeLoad', () => {
       beforeLoad(createBeforeLoadArgs(createQueryClient())),
     ).resolves.toEqual({
       sessionCheckFailed: false,
+      sessionExpiredNotice: false,
+    })
+  })
+
+  it('flags an expired notice for a previously established session', async () => {
+    markSessionEstablished()
+
+    axiosInstance.defaults.adapter = async (config) => {
+      throw httpError(config, 401, 'AUTH_REQUIRED')
+    }
+
+    await expect(
+      beforeLoad(createBeforeLoadArgs(createQueryClient())),
+    ).resolves.toEqual({
+      sessionCheckFailed: false,
+      sessionExpiredNotice: true,
     })
   })
 
@@ -140,6 +165,7 @@ describe('public route beforeLoad', () => {
       beforeLoad(createBeforeLoadArgs(createQueryClient())),
     ).resolves.toEqual({
       sessionCheckFailed: true,
+      sessionExpiredNotice: false,
     })
     expect(getCsrfToken()).toBe('existing-token')
   })

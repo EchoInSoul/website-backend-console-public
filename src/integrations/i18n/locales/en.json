@@ -24,6 +24,7 @@
     }
   },
   "auth": {
+    "sessionExpired": "Your session has expired. Please sign in again.",
     "sessionCheckFailed": "Unable to verify your session. Please sign in again.",
     "serviceUnavailableTitle": "Service temporarily unavailable",
     "login": {

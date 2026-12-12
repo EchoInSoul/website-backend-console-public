@@ -1,39 +1,59 @@
 type Listener = () => void
 
-const authInvalidationListeners = new Set<Listener>()
-const csrfTokenClearedListeners = new Set<Listener>()
-
-function subscribe(listeners: Set<Listener>, listener: Listener): () => void {
-  listeners.add(listener)
-
-  return () => {
-    listeners.delete(listener)
-  }
+export type AuthInvalidationSource = {
+  url?: string
+  method?: string
 }
 
-function notify(listeners: Set<Listener>): void {
-  for (const listener of [...listeners]) {
+type AuthInvalidationListener = (source: AuthInvalidationSource) => void
+
+const authInvalidationListeners = new Set<AuthInvalidationListener>()
+const csrfTokenClearedListeners = new Set<Listener>()
+
+function notifyInvalidation(source: AuthInvalidationSource): void {
+  for (const listener of [...authInvalidationListeners]) {
     try {
-      listener()
+      listener(source)
     } catch {
       // One listener must not block the remaining listeners.
-      continue
     }
   }
 }
 
-export function subscribeToAuthInvalidation(listener: Listener): () => void {
-  return subscribe(authInvalidationListeners, listener)
+function notifyCsrfCleared(): void {
+  for (const listener of [...csrfTokenClearedListeners]) {
+    try {
+      listener()
+    } catch {
+      // One listener must not block the remaining listeners.
+    }
+  }
 }
 
-export function notifyAuthInvalidated(): void {
-  notify(authInvalidationListeners)
+export function subscribeToAuthInvalidation(
+  listener: AuthInvalidationListener,
+): () => void {
+  authInvalidationListeners.add(listener)
+
+  return () => {
+    authInvalidationListeners.delete(listener)
+  }
+}
+
+export function notifyAuthInvalidated(
+  source: AuthInvalidationSource = {},
+): void {
+  notifyInvalidation(source)
 }
 
 export function subscribeToCsrfTokenCleared(listener: Listener): () => void {
-  return subscribe(csrfTokenClearedListeners, listener)
+  csrfTokenClearedListeners.add(listener)
+
+  return () => {
+    csrfTokenClearedListeners.delete(listener)
+  }
 }
 
 export function notifyCsrfTokenCleared(): void {
-  notify(csrfTokenClearedListeners)
+  notifyCsrfCleared()
 }

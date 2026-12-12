@@ -260,6 +260,7 @@ HTTP 401 + code === 'AUTH_REQUIRED'
 - 健康检查：保留 `health-query.ts`，将 200/503、网络、超时、降级和格式异常归一化为可用性结果；不可用时每 10 秒轮询，恢复后自动停止；仅公开路由用于横幅和禁用提交。
 - 公开路由：使用 `/user/me` + CSRF 做一次完整会话检查；两者都成功时重定向 `/`，验证失败时照常渲染登录/注册 UI 并用 Sonner `info` 提示一次。布局内异步执行健康检查，不可用时只显示现有横幅，不显示独立错误页。
 - 受保护路由：验证 `/user/me` 和 CSRF；任一步失败统一重定向 `/login`，不渲染受保护内容。
+- 会话失效提示：`sessionStorage` 记录当前标签页曾经建立过会话；只有精确 `401 AUTH_REQUIRED` 且存在历史会话时，才生成一次性过期提示。主动退出会清除历史标记和待消费提示，运行期失效由 `AuthSessionBridge` 协调导航。
 - 认证失败：只有 `401 AUTH_REQUIRED` 按现有 CSRF 拦截器清理认证状态；其他错误不主动清除 Token。
 - 已移除：`ProtectedRouteState`、服务不可用整页、身份验证失败整页、通用加载失败页、`PublicAuthUnknownNotice`、受保护路由结果状态和预览路由。
 - 保留：公开页服务不可用横幅、全局 Not Found 页面和框架默认错误处理。
@@ -272,11 +273,14 @@ HTTP 401 + code === 'AUTH_REQUIRED'
 - `src/app/layouts/public-layout.tsx`
 - `src/integrations/auth/public-api-status.tsx`
 - `src/integrations/auth/public-api-unavailable-notice.tsx`
+- `src/integrations/auth/session-notice.ts`
+- `src/integrations/auth/public-session-expired-notice.tsx`
+- `src/app/providers/auth-session-bridge.tsx`
 
 ### 验证
 
 - `pnpm check:full`：通过。
-- 20 个测试文件 / 126 个测试通过。
+- 22 个测试文件 / 141 个测试通过。
 - 生产构建通过；主包约 470 kB，无 500 kB 警告。
 - 后端代码、健康检查契约和生成客户端均未修改。
 
@@ -284,4 +288,5 @@ HTTP 401 + code === 'AUTH_REQUIRED'
 
 - 健康检查 200 只代表检查时刻可用，后续实际请求仍需自行处理 503/网络错误。
 - 公开页会话检查需要 `/user/me` 与 CSRF 都成功才会重定向；验证失败时仍显示登录/注册表单，并用 Sonner `info` 提示，不显示错误页。
+- 用户清除全部网站数据时，`sessionStorage` 中的历史会话标记也会消失，此时无法提示“登录已过期”。
 - 登出 UI、业务页面和完整权限体系仍未实现。
