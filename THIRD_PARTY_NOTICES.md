@@ -52,37 +52,37 @@ For the exact version and full license text of each package, consult the
 installed package's `package.json`, `LICENSE` file, and upstream project.
 This table is not a complete inventory of transitive dependencies.
 
-| Package | Declared license |
-| --- | --- |
-| `@hookform/resolvers` | MIT |
-| `@radix-ui/react-alert-dialog` | MIT |
-| `@radix-ui/react-avatar` | MIT |
-| `@radix-ui/react-dialog` | MIT |
-| `@radix-ui/react-dropdown-menu` | MIT |
-| `@radix-ui/react-label` | MIT |
-| `@radix-ui/react-scroll-area` | MIT |
-| `@radix-ui/react-separator` | MIT |
-| `@radix-ui/react-slot` | MIT |
-| `@radix-ui/react-tooltip` | MIT |
-| `@tailwindcss/vite` | MIT |
-| `@tanstack/react-query` | MIT |
-| `@tanstack/react-router` | MIT |
-| `@tanstack/react-start` | MIT |
-| `axios` | MIT |
-| `class-variance-authority` | Apache-2.0 |
-| `clsx` | MIT |
-| `cmdk` | MIT |
-| `i18next` | MIT |
-| `lucide-react` | ISC |
-| `react` | MIT |
-| `react-dom` | MIT |
-| `react-hook-form` | MIT |
-| `react-i18next` | MIT |
-| `sonner` | MIT |
-| `tailwind-merge` | MIT |
-| `tailwindcss` | MIT |
-| `tw-animate-css` | MIT |
-| `zod` | MIT |
+| Package                         | Declared license |
+| ------------------------------- | ---------------- |
+| `@hookform/resolvers`           | MIT              |
+| `@radix-ui/react-alert-dialog`  | MIT              |
+| `@radix-ui/react-avatar`        | MIT              |
+| `@radix-ui/react-dialog`        | MIT              |
+| `@radix-ui/react-dropdown-menu` | MIT              |
+| `@radix-ui/react-label`         | MIT              |
+| `@radix-ui/react-scroll-area`   | MIT              |
+| `@radix-ui/react-separator`     | MIT              |
+| `@radix-ui/react-slot`          | MIT              |
+| `@radix-ui/react-tooltip`       | MIT              |
+| `@tailwindcss/vite`             | MIT              |
+| `@tanstack/react-query`         | MIT              |
+| `@tanstack/react-router`        | MIT              |
+| `@tanstack/react-start`         | MIT              |
+| `axios`                         | MIT              |
+| `class-variance-authority`      | Apache-2.0       |
+| `clsx`                          | MIT              |
+| `cmdk`                          | MIT              |
+| `i18next`                       | MIT              |
+| `lucide-react`                  | ISC              |
+| `react`                         | MIT              |
+| `react-dom`                     | MIT              |
+| `react-hook-form`               | MIT              |
+| `react-i18next`                 | MIT              |
+| `sonner`                        | MIT              |
+| `tailwind-merge`                | MIT              |
+| `tailwindcss`                   | MIT              |
+| `tw-animate-css`                | MIT              |
+| `zod`                           | MIT              |
 
 ## 3. Distribution requirements
 
