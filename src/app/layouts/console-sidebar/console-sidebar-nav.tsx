@@ -74,6 +74,7 @@ type PanelContentProps = {
   onEnterModule: (item: ConsoleSidebarItem) => void
   onBack: () => void
   pathname: string
+  isAccountActive: boolean
 }
 
 function PanelContent({
@@ -82,6 +83,7 @@ function PanelContent({
   onEnterModule,
   onBack,
   pathname,
+  isAccountActive,
 }: PanelContentProps) {
   if (panel === 'secondary') {
     if (!activeModule?.children) {
@@ -102,6 +104,7 @@ function PanelContent({
       items={CONSOLE_SIDEBAR_ITEMS}
       onEnterModule={onEnterModule}
       pathname={pathname}
+      isAccountActive={isAccountActive}
     />
   )
 }
@@ -110,6 +113,7 @@ type PrimaryNavPanelProps = {
   items: ConsoleSidebarItem[]
   onEnterModule: (item: ConsoleSidebarItem) => void
   pathname: string
+  isAccountActive: boolean
   collapsed?: boolean
 }
 
@@ -117,6 +121,7 @@ function PrimaryNavPanel({
   items,
   onEnterModule,
   pathname,
+  isAccountActive,
   collapsed = false,
 }: PrimaryNavPanelProps) {
   const { t } = useTranslation()
@@ -133,7 +138,7 @@ function PrimaryNavPanel({
             <SidebarMenuItem key={item.id}>
               <SidebarMenuButton
                 asChild
-                isActive={pathname.startsWith('/account/')}
+                isActive={isAccountActive}
                 tooltip={t(item.label)}
                 aria-label={t(item.label)}
                 className={buttonClassName}
@@ -227,6 +232,7 @@ export function ConsoleSidebarNav() {
   })
   const initialAccountPanel =
     ACCOUNT_MODULE !== null && pathname.startsWith('/account/')
+  const isAccountRoute = pathname.startsWith('/account/')
   const [panel, setPanel] = useState<PanelKind>(
     initialAccountPanel ? 'secondary' : 'primary',
   )
@@ -379,6 +385,7 @@ export function ConsoleSidebarNav() {
             items={CONSOLE_SIDEBAR_ITEMS}
             onEnterModule={handleEnterModule}
             pathname={pathname}
+            isAccountActive={isAccountRoute}
             collapsed
           />
         </PanelShell>
@@ -396,6 +403,7 @@ export function ConsoleSidebarNav() {
             onEnterModule={handleEnterModule}
             onBack={handleBackToPrimary}
             pathname={pathname}
+            isAccountActive={panel === 'primary' && isAccountRoute}
           />
         </PanelShell>
       </div>
@@ -421,6 +429,7 @@ export function ConsoleSidebarNav() {
           onEnterModule={handleEnterModule}
           onBack={handleBackToPrimary}
           pathname={pathname}
+          isAccountActive={panel === 'primary' && isAccountRoute}
         />
       </PanelShell>
       <PanelShell panel={transition.to} animation={enteringAnimation} entering>
@@ -430,6 +439,7 @@ export function ConsoleSidebarNav() {
           onEnterModule={handleEnterModule}
           onBack={handleBackToPrimary}
           pathname={pathname}
+          isAccountActive={panel === 'primary' && isAccountRoute}
         />
       </PanelShell>
     </div>

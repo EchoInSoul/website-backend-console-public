@@ -125,6 +125,53 @@ describe('ConsoleSidebarNav real router navigation', () => {
     })
   })
 
+  it('does not flash the Account parent as active while entering the secondary panel', async () => {
+    app = await renderRouterTestApp('/users')
+    const accountLink = await waitForLink('primary', '/account/profile')
+
+    fireEvent.click(accountLink)
+
+    await waitFor(() => {
+      expect(app?.router.state.location.pathname).toBe('/account/profile')
+      expect(document.querySelectorAll('[data-panel]')).toHaveLength(2)
+    })
+
+    expect(
+      document.querySelector(
+        '[data-panel="primary"] a[href="/account/profile"]',
+      ),
+    ).toHaveAttribute('data-active', 'false')
+  })
+
+  it('hands off the active state during the secondary-to-primary transition', async () => {
+    app = await renderRouterTestApp('/account/profile')
+
+    await waitForSettledPanel('secondary')
+    fireEvent.click(screen.getByRole('button', { name: /返回|back/i }))
+
+    await waitFor(() => {
+      expect(document.querySelectorAll('[data-panel]')).toHaveLength(2)
+    })
+
+    expect(
+      document.querySelector(
+        '[data-panel="primary"] a[href="/account/profile"]',
+      ),
+    ).toHaveAttribute('data-active', 'true')
+    expect(
+      document.querySelector(
+        '[data-panel="secondary"] a[href="/account/profile"]',
+      ),
+    ).toHaveAttribute('data-active', 'true')
+
+    await waitForSettledPanel('primary')
+    expect(
+      document.querySelector(
+        '[data-panel="primary"] a[href="/account/profile"]',
+      ),
+    ).toHaveAttribute('data-active', 'true')
+  })
+
   it('keeps the URL when closing the secondary panel and reopens on Account click', async () => {
     app = await renderRouterTestApp('/account/profile')
 
