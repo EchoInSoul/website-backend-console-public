@@ -5,12 +5,12 @@
  * OpenAPI spec version: 1.0.0
  */
 import type {
-  DeleteApiV1MediaId200,
-  GetApiV1Media200,
-  GetApiV1MediaId200,
-  GetApiV1MediaParams,
-  PostApiV1Media201,
-  PostApiV1MediaBody
+  DeleteMedia200,
+  GetMedia200,
+  ListMedia200,
+  ListMediaParams,
+  UploadMedia201,
+  UploadMediaBody
 } from '../model';
 
 import { customInstance } from '../../orval-mutator.ts';
@@ -19,47 +19,47 @@ import { customInstance } from '../../orval-mutator.ts';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
-  export const postApiV1Media = (
-    postApiV1MediaBody: PostApiV1MediaBody,
- options?: SecondParameter<typeof customInstance<PostApiV1Media201>>,) => {const formData = new FormData();
-formData.append(`file`, postApiV1MediaBody.file);
-if(postApiV1MediaBody.access !== undefined) {
- formData.append(`access`, postApiV1MediaBody.access);
+  export const uploadMedia = (
+    uploadMediaBody: UploadMediaBody,
+ options?: SecondParameter<typeof customInstance<UploadMedia201>>,) => {const formData = new FormData();
+formData.append(`file`, uploadMediaBody.file);
+if(uploadMediaBody.access !== undefined) {
+ formData.append(`access`, uploadMediaBody.access);
  }
 
-      return customInstance<PostApiV1Media201>(
+      return customInstance<UploadMedia201>(
       {url: `/api/v1/media`, method: 'POST',
       headers: {'Content-Type': 'multipart/form-data', },
        data: formData
     },
       options);
     }
-  export const getApiV1Media = (
-    params?: GetApiV1MediaParams,
- options?: SecondParameter<typeof customInstance<GetApiV1Media200>>,) => {
-      return customInstance<GetApiV1Media200>(
+  export const listMedia = (
+    params?: ListMediaParams,
+ options?: SecondParameter<typeof customInstance<ListMedia200>>,) => {
+      return customInstance<ListMedia200>(
       {url: `/api/v1/media`, method: 'GET',
         params
     },
       options);
     }
-  export const getApiV1MediaId = (
+  export const getMedia = (
     id: string,
- options?: SecondParameter<typeof customInstance<GetApiV1MediaId200>>,) => {
-      return customInstance<GetApiV1MediaId200>(
+ options?: SecondParameter<typeof customInstance<GetMedia200>>,) => {
+      return customInstance<GetMedia200>(
       {url: `/api/v1/media/${id}`, method: 'GET'
     },
       options);
     }
-  export const deleteApiV1MediaId = (
+  export const deleteMedia = (
     id: string,
- options?: SecondParameter<typeof customInstance<DeleteApiV1MediaId200>>,) => {
-      return customInstance<DeleteApiV1MediaId200>(
+ options?: SecondParameter<typeof customInstance<DeleteMedia200>>,) => {
+      return customInstance<DeleteMedia200>(
       {url: `/api/v1/media/${id}`, method: 'DELETE'
     },
       options);
     }
-  export const getStorageStorageKey = (
+  export const getStorageObject = (
     storageKey: string,
  options?: SecondParameter<typeof customInstance<void>>,) => {
       return customInstance<void>(
@@ -67,8 +67,8 @@ if(postApiV1MediaBody.access !== undefined) {
     },
       options);
     }
-  export type PostApiV1MediaResult = NonNullable<Awaited<ReturnType<typeof postApiV1Media>>>
-export type GetApiV1MediaResult = NonNullable<Awaited<ReturnType<typeof getApiV1Media>>>
-export type GetApiV1MediaIdResult = NonNullable<Awaited<ReturnType<typeof getApiV1MediaId>>>
-export type DeleteApiV1MediaIdResult = NonNullable<Awaited<ReturnType<typeof deleteApiV1MediaId>>>
-export type GetStorageStorageKeyResult = NonNullable<Awaited<ReturnType<typeof getStorageStorageKey>>>
+  export type UploadMediaResult = NonNullable<Awaited<ReturnType<typeof uploadMedia>>>
+export type ListMediaResult = NonNullable<Awaited<ReturnType<typeof listMedia>>>
+export type GetMediaResult = NonNullable<Awaited<ReturnType<typeof getMedia>>>
+export type DeleteMediaResult = NonNullable<Awaited<ReturnType<typeof deleteMedia>>>
+export type GetStorageObjectResult = NonNullable<Awaited<ReturnType<typeof getStorageObject>>>

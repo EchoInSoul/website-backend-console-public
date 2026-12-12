@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
-import { getApiV1Health } from './generated/health/health'
+import { getHealth } from './generated/health/health'
 import { normalizeApiError } from './api-error'
 
 export const healthKeys = {
@@ -75,7 +75,7 @@ export async function fetchHealthResult(
   signal: AbortSignal,
 ): Promise<HealthResult> {
   try {
-    const response = await getApiV1Health({
+    const response = await getHealth({
       signal,
       // The health endpoint is specified as 200/503. Do not treat other 2xx
       // statuses as a healthy service.

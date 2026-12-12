@@ -5,23 +5,23 @@
  * OpenAPI spec version: 1.0.0
  */
 import type {
-  DeleteApiV1AdminUsersIdSessions200,
-  GetApiV1AdminSessions200,
-  GetApiV1AdminSessionsParams,
-  GetApiV1AdminUsers200,
-  GetApiV1AdminUsersId200,
-  GetApiV1AdminUsersIdSessions200,
-  GetApiV1AdminUsersIdSessionsParams,
-  GetApiV1AdminUsersParams,
-  PatchApiV1AdminUsersId200,
-  PatchApiV1AdminUsersIdBody,
-  PatchApiV1AdminUsersIdRole200,
-  PatchApiV1AdminUsersIdRoleBody,
-  PatchApiV1AdminUsersIdStatus200,
-  PatchApiV1AdminUsersIdStatusBody,
-  PostApiV1AdminUsers201,
-  PostApiV1AdminUsersBody,
-  PostApiV1AdminUsersIdPasswordBody
+  CreateAdminUser201,
+  CreateAdminUserBody,
+  GetAdminUser200,
+  ListAdminSessions200,
+  ListAdminSessionsParams,
+  ListAdminUserSessions200,
+  ListAdminUserSessionsParams,
+  ListAdminUsers200,
+  ListAdminUsersParams,
+  ResetAdminUserPasswordBody,
+  RevokeAdminUserSessions200,
+  UpdateAdminUserProfile200,
+  UpdateAdminUserProfileBody,
+  UpdateAdminUserRole200,
+  UpdateAdminUserRoleBody,
+  UpdateAdminUserStatus200,
+  UpdateAdminUserStatusBody
 } from '../model';
 
 import { customInstance } from '../../orval-mutator.ts';
@@ -30,96 +30,96 @@ import { customInstance } from '../../orval-mutator.ts';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
-  export const postApiV1AdminUsers = (
-    postApiV1AdminUsersBody: PostApiV1AdminUsersBody,
- options?: SecondParameter<typeof customInstance<PostApiV1AdminUsers201>>,) => {
-      return customInstance<PostApiV1AdminUsers201>(
+  export const createAdminUser = (
+    createAdminUserBody: CreateAdminUserBody,
+ options?: SecondParameter<typeof customInstance<CreateAdminUser201>>,) => {
+      return customInstance<CreateAdminUser201>(
       {url: `/api/v1/admin/users`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: postApiV1AdminUsersBody
+      data: createAdminUserBody
     },
       options);
     }
-  export const getApiV1AdminUsers = (
-    params?: GetApiV1AdminUsersParams,
- options?: SecondParameter<typeof customInstance<GetApiV1AdminUsers200>>,) => {
-      return customInstance<GetApiV1AdminUsers200>(
+  export const listAdminUsers = (
+    params?: ListAdminUsersParams,
+ options?: SecondParameter<typeof customInstance<ListAdminUsers200>>,) => {
+      return customInstance<ListAdminUsers200>(
       {url: `/api/v1/admin/users`, method: 'GET',
         params
     },
       options);
     }
-  export const getApiV1AdminUsersId = (
+  export const getAdminUser = (
     id: string,
- options?: SecondParameter<typeof customInstance<GetApiV1AdminUsersId200>>,) => {
-      return customInstance<GetApiV1AdminUsersId200>(
+ options?: SecondParameter<typeof customInstance<GetAdminUser200>>,) => {
+      return customInstance<GetAdminUser200>(
       {url: `/api/v1/admin/users/${id}`, method: 'GET'
     },
       options);
     }
-  export const patchApiV1AdminUsersId = (
+  export const updateAdminUserProfile = (
     id: string,
-    patchApiV1AdminUsersIdBody: PatchApiV1AdminUsersIdBody,
- options?: SecondParameter<typeof customInstance<PatchApiV1AdminUsersId200>>,) => {
-      return customInstance<PatchApiV1AdminUsersId200>(
+    updateAdminUserProfileBody: UpdateAdminUserProfileBody,
+ options?: SecondParameter<typeof customInstance<UpdateAdminUserProfile200>>,) => {
+      return customInstance<UpdateAdminUserProfile200>(
       {url: `/api/v1/admin/users/${id}`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
-      data: patchApiV1AdminUsersIdBody
+      data: updateAdminUserProfileBody
     },
       options);
     }
-  export const patchApiV1AdminUsersIdStatus = (
+  export const updateAdminUserStatus = (
     id: string,
-    patchApiV1AdminUsersIdStatusBody: PatchApiV1AdminUsersIdStatusBody,
- options?: SecondParameter<typeof customInstance<PatchApiV1AdminUsersIdStatus200>>,) => {
-      return customInstance<PatchApiV1AdminUsersIdStatus200>(
+    updateAdminUserStatusBody: UpdateAdminUserStatusBody,
+ options?: SecondParameter<typeof customInstance<UpdateAdminUserStatus200>>,) => {
+      return customInstance<UpdateAdminUserStatus200>(
       {url: `/api/v1/admin/users/${id}/status`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
-      data: patchApiV1AdminUsersIdStatusBody
+      data: updateAdminUserStatusBody
     },
       options);
     }
-  export const patchApiV1AdminUsersIdRole = (
+  export const updateAdminUserRole = (
     id: string,
-    patchApiV1AdminUsersIdRoleBody: PatchApiV1AdminUsersIdRoleBody,
- options?: SecondParameter<typeof customInstance<PatchApiV1AdminUsersIdRole200>>,) => {
-      return customInstance<PatchApiV1AdminUsersIdRole200>(
+    updateAdminUserRoleBody: UpdateAdminUserRoleBody,
+ options?: SecondParameter<typeof customInstance<UpdateAdminUserRole200>>,) => {
+      return customInstance<UpdateAdminUserRole200>(
       {url: `/api/v1/admin/users/${id}/role`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
-      data: patchApiV1AdminUsersIdRoleBody
+      data: updateAdminUserRoleBody
     },
       options);
     }
-  export const postApiV1AdminUsersIdPassword = (
+  export const resetAdminUserPassword = (
     id: string,
-    postApiV1AdminUsersIdPasswordBody: PostApiV1AdminUsersIdPasswordBody,
+    resetAdminUserPasswordBody: ResetAdminUserPasswordBody,
  options?: SecondParameter<typeof customInstance<void>>,) => {
       return customInstance<void>(
       {url: `/api/v1/admin/users/${id}/password`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: postApiV1AdminUsersIdPasswordBody
+      data: resetAdminUserPasswordBody
     },
       options);
     }
-  export const getApiV1AdminUsersIdSessions = (
+  export const listAdminUserSessions = (
     id: string,
-    params?: GetApiV1AdminUsersIdSessionsParams,
- options?: SecondParameter<typeof customInstance<GetApiV1AdminUsersIdSessions200>>,) => {
-      return customInstance<GetApiV1AdminUsersIdSessions200>(
+    params?: ListAdminUserSessionsParams,
+ options?: SecondParameter<typeof customInstance<ListAdminUserSessions200>>,) => {
+      return customInstance<ListAdminUserSessions200>(
       {url: `/api/v1/admin/users/${id}/sessions`, method: 'GET',
         params
     },
       options);
     }
-  export const deleteApiV1AdminUsersIdSessions = (
+  export const revokeAdminUserSessions = (
     id: string,
- options?: SecondParameter<typeof customInstance<DeleteApiV1AdminUsersIdSessions200>>,) => {
-      return customInstance<DeleteApiV1AdminUsersIdSessions200>(
+ options?: SecondParameter<typeof customInstance<RevokeAdminUserSessions200>>,) => {
+      return customInstance<RevokeAdminUserSessions200>(
       {url: `/api/v1/admin/users/${id}/sessions`, method: 'DELETE'
     },
       options);
     }
-  export const deleteApiV1AdminUsersIdSessionsSessionId = (
+  export const revokeAdminUserSession = (
     id: string,
     sessionId: string,
  options?: SecondParameter<typeof customInstance<void>>,) => {
@@ -128,23 +128,23 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
     },
       options);
     }
-  export const getApiV1AdminSessions = (
-    params?: GetApiV1AdminSessionsParams,
- options?: SecondParameter<typeof customInstance<GetApiV1AdminSessions200>>,) => {
-      return customInstance<GetApiV1AdminSessions200>(
+  export const listAdminSessions = (
+    params?: ListAdminSessionsParams,
+ options?: SecondParameter<typeof customInstance<ListAdminSessions200>>,) => {
+      return customInstance<ListAdminSessions200>(
       {url: `/api/v1/admin/sessions`, method: 'GET',
         params
     },
       options);
     }
-  export type PostApiV1AdminUsersResult = NonNullable<Awaited<ReturnType<typeof postApiV1AdminUsers>>>
-export type GetApiV1AdminUsersResult = NonNullable<Awaited<ReturnType<typeof getApiV1AdminUsers>>>
-export type GetApiV1AdminUsersIdResult = NonNullable<Awaited<ReturnType<typeof getApiV1AdminUsersId>>>
-export type PatchApiV1AdminUsersIdResult = NonNullable<Awaited<ReturnType<typeof patchApiV1AdminUsersId>>>
-export type PatchApiV1AdminUsersIdStatusResult = NonNullable<Awaited<ReturnType<typeof patchApiV1AdminUsersIdStatus>>>
-export type PatchApiV1AdminUsersIdRoleResult = NonNullable<Awaited<ReturnType<typeof patchApiV1AdminUsersIdRole>>>
-export type PostApiV1AdminUsersIdPasswordResult = NonNullable<Awaited<ReturnType<typeof postApiV1AdminUsersIdPassword>>>
-export type GetApiV1AdminUsersIdSessionsResult = NonNullable<Awaited<ReturnType<typeof getApiV1AdminUsersIdSessions>>>
-export type DeleteApiV1AdminUsersIdSessionsResult = NonNullable<Awaited<ReturnType<typeof deleteApiV1AdminUsersIdSessions>>>
-export type DeleteApiV1AdminUsersIdSessionsSessionIdResult = NonNullable<Awaited<ReturnType<typeof deleteApiV1AdminUsersIdSessionsSessionId>>>
-export type GetApiV1AdminSessionsResult = NonNullable<Awaited<ReturnType<typeof getApiV1AdminSessions>>>
+  export type CreateAdminUserResult = NonNullable<Awaited<ReturnType<typeof createAdminUser>>>
+export type ListAdminUsersResult = NonNullable<Awaited<ReturnType<typeof listAdminUsers>>>
+export type GetAdminUserResult = NonNullable<Awaited<ReturnType<typeof getAdminUser>>>
+export type UpdateAdminUserProfileResult = NonNullable<Awaited<ReturnType<typeof updateAdminUserProfile>>>
+export type UpdateAdminUserStatusResult = NonNullable<Awaited<ReturnType<typeof updateAdminUserStatus>>>
+export type UpdateAdminUserRoleResult = NonNullable<Awaited<ReturnType<typeof updateAdminUserRole>>>
+export type ResetAdminUserPasswordResult = NonNullable<Awaited<ReturnType<typeof resetAdminUserPassword>>>
+export type ListAdminUserSessionsResult = NonNullable<Awaited<ReturnType<typeof listAdminUserSessions>>>
+export type RevokeAdminUserSessionsResult = NonNullable<Awaited<ReturnType<typeof revokeAdminUserSessions>>>
+export type RevokeAdminUserSessionResult = NonNullable<Awaited<ReturnType<typeof revokeAdminUserSession>>>
+export type ListAdminSessionsResult = NonNullable<Awaited<ReturnType<typeof listAdminSessions>>>

@@ -5,17 +5,17 @@
  * OpenAPI spec version: 1.0.0
  */
 import type {
-  GetApiV1UserAuthCsrf200,
-  GetApiV1UserMe200,
-  GetApiV1UserMeSessions200,
-  GetApiV1UserMeSessionsParams,
-  PatchApiV1UserMe200,
-  PatchApiV1UserMeBody,
-  PostApiV1UserAuthLogin200,
-  PostApiV1UserAuthLoginBody,
-  PostApiV1UserAuthRegister201,
-  PostApiV1UserAuthRegisterBody,
-  PostApiV1UserMePasswordBody
+  ChangeCurrentUserPasswordBody,
+  GetCsrfToken200,
+  GetCurrentUser200,
+  ListCurrentUserSessions200,
+  ListCurrentUserSessionsParams,
+  LoginUser200,
+  LoginUserBody,
+  RegisterUser201,
+  RegisterUserBody,
+  UpdateCurrentUser200,
+  UpdateCurrentUserBody
 } from '../model';
 
 import { customInstance } from '../../orval-mutator.ts';
@@ -24,27 +24,27 @@ import { customInstance } from '../../orval-mutator.ts';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
-  export const postApiV1UserAuthRegister = (
-    postApiV1UserAuthRegisterBody: PostApiV1UserAuthRegisterBody,
- options?: SecondParameter<typeof customInstance<PostApiV1UserAuthRegister201>>,) => {
-      return customInstance<PostApiV1UserAuthRegister201>(
+  export const registerUser = (
+    registerUserBody: RegisterUserBody,
+ options?: SecondParameter<typeof customInstance<RegisterUser201>>,) => {
+      return customInstance<RegisterUser201>(
       {url: `/api/v1/user/auth/register`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: postApiV1UserAuthRegisterBody
+      data: registerUserBody
     },
       options);
     }
-  export const postApiV1UserAuthLogin = (
-    postApiV1UserAuthLoginBody: PostApiV1UserAuthLoginBody,
- options?: SecondParameter<typeof customInstance<PostApiV1UserAuthLogin200>>,) => {
-      return customInstance<PostApiV1UserAuthLogin200>(
+  export const loginUser = (
+    loginUserBody: LoginUserBody,
+ options?: SecondParameter<typeof customInstance<LoginUser200>>,) => {
+      return customInstance<LoginUser200>(
       {url: `/api/v1/user/auth/login`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: postApiV1UserAuthLoginBody
+      data: loginUserBody
     },
       options);
     }
-  export const postApiV1UserAuthLogout = (
+  export const logoutUser = (
 
  options?: SecondParameter<typeof customInstance<void>>,) => {
       return customInstance<void>(
@@ -52,52 +52,52 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
     },
       options);
     }
-  export const getApiV1UserMe = (
+  export const getCurrentUser = (
 
- options?: SecondParameter<typeof customInstance<GetApiV1UserMe200>>,) => {
-      return customInstance<GetApiV1UserMe200>(
+ options?: SecondParameter<typeof customInstance<GetCurrentUser200>>,) => {
+      return customInstance<GetCurrentUser200>(
       {url: `/api/v1/user/me`, method: 'GET'
     },
       options);
     }
-  export const patchApiV1UserMe = (
-    patchApiV1UserMeBody: PatchApiV1UserMeBody,
- options?: SecondParameter<typeof customInstance<PatchApiV1UserMe200>>,) => {
-      return customInstance<PatchApiV1UserMe200>(
+  export const updateCurrentUser = (
+    updateCurrentUserBody: UpdateCurrentUserBody,
+ options?: SecondParameter<typeof customInstance<UpdateCurrentUser200>>,) => {
+      return customInstance<UpdateCurrentUser200>(
       {url: `/api/v1/user/me`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
-      data: patchApiV1UserMeBody
+      data: updateCurrentUserBody
     },
       options);
     }
-  export const getApiV1UserAuthCsrf = (
+  export const getCsrfToken = (
 
- options?: SecondParameter<typeof customInstance<GetApiV1UserAuthCsrf200>>,) => {
-      return customInstance<GetApiV1UserAuthCsrf200>(
+ options?: SecondParameter<typeof customInstance<GetCsrfToken200>>,) => {
+      return customInstance<GetCsrfToken200>(
       {url: `/api/v1/user/auth/csrf`, method: 'GET'
     },
       options);
     }
-  export const postApiV1UserMePassword = (
-    postApiV1UserMePasswordBody: PostApiV1UserMePasswordBody,
+  export const changeCurrentUserPassword = (
+    changeCurrentUserPasswordBody: ChangeCurrentUserPasswordBody,
  options?: SecondParameter<typeof customInstance<void>>,) => {
       return customInstance<void>(
       {url: `/api/v1/user/me/password`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: postApiV1UserMePasswordBody
+      data: changeCurrentUserPasswordBody
     },
       options);
     }
-  export const getApiV1UserMeSessions = (
-    params?: GetApiV1UserMeSessionsParams,
- options?: SecondParameter<typeof customInstance<GetApiV1UserMeSessions200>>,) => {
-      return customInstance<GetApiV1UserMeSessions200>(
+  export const listCurrentUserSessions = (
+    params?: ListCurrentUserSessionsParams,
+ options?: SecondParameter<typeof customInstance<ListCurrentUserSessions200>>,) => {
+      return customInstance<ListCurrentUserSessions200>(
       {url: `/api/v1/user/me/sessions`, method: 'GET',
         params
     },
       options);
     }
-  export const deleteApiV1UserMeSessionsSessionId = (
+  export const revokeCurrentUserSession = (
     sessionId: string,
  options?: SecondParameter<typeof customInstance<void>>,) => {
       return customInstance<void>(
@@ -105,12 +105,12 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
     },
       options);
     }
-  export type PostApiV1UserAuthRegisterResult = NonNullable<Awaited<ReturnType<typeof postApiV1UserAuthRegister>>>
-export type PostApiV1UserAuthLoginResult = NonNullable<Awaited<ReturnType<typeof postApiV1UserAuthLogin>>>
-export type PostApiV1UserAuthLogoutResult = NonNullable<Awaited<ReturnType<typeof postApiV1UserAuthLogout>>>
-export type GetApiV1UserMeResult = NonNullable<Awaited<ReturnType<typeof getApiV1UserMe>>>
-export type PatchApiV1UserMeResult = NonNullable<Awaited<ReturnType<typeof patchApiV1UserMe>>>
-export type GetApiV1UserAuthCsrfResult = NonNullable<Awaited<ReturnType<typeof getApiV1UserAuthCsrf>>>
-export type PostApiV1UserMePasswordResult = NonNullable<Awaited<ReturnType<typeof postApiV1UserMePassword>>>
-export type GetApiV1UserMeSessionsResult = NonNullable<Awaited<ReturnType<typeof getApiV1UserMeSessions>>>
-export type DeleteApiV1UserMeSessionsSessionIdResult = NonNullable<Awaited<ReturnType<typeof deleteApiV1UserMeSessionsSessionId>>>
+  export type RegisterUserResult = NonNullable<Awaited<ReturnType<typeof registerUser>>>
+export type LoginUserResult = NonNullable<Awaited<ReturnType<typeof loginUser>>>
+export type LogoutUserResult = NonNullable<Awaited<ReturnType<typeof logoutUser>>>
+export type GetCurrentUserResult = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>
+export type UpdateCurrentUserResult = NonNullable<Awaited<ReturnType<typeof updateCurrentUser>>>
+export type GetCsrfTokenResult = NonNullable<Awaited<ReturnType<typeof getCsrfToken>>>
+export type ChangeCurrentUserPasswordResult = NonNullable<Awaited<ReturnType<typeof changeCurrentUserPassword>>>
+export type ListCurrentUserSessionsResult = NonNullable<Awaited<ReturnType<typeof listCurrentUserSessions>>>
+export type RevokeCurrentUserSessionResult = NonNullable<Awaited<ReturnType<typeof revokeCurrentUserSession>>>

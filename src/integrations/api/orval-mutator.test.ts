@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { getApiV1Health } from './generated/health/health'
-import type { GetApiV1Health200 } from './generated/model'
+import { getHealth } from './generated/health/health'
+import type { GetHealth200 } from './generated/model'
 
 describe('customInstance', () => {
   it('forwards the AbortSignal from the generated client to Axios', async () => {
     const controller = new AbortController()
     let requestSignal: unknown
 
-    await getApiV1Health({
+    await getHealth({
       signal: controller.signal,
       adapter: async (config) => {
         requestSignal = config.signal
@@ -26,7 +26,7 @@ describe('customInstance', () => {
   })
 
   it('returns response data rather than the Axios response object', async () => {
-    const payload: GetApiV1Health200 = {
+    const payload: GetHealth200 = {
       data: {
         status: 'ok',
         service: 'api',
@@ -36,7 +36,7 @@ describe('customInstance', () => {
       },
     }
 
-    const result = await getApiV1Health({
+    const result = await getHealth({
       adapter: async (config) => ({
         data: payload,
         status: 200,

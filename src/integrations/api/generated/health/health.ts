@@ -5,7 +5,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type {
-  GetApiV1Health200
+  GetHealth200
 } from '../model';
 
 import { customInstance } from '../../orval-mutator.ts';
@@ -14,12 +14,12 @@ import { customInstance } from '../../orval-mutator.ts';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
-  export const getApiV1Health = (
+  export const getHealth = (
 
- options?: SecondParameter<typeof customInstance<GetApiV1Health200>>,) => {
-      return customInstance<GetApiV1Health200>(
+ options?: SecondParameter<typeof customInstance<GetHealth200>>,) => {
+      return customInstance<GetHealth200>(
       {url: `/api/v1/health`, method: 'GET'
     },
       options);
     }
-  export type GetApiV1HealthResult = NonNullable<Awaited<ReturnType<typeof getApiV1Health>>>
+  export type GetHealthResult = NonNullable<Awaited<ReturnType<typeof getHealth>>>

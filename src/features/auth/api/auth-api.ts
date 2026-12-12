@@ -1,10 +1,10 @@
 import { normalizeApiError } from '#/integrations/api/api-error'
 import {
-  getApiV1UserAuthCsrf,
-  getApiV1UserMe,
-  postApiV1UserAuthLogin,
-  postApiV1UserAuthLogout,
-  postApiV1UserAuthRegister,
+  getCsrfToken,
+  getCurrentUser,
+  loginUser,
+  logoutUser,
+  registerUser,
 } from '#/integrations/api/generated/user/user'
 import {
   CsrfSessionChangedError,
@@ -21,18 +21,18 @@ import {
   markSessionEstablished,
 } from '#/integrations/auth/session-notice'
 import type {
-  GetApiV1UserMe200DataUser,
-  PostApiV1UserAuthLogin200Data,
-  PostApiV1UserAuthLoginBody,
-  PostApiV1UserAuthRegister201DataUser,
-  PostApiV1UserAuthRegisterBody,
+  GetCurrentUser200DataUser,
+  LoginUser200Data,
+  LoginUserBody,
+  RegisterUser201DataUser,
+  RegisterUserBody,
 } from '#/integrations/api/generated/model'
 
-export type AuthUser = GetApiV1UserMe200DataUser
-export type LoginResult = PostApiV1UserAuthLogin200Data
-export type RegisterResult = PostApiV1UserAuthRegister201DataUser
-export type LoginInput = PostApiV1UserAuthLoginBody
-export type RegisterInput = PostApiV1UserAuthRegisterBody
+export type AuthUser = GetCurrentUser200DataUser
+export type LoginResult = LoginUser200Data
+export type RegisterResult = RegisterUser201DataUser
+export type LoginInput = LoginUserBody
+export type RegisterInput = RegisterUserBody
 
 export class InvalidAuthUserResponseError extends Error {
   constructor() {
@@ -82,7 +82,7 @@ function isAuthUser(value: unknown): value is AuthUser {
 
 export async function fetchCurrentUser(): Promise<AuthUser | null> {
   try {
-    const response = await getApiV1UserMe()
+    const response = await getCurrentUser()
     const body: unknown = response
     const user =
       isRecord(body) && isRecord(body.data) ? body.data.user : undefined
@@ -106,7 +106,7 @@ export async function fetchCurrentUser(): Promise<AuthUser | null> {
 }
 
 export async function login(input: LoginInput): Promise<LoginResult> {
-  const response = await postApiV1UserAuthLogin(input)
+  const response = await loginUser(input)
 
   beginSession()
   setCsrfToken(response.data.csrfToken)
@@ -117,7 +117,7 @@ export async function login(input: LoginInput): Promise<LoginResult> {
 }
 
 export async function register(input: RegisterInput): Promise<RegisterResult> {
-  const response = await postApiV1UserAuthRegister(input)
+  const response = await registerUser(input)
 
   return response.data.user
 }
@@ -130,7 +130,7 @@ async function performLogout(): Promise<void> {
   beginLogout()
 
   try {
-    await postApiV1UserAuthLogout()
+    await logoutUser()
   } catch (error) {
     const apiError = normalizeApiError(error)
 
@@ -170,7 +170,7 @@ export function logout(): Promise<void> {
 
 export async function syncCsrfToken(): Promise<string> {
   const generation = getSessionGeneration()
-  const response = await getApiV1UserAuthCsrf()
+  const response = await getCsrfToken()
 
   if (getSessionGeneration() !== generation) {
     throw new CsrfSessionChangedError()

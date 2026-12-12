@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  getApiV1UserAuthCsrf,
-  getApiV1UserMe,
-  postApiV1UserAuthLogin,
-  postApiV1UserAuthLogout,
-  postApiV1UserAuthRegister,
+  getCsrfToken as fetchCsrfToken,
+  getCurrentUser,
+  loginUser,
+  logoutUser,
+  registerUser,
 } from '#/integrations/api/generated/user/user'
 import {
   CsrfSessionChangedError,
@@ -32,11 +32,11 @@ import {
 import type { AuthUser } from './auth-api'
 
 vi.mock('#/integrations/api/generated/user/user', () => ({
-  getApiV1UserAuthCsrf: vi.fn(),
-  getApiV1UserMe: vi.fn(),
-  postApiV1UserAuthLogin: vi.fn(),
-  postApiV1UserAuthLogout: vi.fn(),
-  postApiV1UserAuthRegister: vi.fn(),
+  getCsrfToken: vi.fn(),
+  getCurrentUser: vi.fn(),
+  loginUser: vi.fn(),
+  logoutUser: vi.fn(),
+  registerUser: vi.fn(),
 }))
 
 const user: AuthUser = {
@@ -60,7 +60,7 @@ describe('auth API', () => {
   })
 
   it('logs in and stores the returned CSRF token', async () => {
-    vi.mocked(postApiV1UserAuthLogin).mockResolvedValue({
+    vi.mocked(loginUser).mockResolvedValue({
       data: { user, csrfToken: 'csrf-token' },
     })
 
@@ -74,7 +74,7 @@ describe('auth API', () => {
   it('clears an expired notice when login succeeds', async () => {
     markSessionEstablished()
     markSessionExpiredNotice()
-    vi.mocked(postApiV1UserAuthLogin).mockResolvedValue({
+    vi.mocked(loginUser).mockResolvedValue({
       data: { user, csrfToken: 'csrf-token' },
     })
 
@@ -86,7 +86,7 @@ describe('auth API', () => {
   it('keeps an existing token when login fails with invalid credentials', async () => {
     setCsrfToken('existing-token')
     const generation = getSessionGeneration()
-    vi.mocked(postApiV1UserAuthLogin).mockRejectedValue({
+    vi.mocked(loginUser).mockRejectedValue({
       isAxiosError: true,
       message: 'Invalid credentials',
       response: {
@@ -108,7 +108,7 @@ describe('auth API', () => {
   })
 
   it('returns the current user and records an established session', async () => {
-    vi.mocked(getApiV1UserMe).mockResolvedValue({ data: { user } })
+    vi.mocked(getCurrentUser).mockResolvedValue({ data: { user } })
 
     await expect(fetchCurrentUser()).resolves.toEqual(user)
     expect(hasEstablishedSession()).toBe(true)
@@ -116,7 +116,7 @@ describe('auth API', () => {
 
   it('treats a 401 AUTH_REQUIRED response as unauthenticated', async () => {
     setCsrfToken('stale-token')
-    vi.mocked(getApiV1UserMe).mockRejectedValue({
+    vi.mocked(getCurrentUser).mockRejectedValue({
       isAxiosError: true,
       message: 'Authentication required',
       response: {
@@ -131,7 +131,7 @@ describe('auth API', () => {
   })
 
   it('does not treat another 401 error as unauthenticated', async () => {
-    vi.mocked(getApiV1UserMe).mockRejectedValue({
+    vi.mocked(getCurrentUser).mockRejectedValue({
       isAxiosError: true,
       message: 'Session revoked',
       response: {
@@ -146,7 +146,7 @@ describe('auth API', () => {
   })
 
   it('rejects a malformed current-user response', async () => {
-    vi.mocked(getApiV1UserMe).mockResolvedValue({
+    vi.mocked(getCurrentUser).mockResolvedValue({
       data: {
         user: { id: 'user-1' } as AuthUser,
       },
@@ -158,7 +158,7 @@ describe('auth API', () => {
   })
 
   it('registers a user without creating a session', async () => {
-    vi.mocked(postApiV1UserAuthRegister).mockResolvedValue({
+    vi.mocked(registerUser).mockResolvedValue({
       data: { user },
     })
 
@@ -173,7 +173,7 @@ describe('auth API', () => {
   })
 
   it('refreshes and stores the CSRF token', async () => {
-    vi.mocked(getApiV1UserAuthCsrf).mockResolvedValue({
+    vi.mocked(fetchCsrfToken).mockResolvedValue({
       data: { csrfToken: 'fresh-token' },
     })
 
@@ -183,7 +183,7 @@ describe('auth API', () => {
 
   it('does not write a stale CSRF token after the session changes', async () => {
     setCsrfToken('old-token')
-    vi.mocked(getApiV1UserAuthCsrf).mockImplementation(async () => {
+    vi.mocked(fetchCsrfToken).mockImplementation(async () => {
       clearCsrfToken()
       return { data: { csrfToken: 'late-token' } }
     })
@@ -193,25 +193,25 @@ describe('auth API', () => {
   })
 
   it('shares one in-flight logout request', async () => {
-    vi.mocked(postApiV1UserAuthLogout).mockResolvedValue(undefined)
+    vi.mocked(logoutUser).mockResolvedValue(undefined)
 
     const first = logout()
     const second = logout()
 
     expect(second).toBe(first)
     await expect(first).resolves.toBeUndefined()
-    expect(postApiV1UserAuthLogout).toHaveBeenCalledOnce()
+    expect(logoutUser).toHaveBeenCalledOnce()
   })
 
   it('logs out and clears the CSRF token and session markers', async () => {
     setCsrfToken('csrf-token')
     markSessionEstablished()
     markSessionExpiredNotice()
-    vi.mocked(postApiV1UserAuthLogout).mockResolvedValue(undefined)
+    vi.mocked(logoutUser).mockResolvedValue(undefined)
 
     await logout()
 
-    expect(postApiV1UserAuthLogout).toHaveBeenCalledOnce()
+    expect(logoutUser).toHaveBeenCalledOnce()
     expect(getCsrfToken()).toBeNull()
     expect(hasEstablishedSession()).toBe(false)
     expect(hasSessionExpiredNotice()).toBe(false)
@@ -221,7 +221,7 @@ describe('auth API', () => {
     setCsrfToken('csrf-token')
     markSessionEstablished()
     markSessionExpiredNotice()
-    vi.mocked(postApiV1UserAuthLogout).mockRejectedValue({
+    vi.mocked(logoutUser).mockRejectedValue({
       isAxiosError: true,
       message: 'Authentication required',
       response: {
@@ -245,9 +245,7 @@ describe('auth API', () => {
     setCsrfToken('csrf-token')
     markSessionEstablished()
     markSessionExpiredNotice()
-    vi.mocked(postApiV1UserAuthLogout).mockRejectedValue(
-      new Error('Network unavailable'),
-    )
+    vi.mocked(logoutUser).mockRejectedValue(new Error('Network unavailable'))
 
     await expect(logout()).rejects.toThrow('Network unavailable')
     expect(getCsrfToken()).toBe('csrf-token')
@@ -259,7 +257,7 @@ describe('auth API', () => {
     setCsrfToken('csrf-token')
     markSessionEstablished()
     markSessionExpiredNotice()
-    vi.mocked(postApiV1UserAuthLogout).mockRejectedValue({
+    vi.mocked(logoutUser).mockRejectedValue({
       isAxiosError: true,
       message: 'Server error',
       response: {
@@ -278,7 +276,7 @@ describe('auth API', () => {
 
   it('preserves the token when logout returns INVALID_CREDENTIALS', async () => {
     setCsrfToken('csrf-token')
-    vi.mocked(postApiV1UserAuthLogout).mockRejectedValue({
+    vi.mocked(logoutUser).mockRejectedValue({
       isAxiosError: true,
       message: 'Invalid credentials',
       response: {

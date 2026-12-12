@@ -5,12 +5,12 @@
  * OpenAPI spec version: 1.0.0
  */
 import type {
-  GetApiV1AdminSettings200,
-  GetApiV1AdminSettingsTarget200,
-  GetApiV1SettingsPublic200,
-  GetApiV1SettingsPublicGroup200,
-  PatchApiV1AdminSettingsTarget200,
-  PatchApiV1AdminSettingsTargetBody
+  GetAdminSettings200,
+  GetAdminSettingsTarget200,
+  GetPublicSettings200,
+  GetPublicSettingsGroup200,
+  UpdateAdminSettingsTarget200,
+  UpdateAdminSettingsTargetBody
 } from '../model';
 
 import { customInstance } from '../../orval-mutator.ts';
@@ -19,51 +19,51 @@ import { customInstance } from '../../orval-mutator.ts';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
-  export const getApiV1SettingsPublic = (
+  export const getPublicSettings = (
 
- options?: SecondParameter<typeof customInstance<GetApiV1SettingsPublic200>>,) => {
-      return customInstance<GetApiV1SettingsPublic200>(
+ options?: SecondParameter<typeof customInstance<GetPublicSettings200>>,) => {
+      return customInstance<GetPublicSettings200>(
       {url: `/api/v1/settings/public`, method: 'GET'
     },
       options);
     }
-  export const getApiV1SettingsPublicGroup = (
+  export const getPublicSettingsGroup = (
     group: string,
- options?: SecondParameter<typeof customInstance<GetApiV1SettingsPublicGroup200>>,) => {
-      return customInstance<GetApiV1SettingsPublicGroup200>(
+ options?: SecondParameter<typeof customInstance<GetPublicSettingsGroup200>>,) => {
+      return customInstance<GetPublicSettingsGroup200>(
       {url: `/api/v1/settings/public/${group}`, method: 'GET'
     },
       options);
     }
-  export const getApiV1AdminSettings = (
+  export const getAdminSettings = (
 
- options?: SecondParameter<typeof customInstance<GetApiV1AdminSettings200>>,) => {
-      return customInstance<GetApiV1AdminSettings200>(
+ options?: SecondParameter<typeof customInstance<GetAdminSettings200>>,) => {
+      return customInstance<GetAdminSettings200>(
       {url: `/api/v1/admin/settings`, method: 'GET'
     },
       options);
     }
-  export const getApiV1AdminSettingsTarget = (
+  export const getAdminSettingsTarget = (
     target: string,
- options?: SecondParameter<typeof customInstance<GetApiV1AdminSettingsTarget200>>,) => {
-      return customInstance<GetApiV1AdminSettingsTarget200>(
+ options?: SecondParameter<typeof customInstance<GetAdminSettingsTarget200>>,) => {
+      return customInstance<GetAdminSettingsTarget200>(
       {url: `/api/v1/admin/settings/${target}`, method: 'GET'
     },
       options);
     }
-  export const patchApiV1AdminSettingsTarget = (
+  export const updateAdminSettingsTarget = (
     target: string,
-    patchApiV1AdminSettingsTargetBody: PatchApiV1AdminSettingsTargetBody,
- options?: SecondParameter<typeof customInstance<PatchApiV1AdminSettingsTarget200>>,) => {
-      return customInstance<PatchApiV1AdminSettingsTarget200>(
+    updateAdminSettingsTargetBody: UpdateAdminSettingsTargetBody,
+ options?: SecondParameter<typeof customInstance<UpdateAdminSettingsTarget200>>,) => {
+      return customInstance<UpdateAdminSettingsTarget200>(
       {url: `/api/v1/admin/settings/${target}`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
-      data: patchApiV1AdminSettingsTargetBody
+      data: updateAdminSettingsTargetBody
     },
       options);
     }
-  export type GetApiV1SettingsPublicResult = NonNullable<Awaited<ReturnType<typeof getApiV1SettingsPublic>>>
-export type GetApiV1SettingsPublicGroupResult = NonNullable<Awaited<ReturnType<typeof getApiV1SettingsPublicGroup>>>
-export type GetApiV1AdminSettingsResult = NonNullable<Awaited<ReturnType<typeof getApiV1AdminSettings>>>
-export type GetApiV1AdminSettingsTargetResult = NonNullable<Awaited<ReturnType<typeof getApiV1AdminSettingsTarget>>>
-export type PatchApiV1AdminSettingsTargetResult = NonNullable<Awaited<ReturnType<typeof patchApiV1AdminSettingsTarget>>>
+  export type GetPublicSettingsResult = NonNullable<Awaited<ReturnType<typeof getPublicSettings>>>
+export type GetPublicSettingsGroupResult = NonNullable<Awaited<ReturnType<typeof getPublicSettingsGroup>>>
+export type GetAdminSettingsResult = NonNullable<Awaited<ReturnType<typeof getAdminSettings>>>
+export type GetAdminSettingsTargetResult = NonNullable<Awaited<ReturnType<typeof getAdminSettingsTarget>>>
+export type UpdateAdminSettingsTargetResult = NonNullable<Awaited<ReturnType<typeof updateAdminSettingsTarget>>>
