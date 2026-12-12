@@ -59,9 +59,18 @@ if(uploadMediaBody.access !== undefined) {
     }
   export const getStorageObject = (
     storageKey: string,
+ options?: SecondParameter<typeof customInstance<Blob>>,) => {
+      return customInstance<Blob>(
+      {url: `/storage/${storageKey}`, method: 'GET',
+        responseType: 'blob'
+    },
+      options);
+    }
+  export const headStorageObject = (
+    storageKey: string,
  options?: SecondParameter<typeof customInstance<void>>,) => {
       return customInstance<void>(
-      {url: `/storage/${storageKey}`, method: 'GET'
+      {url: `/storage/${storageKey}`, method: 'HEAD'
     },
       options);
     }
@@ -70,3 +79,4 @@ export type ListMediaResult = NonNullable<Awaited<ReturnType<typeof listMedia>>>
 export type GetMediaResult = NonNullable<Awaited<ReturnType<typeof getMedia>>>
 export type DeleteMediaResult = NonNullable<Awaited<ReturnType<typeof deleteMedia>>>
 export type GetStorageObjectResult = NonNullable<Awaited<ReturnType<typeof getStorageObject>>>
+export type HeadStorageObjectResult = NonNullable<Awaited<ReturnType<typeof headStorageObject>>>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { getHealth } from './generated/health/health'
+import { getStorageObject, headStorageObject } from './generated/media/media'
 import type { HealthResponse } from './generated/model'
 
 describe('customInstance', () => {
@@ -47,5 +48,45 @@ describe('customInstance', () => {
     })
 
     expect(result).toBe(payload)
+  })
+
+  it('requests storage objects as blobs', async () => {
+    const blob = new Blob(['payload'], { type: 'image/png' })
+    let responseType: unknown
+
+    const result = await getStorageObject('uploads/2026/12/file.png', {
+      adapter: async (config) => {
+        responseType = config.responseType
+        return {
+          data: blob,
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config,
+        }
+      },
+    })
+
+    expect(responseType).toBe('blob')
+    expect(result).toBe(blob)
+  })
+
+  it('sends HEAD storage requests without a response body', async () => {
+    let method: string | undefined
+
+    await headStorageObject('uploads/2026/12/file.png', {
+      adapter: async (config) => {
+        method = config.method
+        return {
+          data: null,
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          config,
+        }
+      },
+    })
+
+    expect(method?.toUpperCase()).toBe('HEAD')
   })
 })
