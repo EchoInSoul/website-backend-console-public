@@ -8,12 +8,14 @@ import {
 } from '#/components/ui/sidebar'
 import { ConsoleSidebarFooter } from './console-sidebar/console-sidebar-footer'
 import { ConsoleSidebarNav } from './console-sidebar/console-sidebar-nav'
+import type { ReactNode } from 'react'
 
 type ConsoleShellProps = {
   authorName: string
   authorAvatarUrl: string | null
   onLogout: () => void
   logoutPending: boolean
+  children: ReactNode
 }
 
 export function ConsoleShell({
@@ -21,6 +23,7 @@ export function ConsoleShell({
   authorAvatarUrl,
   onLogout,
   logoutPending,
+  children,
 }: ConsoleShellProps) {
   return (
     <SidebarProvider defaultOpen>
@@ -45,7 +48,7 @@ export function ConsoleShell({
             />
           </div>
         </header>
-        <div className="flex-1" />
+        <div className="flex-1">{children}</div>
       </SidebarInset>
     </SidebarProvider>
   )

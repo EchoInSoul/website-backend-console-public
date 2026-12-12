@@ -1,141 +1,320 @@
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { SidebarProvider } from '#/components/ui/sidebar'
-import { ConsoleSidebarNav } from './console-sidebar-nav'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+import { renderRouterTestApp } from '#/test/router-test-utils'
 
-vi.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string) => key,
-  }),
-}))
+type RouterTestApp = Awaited<ReturnType<typeof renderRouterTestApp>>
 
-type RenderNavOptions = {
-  open?: boolean
-  onOpenChange?: (open: boolean) => void
-}
+let app: RouterTestApp | null = null
 
-function renderNav(options?: RenderNavOptions) {
-  return render(
-    <SidebarProvider
-      defaultOpen
-      {...(options?.open !== undefined ? { open: options.open } : {})}
-      {...(options?.onOpenChange ? { onOpenChange: options.onOpenChange } : {})}
-    >
-      <ConsoleSidebarNav />
-    </SidebarProvider>,
+afterEach(async () => {
+  await app?.cleanup()
+  app = null
+})
+
+function linkInPanel(panel: 'primary' | 'secondary', path: string) {
+  return document.querySelector<HTMLAnchorElement>(
+    `[data-panel="${panel}"] a[href="${path}"]`,
   )
 }
 
-function stubMatchMedia(mobile: boolean) {
-  vi.stubGlobal(
-    'matchMedia',
-    vi.fn().mockImplementation((query: string) => ({
-      matches: mobile && query.includes('max-width'),
-      media: query,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })),
-  )
+async function waitForLink(panel: 'primary' | 'secondary', path: string) {
+  await waitFor(() => {
+    expect(linkInPanel(panel, path)).not.toBeNull()
+  })
+
+  return linkInPanel(panel, path) as HTMLAnchorElement
 }
 
-describe('ConsoleSidebarNav', () => {
-  beforeEach(() => {
-    stubMatchMedia(false)
+async function waitForSettledPanel(panel: 'primary' | 'secondary') {
+  await waitFor(() => {
+    const panels = document.querySelectorAll('[data-panel]')
+
+    expect(panels).toHaveLength(1)
+    expect(panels[0]).toHaveAttribute('data-panel', panel)
+  })
+}
+
+async function openMobileSidebar() {
+  const triggers = await screen.findAllByRole('button', {
+    name: 'Toggle Sidebar',
   })
 
-  afterEach(() => {
-    cleanup()
-    vi.unstubAllGlobals()
+  fireEvent.click(triggers[0])
+  await screen.findByRole('dialog')
+}
+
+describe('ConsoleSidebarNav real router navigation', () => {
+  it('navigates to /users and marks it active', async () => {
+    app = await renderRouterTestApp('/')
+    const usersLink = await waitForLink('primary', '/users')
+
+    fireEvent.click(usersLink)
+
+    await waitFor(() => {
+      expect(app?.router.state.location.pathname).toBe('/users')
+    })
+    await waitFor(() => {
+      expect(linkInPanel('primary', '/users')).toHaveAttribute(
+        'data-active',
+        'true',
+      )
+    })
   })
 
-  it('renders the configured primary items with accessible names', () => {
-    renderNav()
+  it('navigates Account to profile and opens the secondary panel', async () => {
+    app = await renderRouterTestApp('/')
+    const accountLink = await waitForLink('primary', '/account/profile')
 
-    expect(
-      screen.getByRole('button', { name: 'layout.nav.account' }),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByRole('button', { name: 'layout.nav.users' }),
-    ).toBeInTheDocument()
+    fireEvent.click(accountLink)
+
+    await waitFor(() => {
+      expect(app?.router.state.location.pathname).toBe('/account/profile')
+    })
+    await waitForSettledPanel('secondary')
+    await waitFor(() => {
+      expect(linkInPanel('secondary', '/account/profile')).toHaveAttribute(
+        'data-active',
+        'true',
+      )
+    })
   })
 
-  it('enters the account panel and returns to the primary panel', async () => {
-    renderNav()
+  it('navigates Sessions and marks the active leaf', async () => {
+    app = await renderRouterTestApp('/account/profile')
+    const sessionsLink = await waitForLink('secondary', '/account/sessions')
 
-    fireEvent.click(screen.getByRole('button', { name: 'layout.nav.account' }))
+    fireEvent.click(sessionsLink)
 
-    await waitFor(() =>
-      expect(
-        screen.getByRole('button', {
-          name: 'layout.nav.back: layout.nav.account',
-        }),
-      ).toBeInTheDocument(),
-    )
-    expect(
-      screen.getByRole('button', { name: 'layout.nav.profile' }),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByRole('button', { name: 'layout.nav.sessions' }),
-    ).toBeInTheDocument()
+    await waitFor(() => {
+      expect(app?.router.state.location.pathname).toBe('/account/sessions')
+    })
+    await waitFor(() => {
+      expect(linkInPanel('secondary', '/account/sessions')).toHaveAttribute(
+        'data-active',
+        'true',
+      )
+    })
+  })
 
-    await new Promise((resolve) => {
-      setTimeout(resolve, 350)
+  it('navigates back to Profile from Sessions', async () => {
+    app = await renderRouterTestApp('/account/sessions')
+    const profileLink = await waitForLink('secondary', '/account/profile')
+
+    fireEvent.click(profileLink)
+
+    await waitFor(() => {
+      expect(app?.router.state.location.pathname).toBe('/account/profile')
+    })
+    await waitFor(() => {
+      expect(linkInPanel('secondary', '/account/profile')).toHaveAttribute(
+        'data-active',
+        'true',
+      )
+    })
+  })
+
+  it('opens the secondary panel for deep links', async () => {
+    app = await renderRouterTestApp('/account/sessions')
+
+    await waitForSettledPanel('secondary')
+    await waitFor(() => {
+      expect(linkInPanel('secondary', '/account/sessions')).toHaveAttribute(
+        'data-active',
+        'true',
+      )
+    })
+  })
+
+  it('keeps the URL when closing the secondary panel and reopens on Account click', async () => {
+    app = await renderRouterTestApp('/account/profile')
+
+    await waitForSettledPanel('secondary')
+    fireEvent.click(screen.getByRole('button', { name: /返回|back/i }))
+
+    await waitForSettledPanel('primary')
+    expect(app.router.state.location.pathname).toBe('/account/profile')
+    await waitFor(() => {
+      expect(linkInPanel('primary', '/account/profile')).toHaveAttribute(
+        'data-active',
+        'true',
+      )
     })
 
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'layout.nav.back: layout.nav.account',
-      }),
-    )
+    await app.router.navigate({ to: '/account/profile' })
+    await waitForSettledPanel('primary')
 
-    await waitFor(() =>
+    fireEvent.click(await waitForLink('primary', '/account/profile'))
+
+    await waitForSettledPanel('secondary')
+    expect(app.router.state.location.pathname).toBe('/account/profile')
+    await waitFor(() => {
+      expect(linkInPanel('secondary', '/account/profile')).toHaveAttribute(
+        'data-active',
+        'true',
+      )
+    })
+  })
+
+  it('reopens the secondary panel after switching account children', async () => {
+    app = await renderRouterTestApp('/account/profile')
+
+    await waitForSettledPanel('secondary')
+    fireEvent.click(screen.getByRole('button', { name: /返回|back/i }))
+    await waitForSettledPanel('primary')
+
+    await app.router.navigate({ to: '/account/sessions' })
+
+    await waitFor(() => {
+      expect(app?.router.state.location.pathname).toBe('/account/sessions')
+    })
+    await waitForSettledPanel('secondary')
+    await waitFor(() => {
+      expect(linkInPanel('secondary', '/account/sessions')).toHaveAttribute(
+        'data-active',
+        'true',
+      )
+    })
+  })
+
+  it('synchronizes panel and active state with browser history', async () => {
+    app = await renderRouterTestApp('/users')
+
+    fireEvent.click(await waitForLink('primary', '/account/profile'))
+    await waitFor(() => {
+      expect(app?.router.state.location.pathname).toBe('/account/profile')
+    })
+    await waitForSettledPanel('secondary')
+
+    app.history.back()
+
+    await waitFor(() => {
+      expect(app?.router.state.location.pathname).toBe('/users')
+    })
+    await waitForSettledPanel('primary')
+    await waitFor(() => {
+      expect(linkInPanel('primary', '/users')).toHaveAttribute(
+        'data-active',
+        'true',
+      )
+    })
+
+    app.history.forward()
+
+    await waitFor(() => {
+      expect(app?.router.state.location.pathname).toBe('/account/profile')
+    })
+    await waitForSettledPanel('secondary')
+  })
+
+  it('keeps the mobile sheet open for a same-path leaf link', async () => {
+    app = await renderRouterTestApp('/users', { mobile: true })
+    await openMobileSidebar()
+
+    fireEvent.click(await waitForLink('primary', '/users'))
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(app.router.state.location.pathname).toBe('/users')
+  })
+
+  it('keeps the mobile sheet open for a same-path profile link', async () => {
+    app = await renderRouterTestApp('/account/profile', { mobile: true })
+    await openMobileSidebar()
+
+    fireEvent.click(await waitForLink('secondary', '/account/profile'))
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(app.router.state.location.pathname).toBe('/account/profile')
+  })
+
+  it('keeps the mobile sheet open for a same-path sessions link', async () => {
+    app = await renderRouterTestApp('/account/sessions', { mobile: true })
+    await openMobileSidebar()
+
+    fireEvent.click(await waitForLink('secondary', '/account/sessions'))
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(app.router.state.location.pathname).toBe('/account/sessions')
+  })
+
+  it('keeps the mobile sheet open when a leaf link changes the pathname', async () => {
+    app = await renderRouterTestApp('/account/profile', { mobile: true })
+    await openMobileSidebar()
+
+    fireEvent.click(await waitForLink('secondary', '/account/sessions'))
+
+    await waitFor(() => {
+      expect(app?.router.state.location.pathname).toBe('/account/sessions')
+    })
+    await waitForSettledPanel('secondary')
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(linkInPanel('secondary', '/account/sessions')).toHaveAttribute(
+        'data-active',
+        'true',
+      )
+    })
+  })
+
+  it('keeps the mobile sheet open when Account does not change the pathname', async () => {
+    app = await renderRouterTestApp('/account/profile', { mobile: true })
+    await openMobileSidebar()
+    await waitForSettledPanel('secondary')
+
+    fireEvent.click(screen.getByRole('button', { name: /返回|back/i }))
+    await waitForSettledPanel('primary')
+
+    fireEvent.click(await waitForLink('primary', '/account/profile'))
+
+    await waitForSettledPanel('secondary')
+    expect(app.router.state.location.pathname).toBe('/account/profile')
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('keeps the mobile sheet open when Account changes the pathname', async () => {
+    app = await renderRouterTestApp('/users', { mobile: true })
+    await openMobileSidebar()
+
+    fireEvent.click(await waitForLink('primary', '/account/profile'))
+
+    await waitFor(() => {
+      expect(app?.router.state.location.pathname).toBe('/account/profile')
+    })
+    await waitForSettledPanel('secondary')
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('keeps the collapsed desktop sidebar state when navigating', async () => {
+    app = await renderRouterTestApp('/')
+    const triggers = await screen.findAllByRole('button', {
+      name: 'Toggle Sidebar',
+    })
+
+    fireEvent.click(triggers[0])
+
+    await waitFor(() => {
       expect(
-        screen.getByRole('button', { name: 'layout.nav.account' }),
-      ).toBeInTheDocument(),
-    )
+        document.querySelector('[data-slot="sidebar"][data-state="collapsed"]'),
+      ).not.toBeNull()
+    })
+
+    fireEvent.click(await waitForLink('primary', '/users'))
+
+    await waitFor(() => {
+      expect(app?.router.state.location.pathname).toBe('/users')
+    })
     expect(
-      screen.getByRole('button', { name: 'layout.nav.users' }),
-    ).toBeInTheDocument()
+      document.querySelector('[data-slot="sidebar"][data-state="collapsed"]'),
+    ).not.toBeNull()
   })
 
-  it('does not change desktop sidebar state when entering account on mobile', async () => {
-    stubMatchMedia(true)
-    const onOpenChange = vi.fn()
-    renderNav({ open: false, onOpenChange })
-
-    fireEvent.click(screen.getByRole('button', { name: 'layout.nav.account' }))
-
-    await waitFor(() =>
-      expect(
-        screen.getByRole('button', {
-          name: 'layout.nav.back: layout.nav.account',
-        }),
-      ).toBeInTheDocument(),
-    )
-    expect(onOpenChange).not.toHaveBeenCalled()
-  })
-
-  it('keeps accessible names in the desktop collapsed state', () => {
-    renderNav({ open: false })
-
-    const accountButton = screen.getByRole('button', {
-      name: 'layout.nav.account',
-    })
-    const usersButton = screen.getByRole('button', {
-      name: 'layout.nav.users',
+  it('handles reduced motion without animation-dependent failures', async () => {
+    app = await renderRouterTestApp('/account/profile', {
+      reducedMotion: true,
     })
 
-    expect(accountButton).toHaveAttribute('aria-label', 'layout.nav.account')
-    expect(usersButton).toHaveAttribute('aria-label', 'layout.nav.users')
+    await waitForSettledPanel('secondary')
+    fireEvent.click(screen.getByRole('button', { name: /返回|back/i }))
+    await waitForSettledPanel('primary')
+    expect(app.router.state.location.pathname).toBe('/account/profile')
   })
 })

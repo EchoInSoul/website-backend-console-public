@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link, useRouterState } from '@tanstack/react-router'
 import { ArrowLeft, ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -17,6 +18,8 @@ import type { AnimationEvent, ReactNode } from 'react'
 
 const PANEL_ANIMATION_MS = 220
 const PANEL_CLEANUP_DELAY_MS = 60
+const ACCOUNT_MODULE =
+  CONSOLE_SIDEBAR_ITEMS.find((item) => item.id === 'account') ?? null
 
 type PanelKind = 'primary' | 'secondary'
 type PanelAnimation = 'in-right' | 'out-left' | 'in-left' | 'out-right'
@@ -70,6 +73,7 @@ type PanelContentProps = {
   activeModule: ConsoleSidebarItem | null
   onEnterModule: (item: ConsoleSidebarItem) => void
   onBack: () => void
+  pathname: string
 }
 
 function PanelContent({
@@ -77,19 +81,27 @@ function PanelContent({
   activeModule,
   onEnterModule,
   onBack,
+  pathname,
 }: PanelContentProps) {
   if (panel === 'secondary') {
     if (!activeModule?.children) {
       return null
     }
 
-    return <SecondaryNavPanel module={activeModule} onBack={onBack} />
+    return (
+      <SecondaryNavPanel
+        module={activeModule}
+        onBack={onBack}
+        pathname={pathname}
+      />
+    )
   }
 
   return (
     <PrimaryNavPanel
       items={CONSOLE_SIDEBAR_ITEMS}
       onEnterModule={onEnterModule}
+      pathname={pathname}
     />
   )
 }
@@ -97,12 +109,14 @@ function PanelContent({
 type PrimaryNavPanelProps = {
   items: ConsoleSidebarItem[]
   onEnterModule: (item: ConsoleSidebarItem) => void
+  pathname: string
   collapsed?: boolean
 }
 
 function PrimaryNavPanel({
   items,
   onEnterModule,
+  pathname,
   collapsed = false,
 }: PrimaryNavPanelProps) {
   const { t } = useTranslation()
@@ -118,17 +132,19 @@ function PrimaryNavPanel({
           return (
             <SidebarMenuItem key={item.id}>
               <SidebarMenuButton
-                type="button"
+                asChild
+                isActive={pathname.startsWith('/account/')}
                 tooltip={t(item.label)}
                 aria-label={t(item.label)}
-                onClick={() => onEnterModule(item)}
                 className={buttonClassName}
               >
-                <item.icon aria-hidden="true" />
-                <span>{t(item.label)}</span>
-                {!collapsed && (
-                  <ChevronRight className="ms-auto" aria-hidden="true" />
-                )}
+                <Link to={item.to} onClick={() => onEnterModule(item)}>
+                  <item.icon aria-hidden="true" />
+                  <span>{t(item.label)}</span>
+                  {!collapsed && (
+                    <ChevronRight className="ms-auto" aria-hidden="true" />
+                  )}
+                </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
           )
@@ -137,13 +153,16 @@ function PrimaryNavPanel({
         return (
           <SidebarMenuItem key={item.id}>
             <SidebarMenuButton
-              type="button"
+              asChild
+              isActive={pathname === item.to}
               tooltip={t(item.label)}
               aria-label={t(item.label)}
               className={buttonClassName}
             >
-              <item.icon aria-hidden="true" />
-              <span>{t(item.label)}</span>
+              <Link to={item.to}>
+                <item.icon aria-hidden="true" />
+                <span>{t(item.label)}</span>
+              </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
         )
@@ -155,9 +174,14 @@ function PrimaryNavPanel({
 type SecondaryNavPanelProps = {
   module: ConsoleSidebarItem
   onBack: () => void
+  pathname: string
 }
 
-function SecondaryNavPanel({ module, onBack }: SecondaryNavPanelProps) {
+function SecondaryNavPanel({
+  module,
+  onBack,
+  pathname,
+}: SecondaryNavPanelProps) {
   const { t } = useTranslation()
 
   return (
@@ -178,9 +202,16 @@ function SecondaryNavPanel({ module, onBack }: SecondaryNavPanelProps) {
       <SidebarMenu className="px-2 pt-1 pb-2">
         {module.children?.map((child: ConsoleSidebarChild) => (
           <SidebarMenuItem key={child.id}>
-            <SidebarMenuButton type="button" tooltip={t(child.label)}>
-              <child.icon aria-hidden="true" />
-              <span>{t(child.label)}</span>
+            <SidebarMenuButton
+              asChild
+              isActive={pathname === child.to}
+              tooltip={t(child.label)}
+              aria-label={t(child.label)}
+            >
+              <Link to={child.to}>
+                <child.icon aria-hidden="true" />
+                <span>{t(child.label)}</span>
+              </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
         ))}
@@ -191,15 +222,30 @@ function SecondaryNavPanel({ module, onBack }: SecondaryNavPanelProps) {
 
 export function ConsoleSidebarNav() {
   const { state, isMobile, setOpen } = useSidebar()
-  const [panel, setPanel] = useState<PanelKind>('primary')
-  const [activeModule, setActiveModule] = useState<ConsoleSidebarItem | null>(
-    null,
+  const pathname = useRouterState({
+    select: (routerState) => routerState.location.pathname,
+  })
+  const initialAccountPanel =
+    ACCOUNT_MODULE !== null && pathname.startsWith('/account/')
+  const [panel, setPanel] = useState<PanelKind>(
+    initialAccountPanel ? 'secondary' : 'primary',
   )
   const [transition, setTransition] = useState<PanelTransition | null>(null)
+  const activeModule =
+    panel === 'secondary' || transition?.from === 'secondary'
+      ? ACCOUNT_MODULE
+      : null
+  const panelRef = useRef<PanelKind>(
+    initialAccountPanel ? 'secondary' : 'primary',
+  )
+  const pendingTargetRef = useRef<PanelKind | null>(null)
   const transitionIdRef = useRef(0)
   const transitionTargetRef = useRef<PanelKind | null>(null)
   const transitionTimerRef = useRef<number | null>(null)
   const isTransitioningRef = useRef(false)
+  const lastObservedPathnameRef = useRef(pathname)
+  const manuallyDismissedPathRef = useRef<string | null>(null)
+  const requestPanelRef = useRef<(next: PanelKind) => void>(() => {})
 
   function clearTransitionTimer() {
     if (transitionTimerRef.current !== null) {
@@ -213,41 +259,47 @@ export function ConsoleSidebarNav() {
       return
     }
 
-    const target = transitionTargetRef.current
-
     clearTransitionTimer()
     transitionTargetRef.current = null
     isTransitioningRef.current = false
     setTransition(null)
 
-    if (target === 'primary') {
-      setActiveModule(null)
-    }
+    processPendingPanel()
   }
 
-  useEffect(() => {
-    return () => {
-      clearTransitionTimer()
-    }
-  }, [])
-
-  function startTransition(next: PanelKind) {
-    if (isTransitioningRef.current || next === panel) {
+  function processPendingPanel() {
+    if (isTransitioningRef.current) {
       return
     }
 
+    const next = pendingTargetRef.current
+
+    if (next === null) {
+      return
+    }
+
+    pendingTargetRef.current = null
+
+    if (next === panelRef.current) {
+      return
+    }
+
+    applyPanel(next)
+  }
+
+  function applyPanel(next: PanelKind) {
     if (prefersReducedMotion()) {
+      panelRef.current = next
       setPanel(next)
-      if (next === 'primary') {
-        setActiveModule(null)
-      }
+      processPendingPanel()
       return
     }
 
     const id = ++transitionIdRef.current
     isTransitioningRef.current = true
     transitionTargetRef.current = next
-    setTransition({ id, from: panel, to: next })
+    setTransition({ id, from: panelRef.current, to: next })
+    panelRef.current = next
     setPanel(next)
     transitionTimerRef.current = window.setTimeout(
       () => finalizeTransition(id),
@@ -255,21 +307,60 @@ export function ConsoleSidebarNav() {
     )
   }
 
-  function handleEnterModule(item: ConsoleSidebarItem) {
-    if (!item.children || isTransitioningRef.current) {
+  function requestPanel(next: PanelKind) {
+    pendingTargetRef.current = next
+    processPendingPanel()
+  }
+
+  useEffect(() => {
+    requestPanelRef.current = requestPanel
+  })
+
+  useEffect(() => {
+    return () => {
+      clearTransitionTimer()
+    }
+  }, [])
+
+  useEffect(() => {
+    if (lastObservedPathnameRef.current === pathname) {
       return
     }
+
+    lastObservedPathnameRef.current = pathname
+
+    if (manuallyDismissedPathRef.current === pathname) {
+      return
+    }
+
+    manuallyDismissedPathRef.current = null
+
+    if (pathname.startsWith('/account/')) {
+      if (ACCOUNT_MODULE) {
+        requestPanelRef.current('secondary')
+      }
+    } else {
+      requestPanelRef.current('primary')
+    }
+  }, [pathname])
+
+  function handleEnterModule(item: ConsoleSidebarItem) {
+    if (!item.children) {
+      return
+    }
+
+    manuallyDismissedPathRef.current = null
 
     if (state === 'collapsed' && !isMobile) {
       setOpen(true)
     }
 
-    setActiveModule(item)
-    startTransition('secondary')
+    requestPanel('secondary')
   }
 
   function handleBackToPrimary() {
-    startTransition('primary')
+    manuallyDismissedPathRef.current = pathname
+    requestPanel('primary')
   }
 
   function handleExitAnimationEnd(event: AnimationEvent<HTMLDivElement>) {
@@ -287,6 +378,7 @@ export function ConsoleSidebarNav() {
           <PrimaryNavPanel
             items={CONSOLE_SIDEBAR_ITEMS}
             onEnterModule={handleEnterModule}
+            pathname={pathname}
             collapsed
           />
         </PanelShell>
@@ -303,6 +395,7 @@ export function ConsoleSidebarNav() {
             activeModule={activeModule}
             onEnterModule={handleEnterModule}
             onBack={handleBackToPrimary}
+            pathname={pathname}
           />
         </PanelShell>
       </div>
@@ -327,6 +420,7 @@ export function ConsoleSidebarNav() {
           activeModule={activeModule}
           onEnterModule={handleEnterModule}
           onBack={handleBackToPrimary}
+          pathname={pathname}
         />
       </PanelShell>
       <PanelShell panel={transition.to} animation={enteringAnimation} entering>
@@ -335,6 +429,7 @@ export function ConsoleSidebarNav() {
           activeModule={activeModule}
           onEnterModule={handleEnterModule}
           onBack={handleBackToPrimary}
+          pathname={pathname}
         />
       </PanelShell>
     </div>

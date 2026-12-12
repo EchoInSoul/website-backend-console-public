@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useRouter } from '@tanstack/react-router'
+import { Outlet, useRouter } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { ConsoleShell } from '#/app/layouts/console-shell'
@@ -62,7 +62,9 @@ export function ConsolePage() {
         authorAvatarUrl={authorAvatarUrl}
         onLogout={handleLogoutRequest}
         logoutPending={logoutMutation.isPending}
-      />
+      >
+        <Outlet />
+      </ConsoleShell>
       <ConfirmDialog
         open={logoutConfirmOpen}
         onOpenChange={setLogoutConfirmOpen}

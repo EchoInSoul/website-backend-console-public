@@ -62,6 +62,7 @@ vi.mock('#/features/auth', () => ({
 }))
 
 vi.mock('@tanstack/react-router', () => ({
+  Outlet: () => null,
   useRouter: () => ({ navigate: mocks.navigate }),
 }))
 

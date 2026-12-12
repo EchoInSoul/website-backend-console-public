@@ -1,0 +1,31 @@
+import { waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+import { renderRouterTestApp } from '#/test/router-test-utils'
+
+type RouterTestApp = Awaited<ReturnType<typeof renderRouterTestApp>>
+
+let app: RouterTestApp | null = null
+
+afterEach(async () => {
+  await app?.cleanup()
+  app = null
+})
+
+describe('authenticated placeholder routes', () => {
+  it('registers /, /users, /account/profile and /account/sessions', async () => {
+    app = await renderRouterTestApp('/')
+
+    await waitFor(() => {
+      expect(app?.router.state.location.pathname).toBe('/')
+    })
+
+    const paths = ['/users', '/account/profile', '/account/sessions'] as const
+
+    for (const path of paths) {
+      await app.router.navigate({ to: path })
+      await waitFor(() => {
+        expect(app?.router.state.location.pathname).toBe(path)
+      })
+    }
+  })
+})
