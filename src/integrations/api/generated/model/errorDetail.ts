@@ -4,8 +4,10 @@
  * Backend API
  * OpenAPI spec version: 1.0.0
  */
+import type { ErrorDetailCode } from './errorDetailCode.ts';
 
 export interface ErrorDetail {
   field?: string;
+  code: ErrorDetailCode;
   message: string;
 }

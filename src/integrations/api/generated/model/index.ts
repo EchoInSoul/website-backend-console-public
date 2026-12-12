@@ -15,6 +15,7 @@ export * from './createAdminUserBodyStatus.ts';
 export * from './csrfResponse.ts';
 export * from './csrfResponseData.ts';
 export * from './errorDetail.ts';
+export * from './errorDetailCode.ts';
 export * from './errorResponse.ts';
 export * from './errorResponseError.ts';
 export * from './healthResponse.ts';
