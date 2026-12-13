@@ -6,10 +6,8 @@
  */
 import type { ListCurrentUserSessionsSortBy } from './listCurrentUserSessionsSortBy.ts';
 import type { ListCurrentUserSessionsSortOrder } from './listCurrentUserSessionsSortOrder.ts';
-import type { ListCurrentUserSessionsStatus } from './listCurrentUserSessionsStatus.ts';
 
 export type ListCurrentUserSessionsParams = {
-  status?: ListCurrentUserSessionsStatus;
   sortBy?: ListCurrentUserSessionsSortBy;
   sortOrder?: ListCurrentUserSessionsSortOrder;
   /** @minimum 1 */

@@ -6,10 +6,8 @@
  */
 import type { ListAdminUserSessionsSortBy } from './listAdminUserSessionsSortBy.ts';
 import type { ListAdminUserSessionsSortOrder } from './listAdminUserSessionsSortOrder.ts';
-import type { ListAdminUserSessionsStatus } from './listAdminUserSessionsStatus.ts';
 
 export type ListAdminUserSessionsParams = {
-  status?: ListAdminUserSessionsStatus;
   sortBy?: ListAdminUserSessionsSortBy;
   sortOrder?: ListAdminUserSessionsSortOrder;
   /** @minimum 1 */

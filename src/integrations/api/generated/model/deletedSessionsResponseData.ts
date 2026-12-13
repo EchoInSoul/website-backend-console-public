@@ -5,7 +5,7 @@
  * OpenAPI spec version: 1.0.0
  */
 
-export type RevokedSessionsResponseData = {
+export type DeletedSessionsResponseData = {
   /** @minimum 0 */
-  revokedCount: number;
+  deletedCount: number;
 };

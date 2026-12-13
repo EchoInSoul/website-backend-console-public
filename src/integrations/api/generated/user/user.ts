@@ -95,7 +95,7 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
     },
       options);
     }
-  export const revokeCurrentUserSession = (
+  export const deleteCurrentUserSession = (
     sessionId: string,
  options?: SecondParameter<typeof customInstance<void>>,) => {
       return customInstance<void>(
@@ -111,4 +111,4 @@ export type UpdateCurrentUserResult = NonNullable<Awaited<ReturnType<typeof upda
 export type GetCsrfTokenResult = NonNullable<Awaited<ReturnType<typeof getCsrfToken>>>
 export type ChangeCurrentUserPasswordResult = NonNullable<Awaited<ReturnType<typeof changeCurrentUserPassword>>>
 export type ListCurrentUserSessionsResult = NonNullable<Awaited<ReturnType<typeof listCurrentUserSessions>>>
-export type RevokeCurrentUserSessionResult = NonNullable<Awaited<ReturnType<typeof revokeCurrentUserSession>>>
+export type DeleteCurrentUserSessionResult = NonNullable<Awaited<ReturnType<typeof deleteCurrentUserSession>>>

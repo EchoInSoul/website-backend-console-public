@@ -5,23 +5,16 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { SessionDeviceType } from './sessionDeviceType.ts';
-import type { SessionStatus } from './sessionStatus.ts';
 
 export interface Session {
   id: string;
   isCurrent: boolean;
-  status: SessionStatus;
   /** @minimum 0 */
   createdAt: number;
   /** @minimum 0 */
   lastActivityAt: number;
   /** @minimum 0 */
   expiresAt: number;
-  /**
-     * @minimum 0
-     * @nullable
-     */
-  revokedAt: number | null;
   /** @nullable */
   ipAddress: string | null;
   /** @nullable */

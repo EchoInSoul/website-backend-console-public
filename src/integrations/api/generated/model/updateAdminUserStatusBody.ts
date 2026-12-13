@@ -4,7 +4,8 @@
  * Backend API
  * OpenAPI spec version: 1.0.0
  */
+import type { UpdateAdminUserStatusBodyStatus } from './updateAdminUserStatusBodyStatus.ts';
 
 export type UpdateAdminUserStatusBody = {
-  status: string;
+  status: UpdateAdminUserStatusBodyStatus;
 };

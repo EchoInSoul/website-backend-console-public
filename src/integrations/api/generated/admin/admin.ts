@@ -7,11 +7,11 @@
 import type {
   AdminSessionListResponse,
   CreateAdminUserBody,
+  DeletedSessionsResponse,
   ListAdminSessionsParams,
   ListAdminUserSessionsParams,
   ListAdminUsersParams,
   ResetAdminUserPasswordBody,
-  RevokedSessionsResponse,
   SessionListResponse,
   UpdateAdminUserProfileBody,
   UpdateAdminUserRoleBody,
@@ -64,6 +64,14 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
     },
       options);
     }
+  export const deleteAdminUser = (
+    id: string,
+ options?: SecondParameter<typeof customInstance<void>>,) => {
+      return customInstance<void>(
+      {url: `/api/v1/admin/users/${id}`, method: 'DELETE'
+    },
+      options);
+    }
   export const updateAdminUserStatus = (
     id: string,
     updateAdminUserStatusBody: UpdateAdminUserStatusBody,
@@ -107,15 +115,15 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
     },
       options);
     }
-  export const revokeAdminUserSessions = (
+  export const deleteAdminUserSessions = (
     id: string,
- options?: SecondParameter<typeof customInstance<RevokedSessionsResponse>>,) => {
-      return customInstance<RevokedSessionsResponse>(
+ options?: SecondParameter<typeof customInstance<DeletedSessionsResponse>>,) => {
+      return customInstance<DeletedSessionsResponse>(
       {url: `/api/v1/admin/users/${id}/sessions`, method: 'DELETE'
     },
       options);
     }
-  export const revokeAdminUserSession = (
+  export const deleteAdminUserSession = (
     id: string,
     sessionId: string,
  options?: SecondParameter<typeof customInstance<void>>,) => {
@@ -137,10 +145,11 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 export type ListAdminUsersResult = NonNullable<Awaited<ReturnType<typeof listAdminUsers>>>
 export type GetAdminUserResult = NonNullable<Awaited<ReturnType<typeof getAdminUser>>>
 export type UpdateAdminUserProfileResult = NonNullable<Awaited<ReturnType<typeof updateAdminUserProfile>>>
+export type DeleteAdminUserResult = NonNullable<Awaited<ReturnType<typeof deleteAdminUser>>>
 export type UpdateAdminUserStatusResult = NonNullable<Awaited<ReturnType<typeof updateAdminUserStatus>>>
 export type UpdateAdminUserRoleResult = NonNullable<Awaited<ReturnType<typeof updateAdminUserRole>>>
 export type ResetAdminUserPasswordResult = NonNullable<Awaited<ReturnType<typeof resetAdminUserPassword>>>
 export type ListAdminUserSessionsResult = NonNullable<Awaited<ReturnType<typeof listAdminUserSessions>>>
-export type RevokeAdminUserSessionsResult = NonNullable<Awaited<ReturnType<typeof revokeAdminUserSessions>>>
-export type RevokeAdminUserSessionResult = NonNullable<Awaited<ReturnType<typeof revokeAdminUserSession>>>
+export type DeleteAdminUserSessionsResult = NonNullable<Awaited<ReturnType<typeof deleteAdminUserSessions>>>
+export type DeleteAdminUserSessionResult = NonNullable<Awaited<ReturnType<typeof deleteAdminUserSession>>>
 export type ListAdminSessionsResult = NonNullable<Awaited<ReturnType<typeof listAdminSessions>>>

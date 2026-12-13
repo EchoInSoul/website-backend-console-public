@@ -12,5 +12,4 @@ export const ListAdminUsersStatus = {
   active: 'active',
   banned: 'banned',
   disabled: 'disabled',
-  deleted: 'deleted',
 } as const;
