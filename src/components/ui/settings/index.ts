@@ -1,3 +1,17 @@
+export { SettingsPageHeader } from './settings-page-header'
+export type { SettingsPageHeaderProps } from './settings-page-header'
+
+export {
+  SettingsPageHeaderLeft,
+  SettingsPageHeaderRight,
+  SettingsPageHeaderRightItem,
+} from './settings-page-header-sides'
+export type {
+  SettingsPageHeaderLeftProps,
+  SettingsPageHeaderRightProps,
+  SettingsPageHeaderRightItemProps,
+} from './settings-page-header-sides'
+
 export { SettingsGroup } from './settings-group'
 export type { SettingsGroupProps } from './settings-group'
 

@@ -1,6 +1,6 @@
 # Settings UI 组件 API 规范
 
-> 状态：v1.2，组件已实现；基础视觉样式、行级折叠 API 与交互约束以本规范为准
+> 状态：v1.6，SettingsPageHeader 及 Left / Right / RightItem 基础组件已实现；本轮仅交付 UI 组件、测试与规范，不接入 Profile 等业务页面。示例仅说明组件组合方式；main landmark 由应用级布局负责，组件自身不创建 main。
 >
 > 适用范围：Console 后台中无业务语义的通用设置页面布局
 >
@@ -19,6 +19,7 @@
 - 采用类似 shadcn/ui 的 Compound Components（组合式组件）API。
 - 视觉上继承旧 shadcn-admin 设置页面的轻量卡片、分组和横向设置行设计。
 - 使用 Console 当前 Tailwind CSS 4、Shadcn UI 和 CSS Theme Tokens。
+- 提供 SettingsPageHeader 页面级头部，并根据组件自身容器宽度切换左右或纵向布局。
 - 默认桌面端左右布局，在窄屏下自然调整为纵向布局。
 - 支持普通卡片和可折叠卡片。
 - 允许通过 children 和 className 扩展，不把内容控件写死在组件内部。
@@ -39,19 +40,28 @@ Settings UI 只负责展示结构、布局、样式和卡片折叠交互。
 
 ## 2. 组件层次
 
-第一版只建立三个核心组件族：
+当前组件体系包含一个页面级组件及三个主体组件族：
 
-| 核心组件      | 职责                                       |
-| ------------- | ------------------------------------------ |
-| SettingsGroup | 设置分组、标题、描述和组间距               |
-| SettingsCard  | 设置卡片表面、标题区域、内容区域和可选折叠 |
-| SettingsRow   | 卡片内部单条设置项的图标、文字和操作布局   |
+| 组件                        | 职责                                            |
+| --------------------------- | ----------------------------------------------- |
+| SettingsPageHeader          | 页面标题、主体信息与辅助信息的顶部布局          |
+| SettingsPageHeaderLeft      | Header 左侧媒体、主体名称、描述和补充信息的布局 |
+| SettingsPageHeaderRight     | Header 右侧多个辅助信息项的排列、间距和换行     |
+| SettingsPageHeaderRightItem | Header 右侧单条辅助信息的图标、标题和描述布局   |
+| SettingsGroup               | 设置分组、标题、描述和组间距                    |
+| SettingsCard                | 设置卡片表面、标题区域、内容区域和可选折叠      |
+| SettingsRow                 | 卡片内部单条设置项的图标、文字和操作布局        |
 
 每个组件族可以包含少量职责明确的组合子组件。子组件属于对应组件族，不作为独立业务能力。
 
 ### 2.1 组件树
 
 ```text
+SettingsPageHeader
+├── SettingsPageHeaderLeft
+└── SettingsPageHeaderRight
+    └── SettingsPageHeaderRightItem
+
 SettingsGroup
 └── SettingsCard
     ├── SettingsCardHeader
@@ -70,6 +80,8 @@ SettingsGroup
 
 说明：
 
+- SettingsPageHeader 是页面级组件，放在 ConsoleShell 的 main 内容区顶部；它不嵌套在 SettingsCard 中，也不承担设置分组职责。
+- SettingsPageHeader 不接受 children，不包裹 SettingsGroup；页面按 Header → Group → Card 的顺序组合，上面的树表示概念层级，不是 DOM 嵌套关系。
 - SettingsGroup 可以包含多个 SettingsCard。
 - SettingsCard 可以单独使用，不强制包在 SettingsGroup 中；独立使用时通过 SettingsCardHeading 的 level 指定符合页面标题层级的 h2-h6。
 - SettingsCardHeader、SettingsCardContent 分别承担卡片头部和内容区域。
@@ -83,6 +95,10 @@ SettingsGroup
 
 ```tsx
 import {
+  SettingsPageHeader,
+  SettingsPageHeaderLeft,
+  SettingsPageHeaderRight,
+  SettingsPageHeaderRightItem,
   SettingsGroup,
   SettingsCard,
   SettingsCardHeader,
@@ -109,12 +125,15 @@ import {
 src/components/ui/settings/
 ├── index.ts
 ├── use-settings-collapsible.ts
+├── settings-page-header.tsx
+├── settings-page-header-sides.tsx
+├── settings-page-header-sides.test.tsx
 ├── settings-group.tsx
 ├── settings-card.tsx
 └── settings-row.tsx
 ```
 
-第一版不为每个子组件机械创建单独文件。SettingsCard 的头部、标题、描述、触发器、触发器文本容器、操作区域和内容区域放在 settings-card.tsx；SettingsRow 的子组件放在 settings-row.tsx。
+不为每个子组件机械创建单独文件。SettingsPageHeader 的外层布局放在 settings-page-header.tsx；Left、Right、RightItem 三个二层内容组件集中放在 settings-page-header-sides.tsx；对应测试与源码共置。SettingsCard 的头部、标题、描述、触发器、触发器文本容器、操作区域和内容区域放在 settings-card.tsx；SettingsRow 的子组件放在 settings-row.tsx。
 
 index.ts 是 Settings 组件族的显式公开入口，只导出这套组件及必要的 Props 类型；它不是全项目的全面 barrel，不导出内部 Context、状态 Hook 或实现细节。use-settings-collapsible.ts 是组件族内部共享实现，不得从 index.ts 导出。
 
@@ -163,9 +182,293 @@ type SettingsGroupProps = Omit<
 - 多个卡片之间使用统一且紧凑的垂直间距（space-y-3）。
 - 不设置固定宽度，由页面容器决定最大宽度。
 
-## 5. SettingsCard API
+## 5. SettingsPageHeader API
 
 ### 5.1 用途
+
+SettingsPageHeader 是页面级布局组件，用于组织设置页面顶部的概览信息：
+
+- 页面标题使用 h1。
+- 左侧 `left` 插槽展示当前页面主体信息。
+- 右侧 `right` 插槽展示辅助状态、服务信息或快捷操作。
+
+它不是用户资料组件、账户状态组件、卡片组件或路由布局。页面通过 ReactNode 插槽完全控制内容，组件只负责结构、对齐、间距和响应式。
+
+### 5.2 Props
+
+```tsx
+type SettingsPageHeaderProps = Omit<
+  React.ComponentProps<'header'>,
+  'children' | 'title'
+> & {
+  title: React.ReactNode
+  left: React.ReactNode
+  right?: React.ReactNode
+}
+```
+
+| Prop             | 类型         | 必填 | 说明                |
+| ---------------- | ------------ | ---: | ------------------- |
+| title            | ReactNode    |   是 | 页面标题，渲染为 h1 |
+| left             | ReactNode    |   是 | 左侧主体信息插槽    |
+| right            | ReactNode    |   否 | 右侧辅助信息插槽    |
+| className        | string       |   否 | 扩展根 header 样式  |
+| 其他 header 属性 | 对应原生属性 |   否 | 透传到根 header     |
+
+right 为 null、undefined、false 或空字符串时不生成 Right 容器。
+
+### 5.3 DOM 结构与 data-slot
+
+```html
+<header data-slot="settings-page-header">
+  <h1 data-slot="settings-page-header-title">页面标题</h1>
+  <div data-slot="settings-page-header-layout">
+    <div data-slot="settings-page-header-left-slot">左侧主体信息</div>
+    <div data-slot="settings-page-header-right-slot">右侧辅助信息</div>
+  </div>
+</header>
+```
+
+约束：
+
+- 根节点使用原生 header，标题使用 h1，不使用 div 模拟标题。
+- Left 和 Right 使用普通 div 布局容器；Right 不是 HTML `aside` 地标。
+- DOM 顺序固定为 Title → Left → Right。
+- 不把整个 Header 包装成链接或按钮。
+- 不自动添加 role、aria-live 或 status 语义。
+- Right 省略时不生成空容器。
+- 三个主要结构使用稳定的 data-slot。
+
+### 5.4 布局与响应式
+
+SettingsPageHeader 根节点建立命名 Container Query：
+
+- 根 header：`@container/settings-page-header`。
+- 布局容器默认纵向排列；达到 `@3xl/settings-page-header`（48rem）后切换为左右排列。
+- 桌面端使用 `items-center` 和 `justify-between`。
+- Left 使用 `min-w-0 flex-1`，优先获得剩余空间。
+- Right 使用 `min-w-0 max-w-full flex-wrap`，按内容自然占宽，允许收缩和换行。
+- Right 不使用 `shrink-0`，不设置固定宽度或强制比例。
+- 窄容器下 Left 在前并占满整行，Right 在其下方自然换行。
+- 不通过 window.innerWidth、ResizeObserver 或 React state 判断尺寸。
+
+48rem 是首版阈值；真实页面接入后根据实际内容密度再评估，不要把它当成永久设计常量。
+
+### 5.5 页面标题与 landmark
+
+- 使用 SettingsPageHeader 时，其 h1 是该页面唯一主标题；页面其他分组从 h2 开始。
+- 页面应将 SettingsPageHeader 放在应用提供的主内容区域中；main landmark 由应用级布局负责，不由组件创建。
+- 若应用 Shell 提供 main，全局导航 header 应保持在 main 外。
+- SettingsPageHeader 内部的 header 位于主内容区域内时，不承担应用级 banner landmark。
+- 不给 SettingsPageHeader 手动添加 role="banner"，也不在组件内部创建 main。
+
+### 5.6 使用示例
+
+```tsx
+import { Cloud, ShieldCheck } from 'lucide-react'
+import { SettingsPageHeader } from '#/components/ui/settings'
+import { Avatar, AvatarFallback, AvatarImage } from '#/components/ui/avatar'
+
+export function ProfileSettingsHeader() {
+  return (
+    <SettingsPageHeader
+      title="个人资料"
+      left={
+        <div className="flex min-w-0 items-center gap-4">
+          <Avatar className="size-16">
+            <AvatarImage src="/avatar.png" alt="" />
+            <AvatarFallback>ML</AvatarFallback>
+          </Avatar>
+
+          <div className="flex min-w-0 flex-col gap-1">
+            <span className="truncate text-base font-semibold">
+              MULTUS LOVE
+            </span>
+            <span className="break-all text-sm text-muted-foreground">
+              multuslove@example.com
+            </span>
+            <span className="text-sm text-muted-foreground">管理员</span>
+          </div>
+        </div>
+      }
+      right={
+        <>
+          <div className="flex items-center gap-3">
+            <ShieldCheck aria-hidden="true" />
+            <div className="flex flex-col gap-1">
+              <span>账户安全</span>
+              <span className="w-fit rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                保护正常
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <Cloud aria-hidden="true" />
+            <div className="flex flex-col gap-1">
+              <span>云端同步</span>
+              <span className="text-sm text-muted-foreground">同步正常</span>
+            </div>
+          </div>
+        </>
+      }
+    />
+  )
+}
+```
+
+示例只展示插槽组合方式。Avatar、图标、状态样式和快捷操作都由页面自行决定；组件不导入图标，也不自动创建状态组件。
+
+### 5.7 约束
+
+- 不增加卡片背景、明显边框、阴影、固定高度或固定宽度。
+- 不自动识别头像、设备、账户状态或业务数据。
+- 不自动为状态指定颜色，也不自动生成 Badge、Button 或 Link。
+- 不接管插槽内控件的键盘行为和焦点管理。
+- 不对静态容器添加 tabindex。
+- 不改变插槽内控件原有的可访问名称。
+- className 通过 cn() 合并到根 header；其他原生 header 属性正常透传。
+- SettingsPageHeader 只负责页面顶部概览，不替代 SettingsGroup、SettingsCard 或 SettingsRow。
+
+### 5.8 SettingsPageHeader 二层内容组件
+
+SettingsPageHeader 保留页面标题、左右插槽以及整体 Container Query 布局。对于需要统一内容排版的页面，可以在现有插槽中组合以下三个组件；旧页面继续直接传入任意 ReactNode，不要求强制迁移。
+
+#### 5.8.1 SettingsPageHeaderLeft
+
+负责左侧媒体与主体文字的默认布局，不绑定头像、设备、项目或组织等业务类型。
+
+```tsx
+type SettingsPageHeaderLeftProps = Omit<
+  React.ComponentProps<'div'>,
+  'children'
+> & {
+  media?: React.ReactNode
+  heading: React.ReactNode
+  description?: React.ReactNode
+  meta?: React.ReactNode
+  mediaClassName?: string
+  contentClassName?: string
+  headingClassName?: string
+  descriptionClassName?: string
+  metaClassName?: string
+}
+```
+
+| Prop                 | 类型      | 必填 | 说明                       |
+| -------------------- | --------- | ---: | -------------------------- |
+| media                | ReactNode |   否 | 头像、图片、图标或其他媒体 |
+| heading              | ReactNode |   是 | 主体名称或主要文本         |
+| description          | ReactNode |   否 | 邮箱、型号或主要描述       |
+| meta                 | ReactNode |   否 | 身份、类别或额外补充信息   |
+| className            | string    |   否 | 自定义整个 Left 根容器     |
+| mediaClassName       | string    |   否 | 自定义媒体包装层           |
+| contentClassName     | string    |   否 | 自定义文字内容容器         |
+| headingClassName     | string    |   否 | 自定义主体名称样式         |
+| descriptionClassName | string    |   否 | 自定义描述样式             |
+| metaClassName        | string    |   否 | 自定义补充信息样式         |
+| 其他 div 属性        | 原生属性  |   否 | 透传到根节点               |
+
+默认布局为 flex、min-w-0、flex-wrap、items-center；窄屏媒体和文字间距为 gap-4，sm 及以上为 gap-5。媒体包装层使用 shrink-0；头像或图标自身尺寸仍由调用方指定。文字容器使用 min-w-0 space-y-1。heading 默认 text-xl、font-semibold、tracking-tight 并启用 truncate；description 默认 text-sm、text-muted-foreground 并启用 truncate；meta 默认 text-xs、text-muted-foreground，不启用 truncate。名称大小写不由组件修改。需要多行显示时，headingClassName 或 descriptionClassName 应传入 overflow-visible、text-clip、whitespace-normal，以覆盖 truncate 的溢出、文本省略和不换行规则。
+
+主要槽位使用稳定的 data-slot：settings-page-header-left（根节点）、settings-page-header-left-media、settings-page-header-left-content、settings-page-header-left-heading、settings-page-header-left-description、settings-page-header-left-meta。可选媒体、描述和 meta 缺省时不输出空包装层。
+
+#### 5.8.2 SettingsPageHeaderRight
+
+负责右侧辅助内容的容器布局，不限制子项数量，也不强制所有 children 都必须是 RightItem。
+
+```tsx
+type SettingsPageHeaderRightProps = React.ComponentProps<'div'> & {
+  children: React.ReactNode
+}
+```
+
+默认使用 flex、w-full、min-w-0、flex-wrap、items-center、gap-x-4 和 gap-y-3；在外层 SettingsPageHeader 的 48rem 命名容器断点后切换为 w-auto，并将横向间距调整为 gap-x-20。它允许放入一个或多个 RightItem，也允许混合普通 ReactNode、链接、按钮或自定义布局。自定义 className 与原生 div 属性透传到容器根节点。
+
+根节点 data-slot 为 settings-page-header-right。若没有辅助内容，调用方应省略整个 Right 容器，而不是传入空容器。
+
+#### 5.8.3 SettingsPageHeaderRightItem
+
+负责右侧单条辅助信息的图标与两级文字布局，不推断业务状态、不自动添加 Badge 或交互语义。
+
+```tsx
+type SettingsPageHeaderRightItemProps = Omit<
+  React.ComponentProps<'div'>,
+  'children'
+> & {
+  icon?: React.ReactNode
+  title: React.ReactNode
+  description?: React.ReactNode
+  iconClassName?: string
+  contentClassName?: string
+  titleClassName?: string
+  descriptionClassName?: string
+}
+```
+
+| Prop                 | 类型      | 必填 | 说明                     |
+| -------------------- | --------- | ---: | ------------------------ |
+| icon                 | ReactNode |   否 | 图标或其他短媒体内容     |
+| title                | ReactNode |   是 | 信息项名称               |
+| description          | ReactNode |   否 | 状态、补充说明或关联信息 |
+| className            | string    |   否 | 自定义单项根容器         |
+| iconClassName        | string    |   否 | 自定义图标包装层         |
+| contentClassName     | string    |   否 | 自定义文字容器           |
+| titleClassName       | string    |   否 | 自定义标题样式           |
+| descriptionClassName | string    |   否 | 自定义描述样式           |
+| 其他 div 属性        | 原生属性  |   否 | 透传到根节点             |
+
+默认根布局为 flex、min-w-0、items-center、gap-2；宽容器下 gap-3。图标包装层默认 shrink-0、text-muted-foreground，直接子 SVG 在窄容器使用 16px、宽容器使用 20px，分别由 [&>svg]:size-4 和 @3xl/settings-page-header:[&>svg]:size-5 负责。调用方可以通过 iconClassName 覆盖 SVG 选择器；非 SVG 内容的自身尺寸由调用方控制。
+
+文字容器默认 min-w-0、space-y-0.5，宽容器下 space-y-1。标题默认 text-sm、font-medium、truncate，宽容器下 text-base；描述默认 text-xs、text-muted-foreground、truncate，宽容器下 text-sm。需要多行显示时，titleClassName 或 descriptionClassName 应传入 overflow-visible、text-clip、whitespace-normal，以覆盖 truncate 的溢出、文本省略和不换行规则。
+
+根节点及图标、文字子区域分别使用 settings-page-header-right-item、settings-page-header-right-item-icon、settings-page-header-right-item-content、settings-page-header-right-item-title、settings-page-header-right-item-description。icon 或 description 缺省时不生成空包装节点。
+
+#### 5.8.4 组合示例
+
+```tsx
+import { MonitorSmartphone, ShieldCheck } from 'lucide-react'
+import { Avatar } from '#/components/ui/avatar'
+import {
+  SettingsPageHeader,
+  SettingsPageHeaderLeft,
+  SettingsPageHeaderRight,
+  SettingsPageHeaderRightItem,
+} from '#/components/ui/settings'
+
+;<SettingsPageHeader
+  title="个人资料"
+  left={
+    <SettingsPageHeaderLeft
+      media={<Avatar className="size-[88px]" />}
+      heading="ECHO USER"
+      headingClassName="uppercase"
+      description="echo.user@example.com"
+      meta="管理员账户"
+    />
+  }
+  right={
+    <SettingsPageHeaderRight>
+      <SettingsPageHeaderRightItem
+        icon={<ShieldCheck aria-hidden="true" />}
+        title="账号安全"
+        description="保护状态良好"
+      />
+      <SettingsPageHeaderRightItem
+        icon={<MonitorSmartphone aria-hidden="true" />}
+        title="当前设备"
+        description="在线 · Windows"
+      />
+    </SettingsPageHeaderRight>
+  }
+/>
+```
+
+media、heading、description、meta、icon、title 均使用 ReactNode。业务文案、状态颜色、链接和操作仍由页面提供；组件只负责布局。Left 与 Right 可以独立使用，不依赖 SettingsPageHeader 的 Context 或内部状态，但命名容器样式需要放在对应 Header 容器内才会按 48rem 断点生效。
+
+## 6. SettingsCard API
+
+### 6.1 用途
 
 SettingsCard 是设置内容的视觉容器，负责卡片边框、背景、圆角、标题区域与内容区域。
 
@@ -176,7 +479,7 @@ SettingsCard 是设置内容的视觉容器，负责卡片边框、背景、圆�
 
 默认使用普通卡片，避免所有设置区域都被强制做成折叠面板。
 
-### 5.2 根组件 Props
+### 6.2 根组件 Props
 
 SettingsCard 只复用现有 Card 作为根节点，不复用其 CardHeader / CardContent 子组件。
 
@@ -252,7 +555,7 @@ type SettingsCardProps = StaticSettingsCardProps | CollapsibleSettingsCardProps
 - Header 与 Content 使用 Settings 自己的 div 组合，不复用 CardHeader / CardContent，因为它们包含通用 Card 的内边距和间距。
 - SettingsCardContent 根节点应设置 data-slot="settings-card-content"；SettingsRow 根节点必须设置 data-slot="settings-row"，供直接相邻行分隔线选择器使用。
 
-### 5.3 SettingsCardHeader
+### 6.3 SettingsCardHeader
 
 用途：卡片顶部区域，组织图标、标题说明和可选操作。
 
@@ -276,7 +579,7 @@ type SettingsCardHeaderProps = React.ComponentProps<'div'> & {
 - Action 不得放进 Trigger，避免按钮嵌套按钮。
 - Action 可为纯文本摘要、状态、说明或按钮，不自动强制交互样式。
 
-### 5.4 SettingsCardMedia
+### 6.4 SettingsCardMedia
 
 用途：卡片标题旁的图标或装饰性媒体区域。
 
@@ -295,7 +598,7 @@ type SettingsCardMediaProps = React.ComponentProps<'span'> & {
 - wrapper 默认使用 size-8 的图标区域，并通过 [&_svg]:size-6 [&_svg]:text-muted-foreground 将内部 SVG 统一为 24px；不能只给 span wrapper 设置尺寸，因为它不会改变 SVG 自身的 width / height。调用方可通过图标元素自身的 className 覆盖默认尺寸。
 - 不承担交互；需要点击时由 SettingsCardTrigger 或 SettingsCardAction 承担。
 
-### 5.5 SettingsCardHeading
+### 6.5 SettingsCardHeading
 
 用途：卡片标题和描述的语义标题容器，默认渲染 h3。
 
@@ -327,7 +630,7 @@ type SettingsCardHeadingProps = Omit<
 - 不设置固定宽度。
 - 不在内部放置除 SettingsCardTrigger 以外的交互元素。
 
-### 5.6 SettingsCardTitle
+### 6.6 SettingsCardTitle
 
 用途：卡片标题文字。组件本身使用行内元素，标题语义由外层 SettingsCardHeading（动态渲染 h2-h6）提供。
 
@@ -345,7 +648,7 @@ type SettingsCardTitleProps = React.ComponentProps<'span'> & {
 - 不自行添加 role="heading" 或 aria-level；标题层级由 SettingsCardHeading 决定。
 - 在可折叠模式中，必须放在 SettingsCardTrigger 内，成为触发按钮可访问名称的一部分。
 
-### 5.7 SettingsCardDescription
+### 6.7 SettingsCardDescription
 
 用途：标题下方的辅助说明。组件使用行内 span，以兼容可折叠卡片的 button Trigger。
 
@@ -359,7 +662,7 @@ type SettingsCardDescriptionProps = React.ComponentProps<'span'> & {
 
 使用 muted-foreground 等现有辅助文字 Token，不使用业务专属颜色。不得在该组件内部渲染 p 等块级元素。
 
-### 5.8 SettingsCardTrigger
+### 6.8 SettingsCardTrigger
 
 用途：可折叠卡片的交互触发区域。
 
@@ -398,7 +701,7 @@ type SettingsCardTriggerProps = Omit<
 - chevron 的 transform transition 必须使用 motion-reduce:transition-none。
 - showChevron 只控制图标呈现，不改变折叠状态或行为。
 
-### 5.9 SettingsCardTriggerContent
+### 6.9 SettingsCardTriggerContent
 
 用途：SettingsCardTrigger 内部统一的标题/描述布局容器，避免每个调用页面自行编写一套 span 和间距。
 
@@ -418,7 +721,7 @@ type SettingsCardTriggerContentProps = React.ComponentProps<'span'> & {
 - 不负责渲染 chevron；chevron 由 SettingsCardTrigger 在 children 之后作为最后一个装饰节点渲染。
 - 不放置按钮、输入框或其他交互控件。
 
-### 5.10 SettingsCardAction
+### 6.10 SettingsCardAction
 
 用途：卡片标题区域的尾部区域，可放纯文本摘要、状态、说明或按钮；不要求必须是交互控件。
 
@@ -432,7 +735,7 @@ type SettingsCardActionProps = React.ComponentProps<'div'> & {
 
 Action 内可以放置任意 ReactNode。该区域不得自动添加按钮样式或业务行为。
 
-### 5.11 SettingsCardContent
+### 6.11 SettingsCardContent
 
 用途：承载设置行或其他卡片主体内容。
 
@@ -458,15 +761,15 @@ type SettingsCardContentProps = React.ComponentProps<'div'> & {
 - 卡片收起后，焦点必须位于对应 SettingsCardTrigger；当收起前焦点位于 Content 内部时，组件应在关闭流程完成后将焦点恢复到 Trigger。
 - 焦点恢复通过 SettingsCardTrigger 注册的实际按钮 ref 完成，不依赖 data-slot 选择器。当前延时检查以“第一版没有 Content 退出动画”为前提；若增加动画，必须重新设计焦点恢复时机。
 
-## 6. SettingsRow API
+## 7. SettingsRow API
 
-### 6.1 用途
+### 7.1 用途
 
 SettingsRow 表示一个独立设置项。普通模式负责把设置图标、标题说明与右侧控件排成统一结构；可折叠模式将整条父级设置行作为原生按钮，点击后显示或隐藏该行的子项。
 
 普通模式的右侧操作区域不绑定具体控件，调用方可以放入一个或多个任意 ReactNode。可折叠模式不显示独立 Actions 区域，避免在原生 button 内嵌套其他交互控件。
 
-### 6.2 SettingsRow 根组件
+### 7.2 SettingsRow 根组件
 
 类型基线：
 
@@ -535,7 +838,7 @@ Props：
 - 子内容卸载时，如果焦点原本位于子内容内部，关闭流程完成后将焦点恢复到父行 Trigger。
 - 不管理输入值、校验、提交和异步状态。
 
-### 6.3 SettingsRowMedia
+### 7.3 SettingsRowMedia
 
 类型基线：
 
@@ -555,7 +858,7 @@ type SettingsRowMediaProps = React.ComponentProps<'span'> & {
 - wrapper 默认使用 size-8 的图标区域，并通过 [&_svg]:size-6 [&_svg]:text-muted-foreground 将内部 SVG 统一为 24px；不能只给 span wrapper 设置尺寸，因为它不会改变 SVG 自身的 width / height。调用方可通过图标元素自身的 className 覆盖默认尺寸。
 - 不承担业务交互。
 
-### 6.4 SettingsRowContent
+### 7.4 SettingsRowContent
 
 类型基线：
 
@@ -575,7 +878,7 @@ type SettingsRowContentProps = React.ComponentProps<'span'> & {
 - 不承载右侧操作控件。
 - 内容仅放置行标题、描述、Label 等非交互文本；输入控件和其他交互内容应放入普通模式的 SettingsRowActions，或放入可折叠父行的 expandedContent。
 
-### 6.5 SettingsRowTitle
+### 7.5 SettingsRowTitle
 
 类型基线：
 
@@ -593,7 +896,7 @@ type SettingsRowTitleProps = React.ComponentProps<'span'> & {
 - 对 Input / Select / Textarea 等文本字段，使用项目现有 Label / FormLabel，并通过 htmlFor 关联控件 id；不要同时再添加重复的 aria-label。
 - 描述文字应设置 id，并由控件通过 aria-describedby 关联。
 
-### 6.6 SettingsRowDescription
+### 7.6 SettingsRowDescription
 
 类型基线：
 
@@ -605,7 +908,7 @@ type SettingsRowDescriptionProps = React.ComponentProps<'span'> & {
 
 用途：设置项的补充说明，可省略。默认使用 text-sm、leading-5 和 muted-foreground，与 Demo 中的 14px 描述层级保持一致。
 
-### 6.7 SettingsRowActions
+### 7.7 SettingsRowActions
 
 类型基线：
 
@@ -629,9 +932,9 @@ type SettingsRowActionsProps = React.ComponentProps<'div'> & {
 - SettingsRow 的 children 在 collapsible 模式下会渲染到原生 button 内。除 SettingsRowMedia、SettingsRowContent、SettingsRowTitle、SettingsRowDescription 及其他非交互 phrasing 内容外，不得放入原生或自定义交互控件。所有 Input、Select、Switch、Checkbox、Slider、Button 和链接必须放在 expandedContent 中。
 - 开发环境会检查 Trigger DOM 后代是否存在链接、按钮、表单控件、交互 ARIA role、可编辑元素或可聚焦元素；发现时抛出明确错误。生产环境不运行此开发期检查，HTML 结构约束仍由 API 使用方负责。
 
-## 7. 组合示例
+## 8. 组合示例
 
-### 7.1 普通设置卡片
+### 8.1 普通设置卡片
 
 ```tsx
 import { useId } from 'react'
@@ -699,7 +1002,7 @@ export function ProfileSettingsExample() {
 
 示例仅说明布局 API。真实表单必须按项目表单规范提供字段标签、校验与提交行为。
 
-### 7.2 可折叠设置卡片
+### 8.2 可折叠设置卡片
 
 ```tsx
 import { Volume2 } from 'lucide-react'
@@ -750,7 +1053,7 @@ export function SoundSettingsExample() {
 
 折叠卡片的标题区域负责展开和收起；右侧摘要或操作由 SettingsCardAction 承载，不得嵌入触发按钮。
 
-### 7.3 受控折叠
+### 8.3 受控折叠
 
 ```tsx
 const [open, setOpen] = useState(true)
@@ -766,7 +1069,7 @@ const [open, setOpen] = useState(true)
 
 受控模式下，组件只通知状态变化，由调用方更新 open。
 
-### 7.4 设置行组合任意控件
+### 8.4 设置行组合任意控件
 
 以下 Switch 仅作为任意控件组合示意；实际导入路径以 Console 实施时存在的基础组件为准。
 
@@ -816,7 +1119,7 @@ function MailNotificationRow() {
 
 Switch 仅用于 API 组合示意。当前 Console 是否已有对应基础 Switch 组件需在实现时核实；Settings UI 不规定 Switch 的实现来源，也不把 Switch 纳入自身导出。该模式通过 aria-labelledby 复用可见标题，不再重复维护 aria-label。文本输入则采用前文的 Label htmlFor 模式。
 
-### 7.5 可折叠设置行
+### 8.5 可折叠设置行
 
 可折叠父行是 SettingsRow 自身的一种可选模式，不新增独立 Disclosure 组件：
 
@@ -865,9 +1168,9 @@ Switch 仅用于 API 组合示意。当前 Console 是否已有对应基础 Swit
 - open 与 defaultOpen 互斥；受控模式使用 open 和可选 onOpenChange，非受控模式使用 defaultOpen。
 - disabled 只禁用父行的展开/收起，不影响 expandedContent 中的子控件。
 
-## 8. 视觉与布局规范
+## 9. 视觉与布局规范
 
-### 8.1 设计 Token
+### 9.1 设计 Token
 
 必须复用 Console 当前 CSS Variables / Tailwind Theme Token：
 
@@ -885,7 +1188,25 @@ Switch 仅用于 API 组合示意。当前 Console 是否已有对应基础 Swit
 
 不得在 Settings 组件中另建一套颜色变量，不得硬编码浅色模式颜色，也不得覆盖全局 theme。
 
-### 8.2 卡片
+### 9.2 页面头部
+
+- SettingsPageHeader 不使用卡片背景、明显边框、阴影、固定高度或固定宽度。
+- 页面标题使用 text-2xl font-semibold；Left 和 Right 由调用方决定内容样式。
+- 根 header 使用 `@container/settings-page-header` 建立命名容器；布局在 48rem 处切换左右排列。
+- Left 优先获得空间；Right 自然占宽、允许收缩和换行。
+- 页面头部与页面内容通过留白和字号层级衔接，不额外添加分割线。
+
+### 9.2.1 Header 二层内容组件
+
+- Left 负责媒体与主体文字的布局；媒体尺寸、主体内容和名称大小写由调用方提供。
+- Left 的 heading 和 description 默认单行截断；meta 默认不截断。
+- Right 负责多个子项的排列与自然换行；窄容器 gap-x-4 / gap-y-3，48rem 以上宽容器 gap-x-20。
+- RightItem 默认图标中性显示；直接子 SVG 窄容器 16px、宽容器 20px。
+- RightItem 的 title / description 默认单行截断，分别在宽容器调整为 text-base / text-sm。
+- 各局部 className 通过 cn() 合并，业务页面可以按需覆盖默认排版。
+- 不自动创建状态色、Badge、按钮或链接，不附加业务语义。
+
+### 9.3 卡片
 
 - 卡片使用 bg-card / text-card-foreground、细边框 border-border、rounded-md 和极轻 shadow-xs。
 - 不使用厚重投影、渐变或高对比装饰边框。
@@ -893,7 +1214,7 @@ Switch 仅用于 API 组合示意。当前 Console 是否已有对应基础 Swit
 - 多行内容使用 border-border 细分隔线。
 - 卡片外观应能同时适应浅色和深色主题。
 
-### 8.3 设置行
+### 9.4 设置行
 
 - SettingsRow 使用 flex min-h-[76px] flex-wrap items-center gap-4 px-5 py-4；图标、文字与操作控件在可用宽度足够时保持横向排列，并统一设置行的最小高度、内边距和间距。
 - SettingsRowContent 使用 span + flex min-w-0 flex-1，避免长标题挤压或撑破容器；其元素类型允许放入可折叠父行的原生 button。
@@ -903,12 +1224,13 @@ Switch 仅用于 API 组合示意。当前 Console 是否已有对应基础 Swit
 - Media 使用 shrink-0；图标、文字、操作区域之间保持统一间距。
 - 不为右侧控件设置全局固定宽度；具体宽度由调用方决定。
 
-### 8.4 字体层级
+### 9.5 字体层级
 
 必须用字号、字重和颜色共同建立层级，不允许卡片标题、行标题和辅助说明都使用同一字号。
 
 | 层级       | 组件                      | 样式                                    |
 | ---------- | ------------------------- | --------------------------------------- |
+| 页面标题   | SettingsPageHeader 的 h1  | text-2xl font-semibold                  |
 | 分组标题   | SettingsGroup 的 h2       | text-lg font-semibold                   |
 | 分组描述   | SettingsGroup description | text-sm text-muted-foreground           |
 | 卡片标题   | SettingsCardTitle         | text-lg font-semibold                   |
@@ -916,11 +1238,11 @@ Switch 仅用于 API 组合示意。当前 Console 是否已有对应基础 Swit
 | 设置行标题 | SettingsRowTitle          | text-base leading-6                     |
 | 设置行描述 | SettingsRowDescription    | text-sm leading-5 text-muted-foreground |
 
-- 页面 h1 不由 Settings 组件决定；Demo 页面使用 text-2xl。
+- 使用 SettingsPageHeader 时，其 h1 承担页面主标题；不使用该组件的页面仍由页面自身决定 h1。
 - 设置行描述默认使用 text-sm（14px）和 leading-5，以保证中文内容的可读性。
 - 可折叠卡片的 TriggerContent 使用与卡片标题/描述相同的层级。
 
-### 8.5 动效
+### 9.6 动效
 
 - 第一版不为 SettingsCardContent 添加展开/收起动画；Radix 默认卸载策略保持简单、可预测。
 - SettingsCardTrigger 的 chevron 使用轻微 transform 过渡，并通过 motion-reduce:transition-none 尊重 prefers-reduced-motion。
@@ -928,8 +1250,12 @@ Switch 仅用于 API 组合示意。当前 Console 是否已有对应基础 Swit
 - 普通卡片不添加无意义的进入动画。
 - 动效只反馈展开状态，不改变表单值或组件业务状态。
 
-## 9. 可访问性规范
+## 10. 可访问性规范
 
+- SettingsPageHeader 使用 h1 承担页面主标题；同一页面不得再出现第二个 h1。
+- SettingsPageHeader 应位于应用级布局提供的主内容区域内；main landmark 由应用 Shell 负责，不属于 SettingsPageHeader 的实现职责。
+- SettingsPageHeader 内部的 header 不承担应用级 banner landmark，不手动添加 role="banner"，也不在组件内部创建 main。
+- SettingsPageHeader 不为 Right 自动添加 status 或 aria-live 语义；状态语义由调用方按实际内容决定。
 - SettingsGroup 必须提供可见标题；section 使用 aria-labelledby 指向内部 h2 的 useId()，因此可通过 region landmark 和标题被辅助技术定位。
 - SettingsCardHeading 动态渲染 h2-h6，默认 level=3；独立卡片由调用方按页面层级传入 level。
 - SettingsCardTitle 只负责视觉文本，不自身提供 heading 语义。
@@ -946,8 +1272,10 @@ Switch 仅用于 API 组合示意。当前 Console 是否已有对应基础 Swit
 - 卡片收起后，焦点必须位于对应 SettingsCardTrigger；当收起前焦点位于 Content 内部时，组件应在关闭流程中将焦点恢复到 Trigger。
 - 可折叠 SettingsRow 收起后，焦点必须位于对应的父行 button；当收起前焦点位于 expandedContent 内部时，组件应在关闭流程中将焦点恢复到父行 Trigger。
 
-## 10. 依赖与实现约束
+## 11. 依赖与实现约束
 
+- SettingsPageHeader 只使用 React、cn()、Tailwind CSS 4 Container Query 和现有 Theme Token；不导入 lucide-react，不自动创建 Avatar、Badge 或 Button。
+- SettingsPageHeader 不新增依赖，不读取业务数据，不访问全局 Store。
 - SettingsCard 仅复用现有 components/ui/card.tsx 导出的 Card 根节点，不复用 CardHeader、CardContent；SettingsCardHeader / SettingsCardContent 使用本组件族自己的布局组件。
 - 其他控件继续复用现有 Input、Form、Label、Button、Avatar 等基础组件。
 - 不覆盖现有 Shadcn 基础组件。
@@ -963,11 +1291,41 @@ Switch 仅用于 API 组合示意。当前 Console 是否已有对应基础 Swit
 - components/ui/collapsible.tsx 从 @radix-ui/react-collapsible 导入 Collapsible primitive。新增或重新生成 Shadcn 组件时，必须审查 CLI 生成的导入方式和依赖范围，使其符合本项目按需依赖约定；不得同时保留聚合包和同一 primitive 的独立包。
 - 第一版不新增全局 CSS，也不实现 Content 展开/收起动画；chevron 只使用局部 utility class 做旋转过渡，并支持 motion-reduce。所有外观优先通过现有 Token 与组件局部 utility class 实现。
 
-## 11. 测试规范
+## 12. 测试规范
 
 组件实现后，测试文件与源码共置，使用 *.test.tsx。
 
 最低行为覆盖：
+
+### SettingsPageHeader
+
+- 根节点渲染为 header，标题渲染为 h1。
+- title、left、right 插槽内容正确渲染，DOM 顺序为标题 → Left → Right。
+- Left 和 Right 不互相嵌套。
+- right 省略、为 false 或空字符串时不生成 Right 容器。
+- 根、标题、布局、Left、Right 的 data-slot 正确。
+- className 合并到根 header；id、data-_、aria-_ 透传。
+- title 支持文本和 ReactNode；left / right 支持复杂 JSX。
+- 不额外生成 button、link 或 status 语义，不改变插槽内控件的可访问名称。
+- 组件测试只验证真实 DOM 标签、结构和属性，不断言 Container Query 的 CSS 布局结果。
+
+### SettingsPageHeader 内容组件
+
+- Left 根节点、媒体、文字内容、heading、description、meta 的 data-slot 正确。
+- Left 的可选媒体、description 和 meta 缺省时不生成空包装层；布尔值和空字符串视为缺省，数字 0 必须正常显示。
+- Left heading / description 默认包含 truncate，meta 默认不包含；局部 className 能覆盖默认样式。
+- Right 支持一个、多个和混合 ReactNode children，能透传 div 属性和 className，不自动添加 status、button 或 link 语义。
+- RightItem 的 icon / description 可选；缺省时不生成空包装节点。
+- RightItem title / description 默认包含 truncate，局部 className 能覆盖默认样式。
+- RightItem 图标包装层包含 text-muted-foreground、窄容器 16px SVG 和宽容器 20px SVG 选择器；iconClassName 能覆盖默认 SVG 尺寸。
+- 三个内容组件可以组合进现有 SettingsPageHeader 插槽，页面仍只保留原有 h1 与外层布局。
+- jsdom 不用于验证真实 Container Query、换行、像素尺寸或横向溢出；这些行为通过浏览器验收。
+
+### 应用级主内容区
+
+- 应用级布局负责提供 main landmark，并将当前页面内容放在 main 内。
+- 应用级全局 header 保持在 main 外。
+- SettingsPageHeader 不创建 main，也不修改应用 Shell 的布局；应用级 main 结构由应用布局自身的规范与测试负责。
 
 ### SettingsGroup
 
@@ -1027,13 +1385,16 @@ Switch 仅用于 API 组合示意。当前 Console 是否已有对应基础 Swit
 
 jsdom 对 inert 的焦点语义支持有限；第一版采用 Radix 默认卸载 Content 的策略，测试应验证关闭后内容从 DOM 移除，而不是只依靠 userEvent.tab() 或 inert 属性。
 
-## 12. 不属于第一版的内容
+## 13. 不属于第一版的内容
 
 第一版明确不包含：
 
 - 个人资料页面、账户安全页面或系统设置业务实现。
 - API、表单校验、数据请求、保存、重置和确认弹窗逻辑。
 - 专用 SettingsField / SettingsInput / SettingsSwitch。
+- SettingsPageHeaderStatus、SettingsPageHeaderAction 等状态/操作子组件。
+- SettingsPageHeader 的 compact / default 等多套设计变体。
+- 自动识别头像、设备、账户状态或业务数据。
 - 自动保存、脏状态检测和固定悬浮保存按钮。
 - SettingsTabs、SettingsSidebar、SettingsNavigation。
 - 复杂的可排序设置项、拖拽、权限过滤和动态 Schema 渲染。
@@ -1041,19 +1402,47 @@ jsdom 对 inert 的焦点语义支持有限；第一版采用 Radix 默认卸载
 
 当真实业务至少出现明确的复用需求时，再评估是否增加新的组件能力。
 
-## 13. 第一版实施顺序
+## 14. v1.3 / v1.4 / v1.5 / v1.6 增量实施顺序
 
-1. 新建 settings-group.tsx、settings-card.tsx、settings-row.tsx 和 index.ts。
-2. 先实现普通卡片与设置行，确保组合 API 稳定。
-3. 实现可折叠卡片，并处理 Radix Collapsible 依赖。
-4. 补充组件行为、键盘操作和可访问性测试。
-5. 使用模拟内容验证桌面与移动端布局、浅色与深色主题。
+1. 保持现有 SettingsGroup、SettingsCard、SettingsRow 及折叠实现不变。
+2. 新建 settings-page-header.tsx 和 settings-page-header.test.tsx，实现 title / left / right 插槽、h1、data-slot 和 Container Query 布局。
+3. 更新 settings/index.ts，导出 SettingsPageHeader 和 SettingsPageHeaderProps。
+4. 将 ConsoleShell 的内容容器改为 main landmark，并在路由集成测试中验证 Outlet 位于唯一 main 内、全局 header 在 main 外。
+5. 更新本规范与 docs/standards/README.md，记录 v1.3 的 API、h1 / main landmark、48rem 容器阈值和测试要求。
 6. 执行 pnpm check；如改动影响构建，再执行 pnpm build。
-7. 组件验收后，再由个人资料 Feature 作为首个真实消费者接入。
+7. 首个真实 Settings 页面接入时，再完成真实浏览器视觉验收；本次不创建 Demo 路由。
 
-## 14. 实施验收清单
+v1.4 在 v1.3 基础上的增量实施：
 
-- [ ] 只有三个核心组件族：SettingsGroup、SettingsCard、SettingsRow。
+1. 新增 settings-page-header-sides.tsx，集中实现 Left、Right 和 RightItem。
+2. 新增共置的 settings-page-header-sides.test.tsx，覆盖三个组件的行为、可选槽位、样式覆盖和组合用法。
+3. 在 settings/index.ts 显式导出三个组件及 Props 类型。
+4. 将 Profile 页面迁移为新组件组合，保留头像、业务文案和现有视觉规则。
+5. 更新本文档和 docs/standards/README.md，记录 v1.4 的 API、data-slot、默认视觉和测试要求。
+6. 执行组件测试、pnpm check、pnpm build 和 git diff --check。
+
+v1.5 对 v1.4 的内容组件命名调整：将左侧内容组件命名为 `SettingsPageHeaderLeft`，右侧容器命名为 `SettingsPageHeaderRight`，右侧单项命名为 `SettingsPageHeaderRightItem`；相应 Props 类型、`data-slot`、测试、示例与 Profile 页面同步调整。外层 `SettingsPageHeader` 的 `title` / `left` / `right` Props 保持兼容。
+
+v1.6 将外层 SettingsPageHeader 的插槽 Props 统一命名为 `left` / `right`，对应外层包装节点使用 `settings-page-header-left-slot` / `settings-page-header-right-slot`，避免与左右内容组件的根 data-slot 重复。`right` 仍为可选插槽；布局、断点和视觉样式不变。
+
+## 15. 实施验收清单
+
+- [ ] SettingsPageHeaderLeft 负责左侧媒体、主体文字与补充信息布局。
+- [ ] SettingsPageHeaderRight 负责右侧多项信息的排列、间距和自然换行。
+- [ ] SettingsPageHeaderRightItem 负责右侧单项图标、标题和描述布局。
+- [ ] 三个新组件通过 settings/index.ts 显式导出组件与 Props 类型。
+- [ ] 可选 ReactNode 槽位缺省时不生成空包装节点，数字 0 保持有效。
+- [ ] Left / RightItem 的文字默认截断行为可通过局部 className 覆盖。
+- [ ] RightItem 统一提供 SVG 图标窄屏 16px、宽屏 20px 的尺寸与中性色。
+- [ ] （后续页面接入，不属于本次 UI-only 交付）Profile 页面使用三个新组件完成迁移，现有信息和视觉规则保持一致。
+- [ ] 新增内容组件测试，并覆盖混合 children、原生属性透传和 Header 插槽组合。
+- [ ] 包含 SettingsPageHeader 页面级组件，以及 SettingsGroup、SettingsCard、SettingsRow 三个主体组件族。
+- [ ] SettingsPageHeader 提供 title / left / right 三个插槽，title 和 left 必填，right 可选。
+- [ ] SettingsPageHeader 使用 h1，页面其他分组从 h2 开始；使用该组件时页面只有一个 h1。
+- [ ] （应用布局职责）SettingsPageHeader 位于应用 main 内容区内，全局 header 保持在 main 外。
+- [ ] （应用布局职责）应用 Shell 渲染唯一 main landmark，Outlet 位于 main 内。
+- [ ] SettingsPageHeader 使用 `@container/settings-page-header` 和 48rem 阈值，不依赖 viewport 断点或 JS 尺寸判断。
+- [ ] right 省略、为 false 或空字符串时不生成空 Right 容器。
 - [ ] 组件 API 由 Compound Components 组合，不依赖固定控件类型。
 - [ ] 普通卡片和可折叠卡片均可使用。
 - [ ] 可折叠卡片支持受控与非受控状态。
