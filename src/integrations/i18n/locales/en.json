@@ -73,7 +73,6 @@
       "rateLimited": "Too many attempts. Please try again later.",
       "accountBanned": "This account has been banned. Contact an administrator.",
       "accountDisabled": "This account has been disabled. Contact an administrator.",
-      "accountDeleted": "This account has been deleted and cannot sign in.",
       "failed": "Sign-in failed. Please try again.",
       "success": "Signed in successfully."
     },

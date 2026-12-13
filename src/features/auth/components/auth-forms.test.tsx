@@ -311,9 +311,10 @@ describe('auth form submission', () => {
     ['RATE_LIMITED', 429, 'auth.login.rateLimited'],
     ['ACCOUNT_BANNED', 403, 'auth.login.accountBanned'],
     ['ACCOUNT_DISABLED', 403, 'auth.login.accountDisabled'],
-    ['ACCOUNT_DELETED', 403, 'auth.login.accountDeleted'],
+    // 账号删除已改为物理删除：后端不再返回 ACCOUNT_DELETED，未知错误码回退到通用文案。
+    ['ACCOUNT_DELETED', 403, 'auth.login.failed'],
   ] as const)(
-    'maps %s to a specific login message',
+    'maps %s to the expected login message',
     async (code, status, messageKey) => {
       loginMock.mockRejectedValue({
         isAxiosError: true,

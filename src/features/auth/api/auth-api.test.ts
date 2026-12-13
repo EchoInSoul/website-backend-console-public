@@ -157,6 +157,18 @@ describe('auth API', () => {
     )
   })
 
+  it('rejects a current-user response with the removed deleted status', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue({
+      data: {
+        user: { ...user, status: 'deleted' } as unknown as AuthUser,
+      },
+    })
+
+    await expect(fetchCurrentUser()).rejects.toBeInstanceOf(
+      InvalidAuthUserResponseError,
+    )
+  })
+
   it('registers a user without creating a session', async () => {
     vi.mocked(registerUser).mockResolvedValue({
       data: { user },

@@ -55,7 +55,7 @@ function isAuthUser(value: unknown): value is AuthUser {
     typeof value.email !== 'string' ||
     typeof value.nickname !== 'string' ||
     (value.role !== 'admin' && value.role !== 'user') ||
-    !['active', 'banned', 'disabled', 'deleted'].includes(
+    !['active', 'banned', 'disabled'].includes(
       typeof value.status === 'string' ? value.status : '',
     ) ||
     typeof value.createdAt !== 'number' ||
