@@ -210,7 +210,7 @@ function SettingsCardTitle({ className, ...props }: SettingsCardTitleProps) {
   return (
     <span
       data-slot="settings-card-title"
-      className={cn('text-lg font-semibold leading-6', className)}
+      className={cn('text-base font-normal leading-6', className)}
       {...props}
     />
   )
@@ -223,7 +223,7 @@ function SettingsCardDescription({
   return (
     <span
       data-slot="settings-card-description"
-      className={cn('text-sm leading-5 text-muted-foreground', className)}
+      className={cn('text-xs leading-4 text-muted-foreground', className)}
       {...props}
     />
   )

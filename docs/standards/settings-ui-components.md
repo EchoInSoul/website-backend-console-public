@@ -825,7 +825,9 @@ Props：
 约定：
 
 - 普通模式使用 div 作为布局容器，不为单行设置虚构表单语义；根节点设置 data-slot="settings-row"，供 SettingsCardContent 的直接相邻行分隔线选择器使用。
-- 普通模式布局使用 flex min-h-[76px] flex-wrap items-center gap-4 px-5 py-4。
+- 普通模式在 sm 及以上使用 flex min-h-[76px] flex-wrap items-center gap-4 px-5 py-4；小于 sm（640px）时切换为三列 grid：媒体列、内容列、操作列。
+- 移动端内容列使用 display: contents，把标题和描述拆成两行；标题在第一行，描述在第二行。右侧操作列与标题行同处第一行并垂直居中，媒体图标跨两行垂直居中。
+- 移动端存在 SettingsRowMedia 时使用三列 grid；省略 Media 时切换为两列 grid（内容 + 操作），避免空列和多余间距。
 - 可折叠模式仍以 data-slot="settings-row" 的 div 作为行容器；其内部由原生 button 作为完整父行触发器，expandedContent 放在独立的 Radix CollapsibleContent 中。
 - 可折叠模式的 Trigger 自动提供末尾箭头、aria-expanded、aria-controls 和键盘交互；调用方不需要再手动放置箭头或添加 role="button"。
 - 可折叠模式的 children 必须包含一个 SettingsRowTitle，并且只能包含非交互的图标与文本组合，通常是 SettingsRowMedia + SettingsRowContent；不得包含 SettingsRowActions、Button、Input、Select、Switch、Checkbox 或其他可聚焦/可交互控件。开发环境会检查实际 Trigger DOM 的后代节点，以拦截原生控件和由自定义组件渲染出的交互控件；该检查是开发期保护，不替代调用方遵守此 API 约束。组件会使用标题建立 Trigger 的 aria-labelledby；存在 SettingsRowDescription 时，会自动建立 aria-describedby。可折叠模式下 Title / Description 的 id 由组件内部管理，不要手动传入 id。
@@ -1216,9 +1218,11 @@ Switch 仅用于 API 组合示意。当前 Console 是否已有对应基础 Swit
 
 ### 9.4 设置行
 
-- SettingsRow 使用 flex min-h-[76px] flex-wrap items-center gap-4 px-5 py-4；图标、文字与操作控件在可用宽度足够时保持横向排列，并统一设置行的最小高度、内边距和间距。
-- SettingsRowContent 使用 span + flex min-w-0 flex-1，避免长标题挤压或撑破容器；其元素类型允许放入可折叠父行的原生 button。
-- 普通 SettingsRow 的 SettingsRowActions 使用 w-full sm:ml-auto sm:w-auto sm:shrink-0；小于 sm（640px）时换到下一行并占满宽度，sm 及以上恢复为自然宽度。
+- SettingsRow 在 sm 及以上使用 flex min-h-[76px] flex-wrap items-center gap-4 px-5 py-4；小于 sm（640px）时使用三列 grid，统一设置行的最小高度、内边距和间距。
+- SettingsRowContent 在桌面端使用 span + flex min-w-0 flex-1，避免长标题挤压或撑破容器；移动端使用 display: contents，让标题和描述分别成为 grid 的第一行和第二行。
+- 普通 SettingsRow 的 SettingsRowActions 在桌面端使用 sm:ml-auto sm:w-auto sm:shrink-0；移动端使用 w-auto shrink-0，放在第三列第一行，并相对标题行垂直居中，不再换到第二行或相对整个内容块居中。
+- 移动端 SettingsRowMedia 位于第一列并跨两行垂直居中；SettingsRowTitle 固定在内容列第一行，SettingsRowDescription 固定在内容列第二行。
+- 有 Media 时内容列从第二列开始，操作列在第三列；无 Media 时内容列从第一列开始，操作列在第二列。组件通过检测 SettingsRowMedia 自动选择列数和列位置。
 - 可折叠 SettingsRow 的父行由 button 承担整行布局；自动箭头位于末尾，expandedContent 在父行下方独立布局。
 - 标题与描述纵向排列，避免文本与控件挤在一起。
 - Media 使用 shrink-0；图标、文字、操作区域之间保持统一间距。
@@ -1233,13 +1237,13 @@ Switch 仅用于 API 组合示意。当前 Console 是否已有对应基础 Swit
 | 页面标题   | SettingsPageHeader 的 h1  | text-2xl font-semibold                  |
 | 分组标题   | SettingsGroup 的 h2       | text-lg font-semibold                   |
 | 分组描述   | SettingsGroup description | text-sm text-muted-foreground           |
-| 卡片标题   | SettingsCardTitle         | text-lg font-semibold                   |
-| 卡片描述   | SettingsCardDescription   | text-sm text-muted-foreground           |
+| 卡片标题   | SettingsCardTitle         | text-base font-normal                   |
+| 卡片描述   | SettingsCardDescription   | text-xs text-muted-foreground           |
 | 设置行标题 | SettingsRowTitle          | text-base leading-6                     |
-| 设置行描述 | SettingsRowDescription    | text-sm leading-5 text-muted-foreground |
+| 设置行描述 | SettingsRowDescription    | text-xs leading-4 text-muted-foreground |
 
 - 使用 SettingsPageHeader 时，其 h1 承担页面主标题；不使用该组件的页面仍由页面自身决定 h1。
-- 设置行描述默认使用 text-sm（14px）和 leading-5，以保证中文内容的可读性。
+- 设置行描述默认使用 text-xs（12px）和 leading-4，与卡片描述保持同一辅助层级。
 - 可折叠卡片的 TriggerContent 使用与卡片标题/描述相同的层级。
 
 ### 9.6 动效
@@ -1361,7 +1365,7 @@ Switch 仅用于 API 组合示意。当前 Console 是否已有对应基础 Swit
 - Switch / Checkbox 使用 aria-labelledby 关联 SettingsRowTitle。
 - Input / Select 使用 Label / FormLabel 的 htmlFor 关联控件。
 - 普通 SettingsRow 仍渲染 div，媒体、内容和 Actions 组合正常。
-- SettingsRowContent 使用 span，普通模式下 flex 布局和现有内容可见性保持正常。
+- SettingsRowContent 使用 span；桌面端保持 flex 布局，移动端通过 display: contents 参与父级 grid，标题与描述仍可见。
 - 可折叠 SettingsRow 使用原生 button 作为整行 Trigger，自动提供箭头与 aria-expanded / aria-controls。
 - 可折叠 SettingsRow 支持 defaultOpen 默认展开和默认收起。
 - 可折叠 SettingsRow 支持受控 open / onOpenChange；外部关闭后 expandedContent 从 DOM 卸载。
@@ -1377,7 +1381,7 @@ Switch 仅用于 API 组合示意。当前 Console 是否已有对应基础 Swit
 ### 全局验收
 
 - 浅色与深色主题下样式 Token 生效。
-- 在浏览器中验证窄屏下 Actions 换行、宽屏下恢复横向布局且不溢出；jsdom 不用于断言实际 CSS 排版。
+- 在浏览器中验证窄屏下 Actions 固定在操作列并与标题行对齐、宽屏下恢复 flex 布局且不溢出；jsdom 不用于断言实际 CSS 排版。
 - 图标装饰属性与控件可访问名称符合要求。
 - 组件测试验证用户可观察行为，不只断言内部 class 字符串。
 
@@ -1452,7 +1456,7 @@ v1.6 将外层 SettingsPageHeader 的插槽 Props 统一命名为 `left` / `righ
 - [ ] 可折叠 SettingsRow 使用原生 button，自动提供箭头、ARIA、键盘交互与焦点恢复。
 - [ ] 可折叠父行通过 expandedContent 承载子项；Trigger 内不包含 SettingsRowActions 或其他交互控件。
 - [ ] 开发环境检测可折叠 Trigger 内由原生节点或自定义控件渲染的交互后代；所有交互控件均放在 expandedContent。
-- [ ] 移动端操作区域自然换行，控件不溢出。
+- [ ] 移动端操作区域固定在操作列并与标题行垂直居中，控件不溢出。
 - [ ] 浅色 / 深色主题复用现有 Token。
 - [ ] 不引入业务依赖或重复的表单组件。
 - [ ] 组件行为、键盘交互和可访问性测试通过。

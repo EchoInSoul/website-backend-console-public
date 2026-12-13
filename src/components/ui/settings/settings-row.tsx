@@ -137,12 +137,22 @@ function SettingsRow(props: SettingsRowProps) {
   }
 
   const { className, children, ...rowProps } = props
+  const hasMedia = containsComponent(children, SettingsRowMedia)
 
   return (
     <div
       data-slot="settings-row"
       className={cn(
         'flex min-h-[76px] flex-wrap items-center gap-4 px-5 py-4',
+        'max-sm:grid max-sm:items-center max-sm:gap-x-4 max-sm:gap-y-1',
+        hasMedia
+          ? 'max-sm:grid-cols-[auto_minmax(0,1fr)_auto] max-sm:[--settings-row-content-col:2] max-sm:[--settings-row-actions-col:3]'
+          : 'max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:[--settings-row-content-col:1] max-sm:[--settings-row-actions-col:2]',
+        'max-sm:[&>[data-slot=settings-row-media]]:col-start-1 max-sm:[&>[data-slot=settings-row-media]]:row-span-2 max-sm:[&>[data-slot=settings-row-media]]:self-center',
+        'max-sm:[&>[data-slot=settings-row-content]]:contents',
+        'max-sm:[&>[data-slot=settings-row-content]>[data-slot=settings-row-title]]:col-start-[var(--settings-row-content-col)] max-sm:[&>[data-slot=settings-row-content]>[data-slot=settings-row-title]]:row-start-1',
+        'max-sm:[&>[data-slot=settings-row-content]>[data-slot=settings-row-description]]:col-start-[var(--settings-row-content-col)] max-sm:[&>[data-slot=settings-row-content]>[data-slot=settings-row-description]]:row-start-2',
+        'max-sm:[&>[data-slot=settings-row-actions]]:col-start-[var(--settings-row-actions-col)] max-sm:[&>[data-slot=settings-row-actions]]:row-start-1 max-sm:[&>[data-slot=settings-row-actions]]:w-auto max-sm:[&>[data-slot=settings-row-actions]]:shrink-0',
         className,
       )}
       {...rowProps}
@@ -308,7 +318,7 @@ function SettingsRowDescription({
     <span
       id={textIds?.descriptionId ?? id}
       data-slot="settings-row-description"
-      className={cn('text-sm leading-5 text-muted-foreground', className)}
+      className={cn('text-xs leading-4 text-muted-foreground', className)}
       {...props}
     />
   )

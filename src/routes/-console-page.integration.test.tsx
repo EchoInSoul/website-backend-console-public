@@ -85,7 +85,21 @@ describe('ConsolePage router integration', () => {
     await waitFor(() => {
       expect(currentApp.router.state.location.pathname).toBe('/account/profile')
     })
-    await screen.findByTestId('outlet-route-marker')
+    await screen.findByRole('heading', { level: 1, name: '个人资料' })
+    expect(
+      document.querySelector('[data-slot="settings-page-header-left"]'),
+    ).not.toBeNull()
+    expect(
+      document.querySelector('[data-slot="settings-page-header-right"]'),
+    ).not.toBeNull()
+    expect(screen.getByText('示例用户')).toBeInTheDocument()
+    expect(screen.getByText('登录会话')).toBeInTheDocument()
+    expect(screen.getByText('最近活动')).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: '昵称' })).toBeInTheDocument()
+    expect(screen.getByText('用户名')).toBeInTheDocument()
+    expect(screen.getByText('头像')).toBeInTheDocument()
+    expect(screen.getByText('角色')).toBeInTheDocument()
+    expect(screen.getByText('注册时间')).toBeInTheDocument()
     await waitForSettledPanel('secondary')
     await waitFor(() => {
       expect(
@@ -186,7 +200,7 @@ describe('ConsolePage router integration', () => {
     await waitFor(() => {
       expect(currentApp.router.state.location.pathname).toBe('/account/profile')
     })
-    await screen.findByTestId('outlet-route-marker')
+    await screen.findByRole('heading', { level: 1, name: '个人资料' })
     await waitFor(() => {
       expect(currentApp.counters.currentUser).toBe(1)
       expect(currentApp.counters.csrf).toBe(1)
