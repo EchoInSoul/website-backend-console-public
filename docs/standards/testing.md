@@ -65,6 +65,14 @@ vi.mock('some-module')
 - MUST：异步断言等待明确状态，不使用任意 sleep。
 - SHOULD：取消/卸载场景验证不会产生未处理更新。
 
+### 6.1 测试超时
+
+- MUST NOT：仅为少数慢测试设置全局 testTimeout，以免无必要地放宽所有测试的失败边界。
+- SHOULD：优先使用 Vitest 默认单测试超时。
+- MUST：确实需要更长时间的测试，应通过 test / it 的局部 timeout 参数设置，并让超时只覆盖该用例。
+- SHOULD：局部超时应对应明确的慢操作（例如启动独立 CLI 子进程），使用具名常量并添加原因注释；不得用超时掩盖测试中的任意等待或性能退化。
+- MAY：只有当测试环境本身普遍需要更长时间，且有数据证明默认值不适用时，才配置全局超时，并在本节记录原因。
+
 ## 7. API 数据层测试
 
 - MUST NOT：逐函数重复测试 Orval 生成代码。
@@ -79,6 +87,7 @@ vi.mock('some-module')
 ### 7.1 Architecture Guard 测试
 
 - Stage 5.5.3 已增加 `src/test/architecture.test.ts` 和 `tests/architecture/fixtures/`。
+- 每个用例会启动独立 ESLint 子进程，因此只对这两个用例单独设置 15 秒 timeout；不得将该限制提升为全局 testTimeout。
 - fixture 覆盖 Route -> 公开入口、同 Feature 内部导入、跨 Feature 深层导入、相对路径、`import type`、`export *`、字面量动态导入和反向依赖。
 - 测试断言 `import/no-restricted-paths` 的实际错误，不只检查 ESLint 退出码；被导入目标必须真实存在，避免 resolver 失败导致规则跳过。
 - 测试 fixture 不进入正常 ESLint 扫描；测试文件只关闭 Architecture Guard 规则，其他 ESLint 规则继续执行。

@@ -8,6 +8,8 @@ const eslintBin = path.join(root, 'node_modules/eslint/bin/eslint.js')
 const configPath = path.join(root, 'tests/architecture/eslint.config.mjs')
 const fixturesRoot = path.join(root, 'tests/architecture/fixtures')
 const ruleId = 'import/no-restricted-paths'
+// Each case launches a separate ESLint process; keep the larger timeout local.
+const ARCHITECTURE_GUARD_TEST_TIMEOUT_MS = 15_000
 
 type LintMessage = {
   ruleId: string | null
@@ -60,60 +62,69 @@ function architectureErrors(results: LintResult[], file: string) {
 }
 
 describe('architecture guard', () => {
-  it('allows confirmed public and same-feature imports', () => {
-    const results = lintFixtures([
-      'src/app/layouts/auth-layout.ts',
-      'src/app/providers/app-providers.ts',
-      'src/components/ui/button.ts',
-      'src/features/auth/index.ts',
-      'src/features/auth/pages/login-page.ts',
-      'src/features/projects/index.ts',
-      'src/routes/login.ts',
-      'src/features/auth/components/login-form.ts',
-    ])
+  it(
+    'allows confirmed public and same-feature imports',
+    () => {
+      const results = lintFixtures([
+        'src/app/layouts/auth-layout.ts',
+        'src/app/providers/app-providers.ts',
+        'src/components/ui/button.ts',
+        'src/features/auth/index.ts',
+        'src/features/auth/pages/login-page.ts',
+        'src/features/projects/index.ts',
+        'src/routes/login.ts',
+        'src/features/auth/components/login-form.ts',
+      ])
 
-    for (const file of [
-      'src/app/layouts/auth-layout.ts',
-      'src/app/providers/app-providers.ts',
-      'src/components/ui/button.ts',
-      'src/features/auth/index.ts',
-      'src/features/auth/pages/login-page.ts',
-      'src/features/projects/index.ts',
-      'src/routes/login.ts',
-      'src/features/auth/components/login-form.ts',
-    ]) {
-      expect(architectureErrors(results, file), file).toHaveLength(0)
-    }
-  })
+      for (const file of [
+        'src/app/layouts/auth-layout.ts',
+        'src/app/providers/app-providers.ts',
+        'src/components/ui/button.ts',
+        'src/features/auth/index.ts',
+        'src/features/auth/pages/login-page.ts',
+        'src/features/projects/index.ts',
+        'src/routes/login.ts',
+        'src/features/auth/components/login-form.ts',
+      ]) {
+        expect(architectureErrors(results, file), file).toHaveLength(0)
+      }
+    },
+    ARCHITECTURE_GUARD_TEST_TIMEOUT_MS,
+  )
 
-  it('rejects forbidden deep, reverse, and integration imports', () => {
-    const cases = [
-      'src/routes/deep-feature.ts',
-      'src/features/auth/components/cross-feature.ts',
-      'src/features/auth/components/cross-relative.ts',
-      'src/features/auth/components/forbidden-export.ts',
-      'src/features/auth/components/forbidden-named-export.ts',
-      'src/features/auth/components/forbidden-type.ts',
-      'src/features/auth/components/forbidden-dynamic.ts',
-      'src/features/auth/components/forbidden-i18n.ts',
-      'src/features/auth/components/forbidden-theme.ts',
-      'src/features/auth/components/forbidden-app.ts',
-      'src/features/auth/components/forbidden-route.ts',
-      'src/components/shared/forbidden-feature.ts',
-      'src/components/shared/forbidden-integration.ts',
-      'src/lib/forbidden-feature.ts',
-      'src/hooks/forbidden-feature.ts',
-      'src/integrations/api/forbidden-feature.ts',
-      'src/integrations/api/forbidden-route.ts',
-      'src/app/layouts/forbidden-feature.ts',
-    ]
-    const results = lintFixtures(cases)
+  it(
+    'rejects forbidden deep, reverse, and integration imports',
+    () => {
+      const cases = [
+        'src/routes/deep-feature.ts',
+        'src/features/auth/components/cross-feature.ts',
+        'src/features/auth/components/cross-relative.ts',
+        'src/features/auth/components/forbidden-export.ts',
+        'src/features/auth/components/forbidden-named-export.ts',
+        'src/features/auth/components/forbidden-type.ts',
+        'src/features/auth/components/forbidden-dynamic.ts',
+        'src/features/auth/components/forbidden-i18n.ts',
+        'src/features/auth/components/forbidden-theme.ts',
+        'src/features/auth/components/forbidden-app.ts',
+        'src/features/auth/components/forbidden-route.ts',
+        'src/components/shared/forbidden-feature.ts',
+        'src/components/shared/forbidden-integration.ts',
+        'src/lib/forbidden-feature.ts',
+        'src/hooks/forbidden-feature.ts',
+        'src/integrations/api/forbidden-feature.ts',
+        'src/integrations/api/forbidden-route.ts',
+        'src/app/layouts/forbidden-feature.ts',
+      ]
+      const results = lintFixtures(cases)
 
-    for (const file of cases) {
-      const errors = architectureErrors(results, file)
-      expect(errors.length, `${file} should violate ${ruleId}`).toBeGreaterThan(
-        0,
-      )
-    }
-  })
+      for (const file of cases) {
+        const errors = architectureErrors(results, file)
+        expect(
+          errors.length,
+          `${file} should violate ${ruleId}`,
+        ).toBeGreaterThan(0)
+      }
+    },
+    ARCHITECTURE_GUARD_TEST_TIMEOUT_MS,
+  )
 })
