@@ -31,25 +31,28 @@
 | [模块边界与依赖规范](standards/module-boundaries.md)                  | Feature 边界、公开接口、依赖方向、跨 Feature 协作和循环依赖规则。                       |
 | [命名规范](standards/naming-conventions.md)                           | 文件、目录、组件、Hook、变量、类型、常量、路由及测试命名。                              |
 | [代码组织与测试规范](standards/code-organization.md)                  | 组件、Hook、类型、Schema、API、状态、样式、测试和质量门禁规则。                         |
+| [表单基础 UI 组件](standards/form-ui-components.md)                   | Field、Input、Textarea、Select、Checkbox 的通用 API、可访问性和 Form 职责边界。         |
+| [表格与 DataTable UI 组件](standards/data-table-ui-components.md)     | Table、工具栏、DataTable 功能组件、受控状态、分页、批量操作和国际化边界。               |
 | [API 契约规范](standards/api-contract-conventions.md)                 | OpenAPI operationId、Schema、安全、错误、分页、Settings、媒体与生成规范。               |
 | [Git 分支与提交信息规范](standards/git-workflow.md)                   | `main` / `development` 双分支管理、开发与合并流程，以及英文提交前缀和具体中文描述约定。 |
 | [当前 API 领域映射与契约审查](architecture/current-api-domain-map.md) | 当前接口清单、候选 Feature 映射、API-001 至 API-022 契约问题及确认状态。                |
 
 ### 3.2 阶段计划与记录
 
-| 文档                                                                                                  | 说明                                                     |
-| ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| [Stage 5 实施计划](plans/stage-5-code-standards-and-local-quality.md)                                 | 代码规范与本地质量体系的任务、边界、调整意见与验收标准。 |
-| [Stage 3 实施计划](plans/stage-3-openapi-and-api-integration-plan.md)                                 | OpenAPI 契约审查与 API 集成任务、门禁与验收标准。        |
-| [Stage 3 实施记录](plans/stage-3-implementation-record.md)                                            | 快照基线、文档拆分、契约确认状态与验证记录。             |
-| [CSRF Interceptor Hardening 计划](plans/csrf-interceptor-hardening-plan.md)                           | CSRF 401 语义、目标限制、请求体重放与 Session generation |
-| [Console Sidebar 防误选与防原生拖拽计划](plans/console-sidebar-selection-and-drag-prevention-plan.md) | 后台侧边栏 Select None、原生拖拽控制、测试与验收范围。   |
-| [Auth Data Layer Hardening 计划](plans/auth-data-layer-hardening-plan.md)                             | Token 单一数据源、Session 状态、认证失效与登出语义       |
-| [Auth 服务可用性与访问控制计划](plans/auth-service-availability-and-access-control-plan.md)           | 健康检查、公开页横幅、受保护路由重定向与登录状态验证     |
-| [Stage 2 实施计划](plans/stage-2-routing-and-project-standards.md)                                    | 文件路由与项目架构规范化的任务、边界、验收标准与交付物。 |
-| [Stage 2 实施记录](plans/stage-2-implementation-record.md)                                            | 基线检查、执行结果、验证记录与未解决问题。               |
-| [Stage 1 实施计划](plans/Stage-1-Engineering-Foundation-Standardization-Implementation-Plan.md)       | 工程基础规范化阶段计划。                                 |
-| [Stage 1 实施记录](plans/Stage-1-Implementation-Record.md)                                            | Stage 1 执行、验证与验收记录。                           |
+| 文档                                                                                                  | 说明                                                          |
+| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| [Stage 5 实施计划](plans/stage-5-code-standards-and-local-quality.md)                                 | 代码规范与本地质量体系的任务、边界、调整意见与验收标准。      |
+| [Stage 3 实施计划](plans/stage-3-openapi-and-api-integration-plan.md)                                 | OpenAPI 契约审查与 API 集成任务、门禁与验收标准。             |
+| [Stage 3 实施记录](plans/stage-3-implementation-record.md)                                            | 快照基线、文档拆分、契约确认状态与验证记录。                  |
+| [CSRF Interceptor Hardening 计划](plans/csrf-interceptor-hardening-plan.md)                           | CSRF 401 语义、目标限制、请求体重放与 Session generation      |
+| [Console Sidebar 防误选与防原生拖拽计划](plans/console-sidebar-selection-and-drag-prevention-plan.md) | 后台侧边栏 Select None、原生拖拽控制、测试与验收范围。        |
+| [Auth Data Layer Hardening 计划](plans/auth-data-layer-hardening-plan.md)                             | Token 单一数据源、Session 状态、认证失效与登出语义            |
+| [Auth 服务可用性与访问控制计划](plans/auth-service-availability-and-access-control-plan.md)           | 健康检查、公开页横幅、受保护路由重定向与登录状态验证          |
+| [Console 通用表单 UI 组件计划](plans/console-form-ui-components-plan.md)                              | Field 与基础控件的设计范围、实施阶段、Form 兼容性及验收边界。 |
+| [Stage 2 实施计划](plans/stage-2-routing-and-project-standards.md)                                    | 文件路由与项目架构规范化的任务、边界、验收标准与交付物。      |
+| [Stage 2 实施记录](plans/stage-2-implementation-record.md)                                            | 基线检查、执行结果、验证记录与未解决问题。                    |
+| [Stage 1 实施计划](plans/Stage-1-Engineering-Foundation-Standardization-Implementation-Plan.md)       | 工程基础规范化阶段计划。                                      |
+| [Stage 1 实施记录](plans/Stage-1-Implementation-Record.md)                                            | Stage 1 执行、验证与验收记录。                                |
 
 ### 3.3 报告
 
@@ -113,6 +116,7 @@ Stage 5.5.3 Architecture Guard 已实施：`import/no-restricted-paths` 已接�
 
 ## 7. 修订记录
 
+- 通用表单与数据表格 UI（2026-12-14）：整理 Field、Input、Textarea、Select、Checkbox、Table、TableToolbar 与 DataTable 组件的职责、组合方式、国际化和调用方边界；移除用户管理表格演示路由；新增 [表单基础 UI 组件规范](standards/form-ui-components.md) 与 [表格和 DataTable UI 组件规范](standards/data-table-ui-components.md)。本轮 `pnpm check` 通过（41 个测试文件 / 291 个用例），相关代码变更的 `pnpm build` 已通过。
 - 生产预览登录态排查（2026-12-13）：为 Vite Preview 增加 SPA Shell 路径回退，完成格式、类型、构建和 HTTP 路由验证；真实浏览器登录后刷新待最终验收。详见 [排查报告](reports/production-spa-shell-auth-refresh-investigation.md)。
 - Auth 服务可用性与访问控制（2026-12-12）：简化为公开页会话验证失败仍渲染、Sonner 提示并保留服务横幅；完整会话重定向首页；受保护路由验证失败统一重定向登录；移除独立错误页与 `AuthStatus`。
 - Stage 3 Auth Flow Integration（2026-12-12）：登录/注册表单接入真实 API；根路由增加登录守卫并在刷新恢复用户后同步 CSRF Token；注册成功回到登录页。

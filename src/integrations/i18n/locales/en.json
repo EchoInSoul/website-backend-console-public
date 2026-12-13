@@ -103,5 +103,30 @@
       "rateLimited": "Too many requests. Please try again later.",
       "failed": "Registration failed. Please try again."
     }
+  },
+  "dataTable": {
+    "sort": {
+      "ascending": "Ascending",
+      "descending": "Descending",
+      "reset": "Reset sorting"
+    },
+    "view": {
+      "button": "View",
+      "menu": "Toggle columns"
+    },
+    "bulkActions": {
+      "entityName": "items",
+      "selected": "Selected",
+      "clearSelection": "Clear selection",
+      "announcement": "{{count}} {{entityName}} selected",
+      "toolbarLabel": "Bulk actions for {{count}} selected {{entityName}}"
+    },
+    "pagination": {
+      "firstPage": "First page",
+      "previousPage": "Previous page",
+      "nextPage": "Next page",
+      "lastPage": "Last page",
+      "goToPage": "Go to page {{page}}"
+    }
   }
 }

@@ -42,17 +42,19 @@ Stage 5.2 / 5.3 均以执行时的实际工作区为准；本规范不保证捕�
 
 ### 2.1 Stage 5 代码规范
 
-| 文档                                              | 内容                                                                                                                                      |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| [格式与通用代码风格](code-style.md)               | Prettier、注释、禁用规则、格式化与 Lint 的职责边界                                                                                        |
-| [TypeScript 类型安全](typescript.md)              | 严格模式、`any`/`unknown`、断言、DTO 与领域类型、可选与可空                                                                               |
-| [命名与导入](naming-and-imports.md)               | 文件与符号命名、`#/` 别名、类型导入、导入排序、Feature 公开入口                                                                           |
-| [React 组件](react-components.md)                 | 页面/业务/基础组件边界、Props、组合、受控组件、表单、列表、异步状态                                                                       |
-| [Settings UI 组件 API](settings-ui-components.md) | SettingsPageHeader 及其 Left / Right / RightItem 二层内容组件，以及 SettingsGroup、SettingsCard、SettingsRow 的布局、折叠、主题与测试要求 |
-| [Hooks](hooks.md)                                 | Rules of Hooks、抽取标准、Effect、Query 归属、Feature 边界                                                                                |
-| [状态管理](state-management.md)                   | Query、路由状态、表单状态、本地状态、缓存失效与 Loader 边界                                                                               |
-| [错误处理](error-handling.md)                     | 传输错误、HTTP 错误、业务错误、401/403、反馈层级                                                                                          |
-| [测试](testing.md)                                | 单元/组件/集成测试、Mock、异步测试、命令与覆盖率策略                                                                                      |
+| 文档                                                    | 内容                                                                                                                                      |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| [格式与通用代码风格](code-style.md)                     | Prettier、注释、禁用规则、格式化与 Lint 的职责边界                                                                                        |
+| [TypeScript 类型安全](typescript.md)                    | 严格模式、`any`/`unknown`、断言、DTO 与领域类型、可选与可空                                                                               |
+| [命名与导入](naming-and-imports.md)                     | 文件与符号命名、`#/` 别名、类型导入、导入排序、Feature 公开入口                                                                           |
+| [React 组件](react-components.md)                       | 页面/业务/基础组件边界、Props、组合、受控组件、表单、列表、异步状态                                                                       |
+| [表单基础 UI 组件](form-ui-components.md)               | Field、Input、Textarea、Select、Checkbox 的职责、原生属性、ARIA 关联与 Form 适配边界                                                      |
+| [表格与 DataTable UI 组件](data-table-ui-components.md) | Table、TableToolbar、DataTable 功能组件、受控状态边界、分页 / 批量操作与国际化约定                                                        |
+| [Settings UI 组件 API](settings-ui-components.md)       | SettingsPageHeader 及其 Left / Right / RightItem 二层内容组件，以及 SettingsGroup、SettingsCard、SettingsRow 的布局、折叠、主题与测试要求 |
+| [Hooks](hooks.md)                                       | Rules of Hooks、抽取标准、Effect、Query 归属、Feature 边界                                                                                |
+| [状态管理](state-management.md)                         | Query、路由状态、表单状态、本地状态、缓存失效与 Loader 边界                                                                               |
+| [错误处理](error-handling.md)                           | 传输错误、HTTP 错误、业务错误、401/403、反馈层级                                                                                          |
+| [测试](testing.md)                                      | 单元/组件/集成测试、Mock、异步测试、命令与覆盖率策略                                                                                      |
 
 ### 2.2 既有架构与 API 规范
 
