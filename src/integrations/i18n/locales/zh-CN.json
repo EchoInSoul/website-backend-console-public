@@ -94,7 +94,7 @@
       "invalidEmail": "请输入有效的邮箱地址。",
       "missingPassword": "请填写密码。",
       "invalidPassword": "密码至少 8 个字符。",
-      "passwordTooLong": "密码不能超过 72 个字节。",
+      "passwordTooLong": "密码不能超过 24 个字节。",
       "passwordWhitespace": "密码不能包含空白字符。",
       "missingConfirmPassword": "请确认密码。",
       "passwordMismatch": "两次输入的密码不一致。",

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { TFunction } from 'i18next'
 
-const PASSWORD_MAX_BYTES = 72
+const PASSWORD_MAX_BYTES = 24
 
 export function createRegisterFormSchema(t: TFunction) {
   return z

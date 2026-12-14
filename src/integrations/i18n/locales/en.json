@@ -94,7 +94,7 @@
       "invalidEmail": "Please enter a valid email address.",
       "missingPassword": "Please enter your password.",
       "invalidPassword": "Password must be at least 8 characters long.",
-      "passwordTooLong": "Password must be at most 72 bytes long.",
+      "passwordTooLong": "Password must be at most 24 bytes long.",
       "passwordWhitespace": "Password must not contain whitespace.",
       "missingConfirmPassword": "Please confirm your password.",
       "passwordMismatch": "Passwords don't match.",
