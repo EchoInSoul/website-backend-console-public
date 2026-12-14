@@ -10,11 +10,15 @@
  */
 export function createArchitectureZones(featureNames) {
   const features = [...new Set(featureNames)].sort()
+  const publicIndexes = [
+    './src/features/*/index.ts',
+    './src/features/*/*/index.ts',
+  ]
 
   const featureZones = features.map((feature) => ({
     target: `./src/features/${feature}`,
     from: './src/features/*/**',
-    except: [`./src/features/${feature}/**`, './src/features/*/index.ts'],
+    except: [`./src/features/${feature}/**`, ...publicIndexes],
     message: `Feature "${feature}" may only import another Feature through its public index.ts.`,
   }))
 
@@ -22,7 +26,7 @@ export function createArchitectureZones(featureNames) {
     {
       target: './src/routes',
       from: './src/features/*/**',
-      except: ['./src/features/*/index.ts'],
+      except: publicIndexes,
       message:
         'Routes may only import a Feature public index.ts; deep Feature imports are forbidden.',
     },
