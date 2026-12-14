@@ -40,6 +40,24 @@ describe('Select', () => {
     expect(screen.getByRole('combobox', { name: 'Status' })).toHaveClass('w-36')
   })
 
+  it('shows a focus ring after pointer or keyboard focus', () => {
+    render(
+      <Select defaultValue="all">
+        <SelectTrigger aria-label="Status">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">All statuses</SelectItem>
+        </SelectContent>
+      </Select>,
+    )
+
+    expect(screen.getByRole('combobox', { name: 'Status' })).toHaveClass(
+      'focus:border-ring',
+      'focus:ring-[3px]',
+      'focus:ring-ring/50',
+    )
+  })
   it('forwards selected values without owning filter state', async () => {
     const user = userEvent.setup()
     const onValueChange = vi.fn()
