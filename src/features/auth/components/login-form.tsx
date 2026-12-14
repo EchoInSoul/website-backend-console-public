@@ -39,6 +39,8 @@ function loginErrorKey(code: string | undefined) {
       return 'auth.login.accountBanned'
     case 'ACCOUNT_DISABLED':
       return 'auth.login.accountDisabled'
+    case 'ROLE_FORBIDDEN':
+      return 'auth.login.roleForbidden'
     default:
       return 'auth.login.failed'
   }

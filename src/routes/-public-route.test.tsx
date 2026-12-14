@@ -1,6 +1,6 @@
 import { QueryClient } from '@tanstack/react-query'
 import { AxiosError } from 'axios'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axiosInstance } from '#/integrations/api/axios-instance'
 import {
   clearCsrfToken,
@@ -29,6 +29,8 @@ const user: AuthUser = {
   updatedAt: 1_700_000_000,
 }
 
+const adminUser: AuthUser = { ...user, role: 'admin' }
+
 const originalAdapter = axiosInstance.defaults.adapter
 const originalBaseUrl = axiosInstance.defaults.baseURL
 
@@ -52,10 +54,13 @@ function createBeforeLoadArgs(queryClient: QueryClient): BeforeLoadArgs {
   } as unknown as BeforeLoadArgs
 }
 
-function userResponse(config: Parameters<AxiosAdapter>[0]) {
+function userResponse(
+  config: Parameters<AxiosAdapter>[0],
+  currentUser: AuthUser = user,
+) {
   return {
     config,
-    data: { data: { user } },
+    data: { data: { user: currentUser } },
     headers: {},
     status: 200,
     statusText: 'OK',
@@ -103,10 +108,10 @@ describe('public route beforeLoad', () => {
     axiosInstance.defaults.baseURL = originalBaseUrl
   })
 
-  it('redirects a fully authenticated session to the root route', async () => {
+  it('redirects a fully authenticated admin session to the root route', async () => {
     axiosInstance.defaults.adapter = async (config) => {
       if (config.url === '/api/v1/user/me') {
-        return userResponse(config)
+        return userResponse(config, adminUser)
       }
 
       if (config.url === '/api/v1/user/auth/csrf') {
@@ -120,6 +125,53 @@ describe('public route beforeLoad', () => {
       beforeLoad(createBeforeLoadArgs(createQueryClient())),
     ).rejects.toMatchObject({
       options: { to: '/', replace: true },
+    })
+  })
+
+  it('keeps a regular user on the public login/register page', async () => {
+    let csrfRequests = 0
+
+    axiosInstance.defaults.adapter = async (config) => {
+      if (config.url === '/api/v1/user/me') {
+        return userResponse(config, user)
+      }
+
+      if (config.url === '/api/v1/user/auth/csrf') {
+        csrfRequests += 1
+        return csrfResponse(config)
+      }
+
+      throw new Error(`Unexpected request: ${config.url}`)
+    }
+
+    await expect(
+      beforeLoad(createBeforeLoadArgs(createQueryClient())),
+    ).resolves.toEqual({
+      sessionCheckFailed: false,
+    })
+    expect(csrfRequests).toBe(1)
+    expect(hasSessionExpiredNotice()).toBe(false)
+  })
+
+  it('fails closed when an authenticated user is missing from the query cache', async () => {
+    axiosInstance.defaults.adapter = async (config) => {
+      if (config.url === '/api/v1/user/me') {
+        return userResponse(config, adminUser)
+      }
+
+      if (config.url === '/api/v1/user/auth/csrf') {
+        return csrfResponse(config)
+      }
+
+      throw new Error(`Unexpected request: ${config.url}`)
+    }
+    const queryClient = createQueryClient()
+    vi.spyOn(queryClient, 'getQueryData').mockReturnValue(undefined)
+
+    await expect(
+      beforeLoad(createBeforeLoadArgs(queryClient)),
+    ).resolves.toEqual({
+      sessionCheckFailed: true,
     })
   })
 

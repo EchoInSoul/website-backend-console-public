@@ -11,6 +11,8 @@ import type {
   ListAdminSessionsParams,
   ListAdminUserSessionsParams,
   ListAdminUsersParams,
+  LoginAdminBody,
+  LoginResponse,
   ResetAdminUserPasswordBody,
   SessionListResponse,
   UpdateAdminUserProfileBody,
@@ -26,6 +28,16 @@ import { customInstance } from '../../orval-mutator.ts';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+  export const loginAdmin = (
+    loginAdminBody: LoginAdminBody,
+ options?: SecondParameter<typeof customInstance<LoginResponse>>,) => {
+      return customInstance<LoginResponse>(
+      {url: `/api/v1/admin/auth/login`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: loginAdminBody
+    },
+      options);
+    }
   export const createAdminUser = (
     createAdminUserBody: CreateAdminUserBody,
  options?: SecondParameter<typeof customInstance<UserDataResponse>>,) => {
@@ -141,7 +153,8 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
     },
       options);
     }
-  export type CreateAdminUserResult = NonNullable<Awaited<ReturnType<typeof createAdminUser>>>
+  export type LoginAdminResult = NonNullable<Awaited<ReturnType<typeof loginAdmin>>>
+export type CreateAdminUserResult = NonNullable<Awaited<ReturnType<typeof createAdminUser>>>
 export type ListAdminUsersResult = NonNullable<Awaited<ReturnType<typeof listAdminUsers>>>
 export type GetAdminUserResult = NonNullable<Awaited<ReturnType<typeof getAdminUser>>>
 export type UpdateAdminUserProfileResult = NonNullable<Awaited<ReturnType<typeof updateAdminUserProfile>>>

@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { loginAdmin as loginAdminRequest } from '#/integrations/api/generated/admin/admin'
 import {
   getCsrfToken as fetchCsrfToken,
   getCurrentUser,
-  loginUser,
   logoutUser,
   registerUser,
 } from '#/integrations/api/generated/user/user'
@@ -24,17 +24,20 @@ import {
 import {
   InvalidAuthUserResponseError,
   fetchCurrentUser,
-  login,
+  loginAdmin,
   logout,
   register,
   syncCsrfToken,
 } from './auth-api'
 import type { AuthUser } from './auth-api'
 
+vi.mock('#/integrations/api/generated/admin/admin', () => ({
+  loginAdmin: vi.fn(),
+}))
+
 vi.mock('#/integrations/api/generated/user/user', () => ({
   getCsrfToken: vi.fn(),
   getCurrentUser: vi.fn(),
-  loginUser: vi.fn(),
   logoutUser: vi.fn(),
   registerUser: vi.fn(),
 }))
@@ -60,12 +63,12 @@ describe('auth API', () => {
   })
 
   it('logs in and stores the returned CSRF token', async () => {
-    vi.mocked(loginUser).mockResolvedValue({
+    vi.mocked(loginAdminRequest).mockResolvedValue({
       data: { user, csrfToken: 'csrf-token' },
     })
 
     await expect(
-      login({ email: user.email, password: 'password' }),
+      loginAdmin({ email: user.email, password: 'password' }),
     ).resolves.toEqual({ user, csrfToken: 'csrf-token' })
     expect(getCsrfToken()).toBe('csrf-token')
     expect(hasEstablishedSession()).toBe(true)
@@ -74,11 +77,11 @@ describe('auth API', () => {
   it('clears an expired notice when login succeeds', async () => {
     markSessionEstablished()
     markSessionExpiredNotice()
-    vi.mocked(loginUser).mockResolvedValue({
+    vi.mocked(loginAdminRequest).mockResolvedValue({
       data: { user, csrfToken: 'csrf-token' },
     })
 
-    await login({ email: user.email, password: 'password' })
+    await loginAdmin({ email: user.email, password: 'password' })
 
     expect(hasSessionExpiredNotice()).toBe(false)
   })
@@ -86,7 +89,7 @@ describe('auth API', () => {
   it('keeps an existing token when login fails with invalid credentials', async () => {
     setCsrfToken('existing-token')
     const generation = getSessionGeneration()
-    vi.mocked(loginUser).mockRejectedValue({
+    vi.mocked(loginAdminRequest).mockRejectedValue({
       isAxiosError: true,
       message: 'Invalid credentials',
       response: {
@@ -101,7 +104,7 @@ describe('auth API', () => {
     })
 
     await expect(
-      login({ email: user.email, password: 'wrong-password' }),
+      loginAdmin({ email: user.email, password: 'wrong-password' }),
     ).rejects.toBeDefined()
     expect(getCsrfToken()).toBe('existing-token')
     expect(getSessionGeneration()).toBe(generation)

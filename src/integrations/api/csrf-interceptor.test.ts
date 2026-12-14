@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   subscribeToAuthInvalidation,
   subscribeToCsrfTokenCleared,
+  subscribeToRoleForbidden,
 } from '../auth/auth-events'
 import {
   clearCsrfToken,
@@ -227,6 +228,7 @@ describe('CSRF request interceptor', () => {
     for (const url of [
       '/api/v1/user/auth/login',
       '/api/v1/user/auth/register',
+      '/api/v1/admin/auth/login',
     ]) {
       await axiosInstance.post(url, undefined, {
         adapter: async (config) => {
@@ -238,7 +240,116 @@ describe('CSRF request interceptor', () => {
       })
     }
 
-    expect(seenTokens).toEqual([null, null])
+    expect(seenTokens).toEqual([null, null, null])
+  })
+
+  it('emits role-forbidden for admin-protected APIs outside /admin paths', async () => {
+    const listener = vi.fn()
+    const unsubscribe = subscribeToRoleForbidden(listener)
+
+    try {
+      axiosInstance.defaults.adapter = async (config) => {
+        throw apiError(config, 403, 'ROLE_FORBIDDEN')
+      }
+
+      await expect(axiosInstance.get('/api/v1/media')).rejects.toBeInstanceOf(
+        AxiosError,
+      )
+
+      expect(listener).toHaveBeenCalledTimes(1)
+    } finally {
+      unsubscribe()
+    }
+  })
+
+  it('does not emit role-forbidden for admin login failures', async () => {
+    const listener = vi.fn()
+    const unsubscribe = subscribeToRoleForbidden(listener)
+
+    try {
+      axiosInstance.defaults.adapter = async (config) => {
+        throw apiError(config, 403, 'ROLE_FORBIDDEN')
+      }
+
+      await expect(
+        axiosInstance.post('/api/v1/admin/auth/login', undefined),
+      ).rejects.toBeInstanceOf(AxiosError)
+      await expect(
+        axiosInstance.post('/api/v1/admin/auth/login/?source=test', undefined),
+      ).rejects.toBeInstanceOf(AxiosError)
+
+      expect(listener).not.toHaveBeenCalled()
+    } finally {
+      unsubscribe()
+    }
+  })
+
+  it('does not emit role-forbidden for admin login under a prefixed base URL', async () => {
+    const listener = vi.fn()
+    const unsubscribe = subscribeToRoleForbidden(listener)
+
+    try {
+      axiosInstance.defaults.baseURL = 'https://api.example.com/api'
+      axiosInstance.defaults.adapter = async (config) => {
+        throw apiError(config, 403, 'ROLE_FORBIDDEN')
+      }
+
+      await expect(
+        axiosInstance.post('/api/v1/admin/auth/login', undefined),
+      ).rejects.toBeInstanceOf(AxiosError)
+
+      expect(listener).not.toHaveBeenCalled()
+    } finally {
+      unsubscribe()
+    }
+  })
+
+  it('does not emit role-forbidden for CSRF or AUTH_REQUIRED errors', async () => {
+    const listener = vi.fn()
+    const unsubscribe = subscribeToRoleForbidden(listener)
+
+    try {
+      axiosInstance.defaults.adapter = async (config) => {
+        if (config.url === CSRF_URL) {
+          return okResponse(config, { data: { csrfToken: 'fresh-token' } })
+        }
+
+        if (config.url === '/api/v1/media') {
+          throw apiError(config, 403, 'CSRF_TOKEN_INVALID')
+        }
+
+        throw apiError(config, 401, 'AUTH_REQUIRED')
+      }
+
+      await expect(axiosInstance.get('/api/v1/media')).rejects.toBeInstanceOf(
+        AxiosError,
+      )
+      await expect(axiosInstance.get('/api/v1/user/me')).rejects.toBeInstanceOf(
+        AxiosError,
+      )
+
+      expect(listener).not.toHaveBeenCalled()
+    } finally {
+      unsubscribe()
+    }
+  })
+
+  it('does not emit role-forbidden when the status is not 403', async () => {
+    const listener = vi.fn()
+    const unsubscribe = subscribeToRoleForbidden(listener)
+
+    try {
+      axiosInstance.defaults.adapter = async (config) => {
+        throw apiError(config, 401, 'ROLE_FORBIDDEN')
+      }
+
+      await expect(axiosInstance.get('/api/v1/media')).rejects.toBeInstanceOf(
+        AxiosError,
+      )
+      expect(listener).not.toHaveBeenCalled()
+    } finally {
+      unsubscribe()
+    }
   })
 
   it('attaches the token to a configured absolute API base URL', async () => {

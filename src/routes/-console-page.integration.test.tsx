@@ -1,6 +1,8 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { axiosInstance } from '#/integrations/api/axios-instance'
+import { clearCsrfToken } from '#/integrations/auth/csrf-token'
 import { renderRouterTestApp } from '#/test/router-test-utils'
 
 vi.mock('#/routes/-empty-route-page', () => ({
@@ -21,7 +23,10 @@ async function renderApp(
   initialPath: string,
   options?: Parameters<typeof renderRouterTestApp>[1],
 ) {
-  app = await renderRouterTestApp(initialPath, options)
+  app = await renderRouterTestApp(initialPath, {
+    role: 'admin',
+    ...options,
+  })
   return app
 }
 
@@ -73,6 +78,63 @@ describe('ConsolePage router integration', () => {
     ).toHaveLength(1)
   })
 
+  it('re-checks the admin guard after the session generation changes', async () => {
+    const currentApp = await renderApp('/users')
+
+    await waitFor(() => {
+      expect(currentApp.router.state.location.pathname).toBe('/users')
+    })
+    await screen.findByTestId('outlet-route-marker')
+
+    const baseAdapter = axiosInstance.defaults.adapter
+    let demoted = false
+
+    axiosInstance.defaults.adapter = async (config) => {
+      if (demoted && (config.url ?? '').endsWith('/api/v1/user/me')) {
+        return {
+          config,
+          data: {
+            data: {
+              user: {
+                id: 'user-1',
+                username: 'test_user',
+                email: 'test@example.com',
+                nickname: 'Test User',
+                avatar: null,
+                role: 'user',
+                status: 'active',
+                createdAt: 1_700_000_000,
+                updatedAt: 1_700_000_000,
+              },
+            },
+          },
+          headers: {},
+          status: 200,
+          statusText: 'OK',
+        }
+      }
+
+      if (typeof baseAdapter === 'function') {
+        return baseAdapter(config)
+      }
+
+      throw new Error('Missing router test adapter')
+    }
+
+    demoted = true
+    clearCsrfToken()
+
+    await act(async () => {
+      await currentApp.router
+        .navigate({ to: '/account/profile' })
+        .catch(() => undefined)
+    })
+
+    await waitFor(() => {
+      expect(currentApp.router.state.location.pathname).toBe('/login')
+    })
+  })
+
   it('navigates to the account profile from the footer shortcut', async () => {
     const originalResolvedOptions =
       Intl.DateTimeFormat.prototype.resolvedOptions
@@ -119,7 +181,7 @@ describe('ConsolePage router integration', () => {
       within(header as HTMLElement).getByText('test@example.com'),
     ).toBeInTheDocument()
     expect(
-      within(header as HTMLElement).getByText('普通用户'),
+      within(header as HTMLElement).getByText('管理员'),
     ).toBeInTheDocument()
     expect(
       await within(header as HTMLElement).findByText('1 个有效会话'),
@@ -136,9 +198,7 @@ describe('ConsolePage router integration', () => {
     expect(
       within(card as HTMLElement).getByText('test_user'),
     ).toBeInTheDocument()
-    expect(
-      within(card as HTMLElement).getByText('普通用户'),
-    ).toBeInTheDocument()
+    expect(within(card as HTMLElement).getByText('管理员')).toBeInTheDocument()
     expect(
       within(card as HTMLElement).getByText('2023年11月15日 06:13'),
     ).toBeInTheDocument()

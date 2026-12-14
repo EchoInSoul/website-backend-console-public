@@ -40,6 +40,7 @@ export * from './listMediaMediaType.ts';
 export * from './listMediaParams.ts';
 export * from './listMediaSortBy.ts';
 export * from './listMediaSortOrder.ts';
+export * from './loginAdminBody.ts';
 export * from './loginResponse.ts';
 export * from './loginResponseData.ts';
 export * from './loginUserBody.ts';

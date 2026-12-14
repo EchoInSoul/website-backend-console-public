@@ -1,4 +1,4 @@
-import { QueryClient } from '@tanstack/react-query'
+import { CancelledError, QueryClient } from '@tanstack/react-query'
 import { AxiosError } from 'axios'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { axiosInstance } from '#/integrations/api/axios-instance'
@@ -8,12 +8,19 @@ import {
   setCsrfToken,
 } from '#/integrations/auth/csrf-token'
 import {
+  clearConsoleAccessDeniedNotice,
   clearSessionEstablished,
   clearSessionExpiredNotice,
+  hasConsoleAccessDeniedNotice,
   hasSessionExpiredNotice,
   markSessionEstablished,
 } from '#/integrations/auth/session-notice'
-import { getSessionStatus, requireAuthenticatedRoute } from '#/features/auth'
+import {
+  getAdminSessionStatus,
+  getSessionStatus,
+  requireAdminRoute,
+  requireAuthenticatedRoute,
+} from '#/features/auth'
 import type { AuthUser } from '#/features/auth'
 import type { AxiosAdapter, AxiosResponse } from 'axios'
 
@@ -29,6 +36,8 @@ const user: AuthUser = {
   updatedAt: 1_700_000_000,
 }
 
+const adminUser: AuthUser = { ...user, role: 'admin' }
+
 const originalAdapter = axiosInstance.defaults.adapter
 const originalBaseUrl = axiosInstance.defaults.baseURL
 
@@ -38,10 +47,13 @@ function createQueryClient() {
   })
 }
 
-function userResponse(config: Parameters<AxiosAdapter>[0]) {
+function userResponse(
+  config: Parameters<AxiosAdapter>[0],
+  currentUser: AuthUser = user,
+) {
   return {
     config,
-    data: { data: { user } },
+    data: { data: { user: currentUser } },
     headers: {},
     status: 200,
     statusText: 'OK',
@@ -77,6 +89,7 @@ describe('root auth guard', () => {
     clearCsrfToken()
     clearSessionEstablished()
     clearSessionExpiredNotice()
+    clearConsoleAccessDeniedNotice()
     axiosInstance.defaults.adapter = originalAdapter
     axiosInstance.defaults.baseURL = originalBaseUrl
   })
@@ -85,6 +98,7 @@ describe('root auth guard', () => {
     clearCsrfToken()
     clearSessionEstablished()
     clearSessionExpiredNotice()
+    clearConsoleAccessDeniedNotice()
     axiosInstance.defaults.adapter = originalAdapter
     axiosInstance.defaults.baseURL = originalBaseUrl
   })
@@ -256,5 +270,140 @@ describe('root auth guard', () => {
     await expect(
       requireAuthenticatedRoute(queryClient),
     ).resolves.toBeUndefined()
+  })
+})
+
+describe('admin route guard', () => {
+  beforeEach(() => {
+    clearCsrfToken()
+    clearSessionEstablished()
+    clearSessionExpiredNotice()
+    clearConsoleAccessDeniedNotice()
+    axiosInstance.defaults.adapter = originalAdapter
+    axiosInstance.defaults.baseURL = originalBaseUrl
+  })
+
+  afterEach(() => {
+    clearCsrfToken()
+    clearSessionEstablished()
+    clearSessionExpiredNotice()
+    clearConsoleAccessDeniedNotice()
+    axiosInstance.defaults.adapter = originalAdapter
+    axiosInstance.defaults.baseURL = originalBaseUrl
+  })
+
+  it('allows an admin session and synchronizes CSRF', async () => {
+    let csrfRequests = 0
+
+    axiosInstance.defaults.adapter = async (config) => {
+      if (config.url === '/api/v1/user/me') {
+        return userResponse(config, adminUser)
+      }
+
+      if (config.url === '/api/v1/user/auth/csrf') {
+        csrfRequests += 1
+        return csrfResponse(config)
+      }
+
+      throw new Error(`Unexpected request: ${config.url}`)
+    }
+
+    await expect(getAdminSessionStatus(createQueryClient())).resolves.toBe(
+      'admin',
+    )
+    await expect(
+      requireAdminRoute(createQueryClient()),
+    ).resolves.toBeUndefined()
+    expect(csrfRequests).toBe(2)
+    expect(getCsrfToken()).toBe('guard-token')
+  })
+
+  it('rejects a regular user without requesting CSRF or clearing the session', async () => {
+    let csrfRequests = 0
+    markSessionEstablished()
+    setCsrfToken('existing-token')
+
+    axiosInstance.defaults.adapter = async (config) => {
+      if (config.url === '/api/v1/user/me') {
+        return userResponse(config, user)
+      }
+
+      if (config.url === '/api/v1/user/auth/csrf') {
+        csrfRequests += 1
+        return csrfResponse(config)
+      }
+
+      throw new Error(`Unexpected request: ${config.url}`)
+    }
+
+    await expect(getAdminSessionStatus(createQueryClient())).resolves.toBe(
+      'user',
+    )
+    await expect(requireAdminRoute(createQueryClient())).rejects.toMatchObject({
+      options: { to: '/login', replace: true },
+    })
+    expect(csrfRequests).toBe(0)
+    expect(hasConsoleAccessDeniedNotice()).toBe(true)
+    expect(hasSessionExpiredNotice()).toBe(false)
+    expect(getCsrfToken()).toBe('existing-token')
+  })
+
+  it('reports verification-failed when the authenticated user has an unknown role', async () => {
+    axiosInstance.defaults.adapter = async (config) => {
+      if (config.url === '/api/v1/user/me') {
+        return userResponse(config, {
+          ...user,
+          role: 'owner',
+        } as unknown as AuthUser)
+      }
+
+      throw new Error(`Unexpected request: ${config.url}`)
+    }
+
+    await expect(getAdminSessionStatus(createQueryClient())).resolves.toBe(
+      'verification-failed',
+    )
+    await expect(requireAdminRoute(createQueryClient())).rejects.toMatchObject({
+      options: { to: '/login', replace: true },
+    })
+    expect(hasConsoleAccessDeniedNotice()).toBe(false)
+  })
+
+  it('reports verification-failed when admin CSRF synchronization fails', async () => {
+    axiosInstance.defaults.adapter = async (config) => {
+      if (config.url === '/api/v1/user/me') {
+        return userResponse(config, adminUser)
+      }
+
+      throw httpError(config, 500, 'INTERNAL_SERVER_ERROR')
+    }
+
+    await expect(getAdminSessionStatus(createQueryClient())).resolves.toBe(
+      'verification-failed',
+    )
+  })
+
+  it('rethrows a cancelled current-user query instead of redirecting', async () => {
+    axiosInstance.defaults.adapter = async () => {
+      throw new CancelledError()
+    }
+
+    await expect(requireAdminRoute(createQueryClient())).rejects.toBeInstanceOf(
+      CancelledError,
+    )
+  })
+
+  it('rethrows a cancelled CSRF query instead of redirecting', async () => {
+    axiosInstance.defaults.adapter = async (config) => {
+      if (config.url === '/api/v1/user/me') {
+        return userResponse(config, adminUser)
+      }
+
+      throw new CancelledError()
+    }
+
+    await expect(requireAdminRoute(createQueryClient())).rejects.toBeInstanceOf(
+      CancelledError,
+    )
   })
 })

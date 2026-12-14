@@ -1,8 +1,8 @@
 import { normalizeApiError } from '#/integrations/api/api-error'
+import { loginAdmin as loginAdminRequest } from '#/integrations/api/generated/admin/admin'
 import {
   getCsrfToken,
   getCurrentUser,
-  loginUser,
   logoutUser,
   registerUser,
 } from '#/integrations/api/generated/user/user'
@@ -21,8 +21,8 @@ import {
   markSessionEstablished,
 } from '#/integrations/auth/session-notice'
 import type {
+  LoginAdminBody,
   LoginResponseData,
-  LoginUserBody,
   RegisterUserBody,
   User,
 } from '#/integrations/api/generated/model'
@@ -30,7 +30,7 @@ import type {
 export type AuthUser = User
 export type LoginResult = LoginResponseData
 export type RegisterResult = User
-export type LoginInput = LoginUserBody
+export type LoginInput = LoginAdminBody
 export type RegisterInput = RegisterUserBody
 
 export class InvalidAuthUserResponseError extends Error {
@@ -104,8 +104,8 @@ export async function fetchCurrentUser(): Promise<AuthUser | null> {
   }
 }
 
-export async function login(input: LoginInput): Promise<LoginResult> {
-  const response = await loginUser(input)
+export async function loginAdmin(input: LoginInput): Promise<LoginResult> {
+  const response = await loginAdminRequest(input)
 
   beginSession()
   setCsrfToken(response.data.csrfToken)

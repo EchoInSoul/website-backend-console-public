@@ -10,6 +10,7 @@ import { vi } from 'vitest'
 import { axiosInstance } from '#/integrations/api/axios-instance'
 import { clearCsrfToken } from '#/integrations/auth/csrf-token'
 import {
+  clearConsoleAccessDeniedNotice,
   clearSessionEstablished,
   clearSessionExpiredNotice,
 } from '#/integrations/auth/session-notice'
@@ -33,6 +34,7 @@ export type RouterAuthCounters = {
 
 type RouterTestOptions = {
   auth?: RouterAuthScenario
+  role?: 'admin' | 'user'
   mobile?: boolean
   reducedMotion?: boolean
 }
@@ -85,10 +87,12 @@ function httpError(
 
 function createAuthAdapter(
   scenario: RouterAuthScenario,
+  role: 'admin' | 'user',
   counters: RouterAuthCounters,
 ): AxiosAdapter {
   return async (config) => {
     const url = config.url ?? ''
+    const user = { ...TEST_USER, role }
 
     if (url.endsWith('/api/v1/user/me')) {
       counters.currentUser += 1
@@ -101,7 +105,7 @@ function createAuthAdapter(
         throw httpError(config, 500, 'INTERNAL_SERVER_ERROR')
       }
 
-      return response(config, { data: { user: TEST_USER } })
+      return response(config, { data: { user } })
     }
 
     if (url.endsWith('/api/v1/user/me/sessions')) {
@@ -153,12 +157,13 @@ function createAuthAdapter(
 
 function installAuthAdapter(
   scenario: RouterAuthScenario,
+  role: 'admin' | 'user',
   counters: RouterAuthCounters,
 ) {
   const originalAdapter = axiosInstance.defaults.adapter
   const originalBaseURL = axiosInstance.defaults.baseURL
 
-  axiosInstance.defaults.adapter = createAuthAdapter(scenario, counters)
+  axiosInstance.defaults.adapter = createAuthAdapter(scenario, role, counters)
 
   return () => {
     axiosInstance.defaults.adapter = originalAdapter
@@ -255,6 +260,7 @@ export async function renderRouterTestApp(
   const counters: RouterAuthCounters = { currentUser: 0, csrf: 0 }
   const restoreAuth = installAuthAdapter(
     options.auth ?? 'authenticated',
+    options.role ?? 'user',
     counters,
   )
   const environmentSnapshot = captureEnvironment()
@@ -285,6 +291,7 @@ export async function renderRouterTestApp(
     clearCsrfToken()
     clearSessionEstablished()
     clearSessionExpiredNotice()
+    clearConsoleAccessDeniedNotice()
     await restoreEnvironment(environmentSnapshot)
     vi.unstubAllGlobals()
   }

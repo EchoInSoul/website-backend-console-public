@@ -3,6 +3,7 @@ import {
   classifyAuthInvalidationSource,
   notifyAuthInvalidated,
   notifyCsrfTokenCleared,
+  notifyRoleForbidden,
 } from '../auth/auth-events'
 import {
   CsrfSessionChangedError,
@@ -15,9 +16,11 @@ import type { AxiosError, InternalAxiosRequestConfig } from 'axios'
 
 const CSRF_HEADER = 'X-CSRF-Token'
 const CSRF_ENDPOINT = '/api/v1/user/auth/csrf'
+const ADMIN_LOGIN_PATH = '/api/v1/admin/auth/login'
 const CSRF_EXEMPT_PATHS = new Set([
   '/api/v1/user/auth/login',
   '/api/v1/user/auth/register',
+  ADMIN_LOGIN_PATH,
 ])
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 const API_PATH_PREFIX = '/api'
@@ -94,6 +97,12 @@ function isAuthRequiredError(error: AxiosError): boolean {
   )
 }
 
+function isRoleForbiddenError(error: AxiosError): boolean {
+  return (
+    error.response?.status === 403 && getErrorCode(error) === 'ROLE_FORBIDDEN'
+  )
+}
+
 function isAbsoluteRequestUrl(url: string): boolean {
   const normalized = url.trim()
 
@@ -146,6 +155,29 @@ function resolveRequestPath(url: string, baseURL: string): string {
 
 function matchesPathPrefix(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`)
+}
+
+function isAdminLoginRequest(config: InternalAxiosRequestConfig): boolean {
+  const url = config.url
+
+  if (!url) {
+    return false
+  }
+
+  const configuredBaseUrl = axiosInstance.defaults.baseURL ?? ''
+  const pathname = resolveRequestPath(url, configuredBaseUrl)
+
+  if (pathname === ADMIN_LOGIN_PATH) {
+    return true
+  }
+
+  const basePath = getBasePath(configuredBaseUrl)
+
+  return (
+    basePath !== '' &&
+    basePath !== '/' &&
+    pathname === `${basePath}${ADMIN_LOGIN_PATH}`
+  )
 }
 
 function isTrustedCsrfTarget(config: InternalAxiosRequestConfig): boolean {
@@ -322,6 +354,15 @@ axiosInstance.interceptors.response.use(undefined, async (error: unknown) => {
     notifyAuthInvalidated(
       classifyAuthInvalidationSource(config.url, config.method),
     )
+  }
+
+  if (
+    config &&
+    (isTrustedCsrfTarget(config) || trustedStorage) &&
+    isRoleForbiddenError(error) &&
+    !isAdminLoginRequest(config)
+  ) {
+    notifyRoleForbidden()
   }
 
   if (

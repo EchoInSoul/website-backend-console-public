@@ -10,7 +10,7 @@ import {
 } from '#/integrations/auth/csrf-token'
 import {
   fetchCurrentUser,
-  login,
+  loginAdmin,
   logout,
   register,
   syncCsrfToken,
@@ -26,7 +26,7 @@ import type { ReactNode } from 'react'
 
 vi.mock('./auth-api', () => ({
   fetchCurrentUser: vi.fn(),
-  login: vi.fn(),
+  loginAdmin: vi.fn(),
   logout: vi.fn(),
   register: vi.fn(),
   syncCsrfToken: vi.fn(),
@@ -160,7 +160,7 @@ describe('auth queries and mutations', () => {
   })
 
   it('stores the user and only a sync marker after login', async () => {
-    vi.mocked(login).mockImplementation(async () => {
+    vi.mocked(loginAdmin).mockImplementation(async () => {
       setCsrfToken('csrf-token')
       return { user, csrfToken: 'csrf-token' }
     })
@@ -187,7 +187,7 @@ describe('auth queries and mutations', () => {
       id: 'user-2',
       email: 'other@example.com',
     }
-    vi.mocked(login).mockImplementation(async () => {
+    vi.mocked(loginAdmin).mockImplementation(async () => {
       setCsrfToken('next-token')
       return { user: nextUser, csrfToken: 'next-token' }
     })
@@ -212,7 +212,7 @@ describe('auth queries and mutations', () => {
   })
 
   it('preserves the existing auth state when login fails', async () => {
-    vi.mocked(login).mockRejectedValue({
+    vi.mocked(loginAdmin).mockRejectedValue({
       isAxiosError: true,
       response: {
         data: { error: { code: 'INVALID_CREDENTIALS' } },

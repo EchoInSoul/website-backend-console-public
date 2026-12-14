@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { requireAuthenticatedRoute } from '#/features/auth'
+import { requireAdminRoute } from '#/features/auth'
 import { getSessionGeneration } from '#/integrations/auth/csrf-token'
 import { ConsolePage } from '../-console-page'
 import type { QueryClient } from '@tanstack/react-query'
@@ -15,12 +15,12 @@ type SessionCheck = {
 
 const sessionChecks = new WeakMap<QueryClient, SessionCheck>()
 
-async function ensureAuthenticatedSession(queryClient: QueryClient) {
+async function ensureAdminSession(queryClient: QueryClient) {
   const generation = getSessionGeneration()
   const cached = sessionChecks.get(queryClient)
 
   if (!cached || cached.generation !== generation) {
-    const nextCheck = requireAuthenticatedRoute(queryClient).catch((error) => {
+    const nextCheck = requireAdminRoute(queryClient).catch((error) => {
       if (sessionChecks.get(queryClient)?.promise === nextCheck) {
         sessionChecks.delete(queryClient)
       }
@@ -40,7 +40,7 @@ async function ensureAuthenticatedSession(queryClient: QueryClient) {
 
 export const Route = createFileRoute('/_authenticated')({
   beforeLoad: async ({ context }) => {
-    await ensureAuthenticatedSession(context.queryClient)
+    await ensureAdminSession(context.queryClient)
   },
   component: ConsolePage,
 })

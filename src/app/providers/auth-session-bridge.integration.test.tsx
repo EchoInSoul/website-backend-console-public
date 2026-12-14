@@ -1,4 +1,4 @@
-import { act, cleanup, render } from '@testing-library/react'
+import { act, cleanup, render, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AxiosError } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -9,21 +9,28 @@ import { authKeys } from '#/integrations/auth/auth-keys'
 import {
   notifyAuthInvalidated,
   notifyCsrfTokenCleared,
+  notifyRoleForbidden,
 } from '#/integrations/auth/auth-events'
 import {
   cancelLogout,
+  clearConsoleAccessDeniedNotice,
   clearSessionEstablished,
   clearSessionExpiredNotice,
   beginLogout,
+  hasConsoleAccessDeniedNotice,
   hasSessionExpiredNotice,
   markSessionEstablished,
 } from '#/integrations/auth/session-notice'
 import {
   clearCsrfToken,
   getCsrfToken,
+  getSessionGeneration,
   setCsrfToken,
 } from '#/integrations/auth/csrf-token'
-import { requireAuthenticatedRoute } from '#/features/auth'
+import {
+  currentUserQueryOptions,
+  requireAuthenticatedRoute,
+} from '#/features/auth'
 import { AuthSessionBridge } from './auth-session-bridge'
 import type * as TanStackRouter from '@tanstack/react-router'
 import type { AxiosAdapter, AxiosResponse } from 'axios'
@@ -82,6 +89,7 @@ describe('AuthSessionBridge with the real Axios interceptor', () => {
     clearCsrfToken()
     clearSessionEstablished()
     clearSessionExpiredNotice()
+    clearConsoleAccessDeniedNotice()
     cancelLogout()
     routerMock.navigate.mockReset()
     routerMock.navigate.mockResolvedValue(undefined)
@@ -95,6 +103,7 @@ describe('AuthSessionBridge with the real Axios interceptor', () => {
     clearCsrfToken()
     clearSessionEstablished()
     clearSessionExpiredNotice()
+    clearConsoleAccessDeniedNotice()
     cancelLogout()
     axiosInstance.defaults.adapter = originalAdapter
     axiosInstance.defaults.baseURL = originalBaseUrl
@@ -379,5 +388,227 @@ describe('AuthSessionBridge with the real Axios interceptor', () => {
     expect(getCsrfToken()).toBe('existing-token')
     expect(hasSessionExpiredNotice()).toBe(false)
     expect(routerMock.navigate).not.toHaveBeenCalled()
+  })
+
+  it('handles a runtime role-forbidden response by invalidating cached auth checks', async () => {
+    markSessionEstablished()
+    setCsrfToken('existing-token')
+    const generation = getSessionGeneration()
+    const queryClient = createQueryClient()
+    const accountKey = accountKeys.currentUserSessionsSummary('user-1')
+    queryClient.setQueryData(authKeys.currentUser, {
+      id: 'user-1',
+      role: 'admin',
+    })
+    queryClient.setQueryData(authKeys.csrf, true)
+    queryClient.setQueryData(accountKey, { total: 2 })
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <AuthSessionBridge />
+      </QueryClientProvider>,
+    )
+
+    await act(async () => {
+      notifyRoleForbidden()
+    })
+
+    await waitFor(() => {
+      expect(routerMock.navigate).toHaveBeenCalledWith({
+        to: '/login',
+        replace: true,
+      })
+    })
+    expect(queryClient.getQueryData(accountKey)).toBeUndefined()
+    expect(queryClient.getQueryData(authKeys.currentUser)).toBeUndefined()
+    expect(queryClient.getQueryData(authKeys.csrf)).toBeUndefined()
+    expect(getCsrfToken()).toBeNull()
+    expect(getSessionGeneration()).toBeGreaterThan(generation)
+    expect(hasSessionExpiredNotice()).toBe(false)
+    expect(hasConsoleAccessDeniedNotice()).toBe(true)
+  })
+
+  it('deduplicates concurrent role-forbidden events', async () => {
+    markSessionEstablished()
+    const queryClient = createQueryClient()
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <AuthSessionBridge />
+      </QueryClientProvider>,
+    )
+
+    await act(async () => {
+      notifyRoleForbidden()
+      notifyRoleForbidden()
+    })
+
+    await waitFor(() => {
+      expect(routerMock.navigate).toHaveBeenCalledOnce()
+    })
+    expect(hasConsoleAccessDeniedNotice()).toBe(true)
+  })
+
+  it('resets the role-forbidden lock only after a new fetch confirms admin', async () => {
+    markSessionEstablished()
+    setCsrfToken('existing-token')
+    const queryClient = createQueryClient()
+    let currentRole: 'admin' | 'user' = 'user'
+
+    axiosInstance.defaults.adapter = async (config) => {
+      if (config.url === '/api/v1/user/me') {
+        return {
+          config,
+          data: {
+            data: {
+              user: {
+                id: 'user-1',
+                username: 'test_user',
+                email: 'test@example.com',
+                nickname: 'Test User',
+                avatar: null,
+                role: currentRole,
+                status: 'active',
+                createdAt: 1_700_000_000,
+                updatedAt: 1_700_000_000,
+              },
+            },
+          },
+          headers: {},
+          status: 200,
+          statusText: 'OK',
+        } satisfies AxiosResponse
+      }
+
+      throw new Error(`Unexpected request: ${config.url}`)
+    }
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <AuthSessionBridge />
+      </QueryClientProvider>,
+    )
+
+    await act(async () => {
+      notifyRoleForbidden()
+    })
+    await waitFor(() => {
+      expect(routerMock.navigate).toHaveBeenCalledOnce()
+    })
+
+    await act(async () => {
+      await queryClient.fetchQuery({
+        ...currentUserQueryOptions,
+        staleTime: 0,
+      })
+    })
+    await act(async () => {
+      notifyRoleForbidden()
+    })
+    expect(routerMock.navigate).toHaveBeenCalledOnce()
+
+    queryClient.setQueryData(authKeys.currentUser, {
+      id: 'user-1',
+      role: 'admin',
+    })
+    await act(async () => {
+      notifyRoleForbidden()
+    })
+    expect(routerMock.navigate).toHaveBeenCalledOnce()
+
+    currentRole = 'admin'
+    await act(async () => {
+      await queryClient.fetchQuery({
+        ...currentUserQueryOptions,
+        staleTime: 0,
+      })
+    })
+    await act(async () => {
+      notifyRoleForbidden()
+    })
+    await waitFor(() => {
+      expect(routerMock.navigate).toHaveBeenCalledTimes(2)
+    })
+  })
+
+  it('does not clear the waiting flag on a manual cache write during a real verification', async () => {
+    markSessionEstablished()
+    setCsrfToken('existing-token')
+    const queryClient = createQueryClient()
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <AuthSessionBridge />
+      </QueryClientProvider>,
+    )
+
+    await act(async () => {
+      notifyRoleForbidden()
+    })
+    await waitFor(() => {
+      expect(routerMock.navigate).toHaveBeenCalledOnce()
+    })
+
+    let pendingConfig: Parameters<AxiosAdapter>[0] | null = null
+    let resolveUser: ((response: AxiosResponse) => void) | null = null
+
+    axiosInstance.defaults.adapter = (config) => {
+      pendingConfig = config
+
+      return new Promise<AxiosResponse>((resolve) => {
+        resolveUser = resolve
+      })
+    }
+
+    let pending!: Promise<unknown>
+    await act(async () => {
+      pending = queryClient.fetchQuery({
+        ...currentUserQueryOptions,
+        staleTime: 0,
+      })
+      await Promise.resolve()
+    })
+    await waitFor(() => {
+      expect(resolveUser).not.toBeNull()
+    })
+
+    act(() => {
+      queryClient.setQueryData(authKeys.currentUser, {
+        id: 'user-1',
+        role: 'admin',
+      })
+    })
+
+    await act(async () => {
+      resolveUser?.({
+        config: pendingConfig as Parameters<AxiosAdapter>[0],
+        data: {
+          data: {
+            user: {
+              id: 'user-1',
+              username: 'test_user',
+              email: 'test@example.com',
+              nickname: 'Test User',
+              avatar: null,
+              role: 'admin',
+              status: 'active',
+              createdAt: 1_700_000_000,
+              updatedAt: 1_700_000_000,
+            },
+          },
+        },
+        headers: {},
+        status: 200,
+        statusText: 'OK',
+      })
+      await pending
+    })
+
+    await act(async () => {
+      notifyRoleForbidden()
+    })
+    await waitFor(() => {
+      expect(routerMock.navigate).toHaveBeenCalledTimes(2)
+    })
   })
 })

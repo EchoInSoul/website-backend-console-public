@@ -7,7 +7,7 @@ import {
   setCsrfToken,
 } from '#/integrations/auth/csrf-token'
 import { axiosInstance } from '#/integrations/api/axios-instance'
-import { fetchCurrentUser, login, logout } from './auth-api'
+import { fetchCurrentUser, loginAdmin, logout } from './auth-api'
 import type { AxiosAdapter, AxiosResponse } from 'axios'
 import type { AuthUser } from './auth-api'
 
@@ -70,7 +70,7 @@ describe('auth API with the real Axios interceptor', () => {
     let seenToken: string | null = null
 
     axiosInstance.defaults.adapter = async (config) => {
-      if (config.url === '/api/v1/user/auth/login') {
+      if (config.url === '/api/v1/admin/auth/login') {
         return okResponse(config, { data: { user, csrfToken: 'login-token' } })
       }
 
@@ -82,7 +82,7 @@ describe('auth API with the real Axios interceptor', () => {
       throw new Error(`Unexpected request: ${config.url}`)
     }
 
-    await login({ email: user.email, password: 'password' })
+    await loginAdmin({ email: user.email, password: 'password' })
     expect(getCsrfToken()).toBe('login-token')
 
     await axiosInstance.post('/api/v1/user/me/password', {
@@ -116,7 +116,7 @@ describe('auth API with the real Axios interceptor', () => {
     }
 
     await expect(
-      login({ email: user.email, password: 'wrong-password' }),
+      loginAdmin({ email: user.email, password: 'wrong-password' }),
     ).rejects.toBeInstanceOf(AxiosError)
     expect(getCsrfToken()).toBe('existing-token')
   })

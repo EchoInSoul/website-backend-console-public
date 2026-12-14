@@ -13,7 +13,7 @@ afterEach(async () => {
 
 describe('authenticated placeholder routes', () => {
   it('registers /, /users, /account/profile, /account/security and /account/sessions', async () => {
-    app = await renderRouterTestApp('/')
+    app = await renderRouterTestApp('/', { role: 'admin' })
 
     await waitFor(() => {
       expect(app?.router.state.location.pathname).toBe('/')

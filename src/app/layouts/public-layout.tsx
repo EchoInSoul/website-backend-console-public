@@ -8,6 +8,7 @@ import {
   PublicSessionExpiredNotice,
   useSessionExpiredNotice,
 } from '#/integrations/auth/public-session-expired-notice'
+import { PublicConsoleAccessDeniedNotice } from '#/integrations/auth/public-console-access-denied-notice'
 import { PublicSessionFailedNotice } from '#/integrations/auth/public-session-failed-notice'
 import { AuthLayout } from './auth-layout'
 
@@ -29,6 +30,9 @@ export function PublicLayout() {
         }
       />
       <PublicSessionExpiredNotice
+        enabled={!apiUnavailable && !healthQuery.isPending}
+      />
+      <PublicConsoleAccessDeniedNotice
         enabled={!apiUnavailable && !healthQuery.isPending}
       />
       <PublicServiceUnavailableBanner unavailable={apiUnavailable} />

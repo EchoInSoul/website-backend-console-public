@@ -1,5 +1,6 @@
 const SESSION_ESTABLISHED_KEY = 'auth:session-established'
 const SESSION_EXPIRED_NOTICE_KEY = 'auth:session-expired-notice'
+const CONSOLE_ACCESS_DENIED_NOTICE_KEY = 'auth:console-access-denied-notice'
 
 type SessionNoticeListener = () => void
 
@@ -88,6 +89,31 @@ export function consumeSessionExpiredNotice(): boolean {
 
 export function clearSessionExpiredNotice(): void {
   removeStorage(SESSION_EXPIRED_NOTICE_KEY)
+  notifySessionNotice()
+}
+
+export function markConsoleAccessDeniedNotice(): void {
+  writeStorage(CONSOLE_ACCESS_DENIED_NOTICE_KEY, 'pending')
+  notifySessionNotice()
+}
+
+export function hasConsoleAccessDeniedNotice(): boolean {
+  return readStorage(CONSOLE_ACCESS_DENIED_NOTICE_KEY) === 'pending'
+}
+
+export function consumeConsoleAccessDeniedNotice(): boolean {
+  if (!hasConsoleAccessDeniedNotice()) {
+    return false
+  }
+
+  removeStorage(CONSOLE_ACCESS_DENIED_NOTICE_KEY)
+  notifySessionNotice()
+
+  return true
+}
+
+export function clearConsoleAccessDeniedNotice(): void {
+  removeStorage(CONSOLE_ACCESS_DENIED_NOTICE_KEY)
   notifySessionNotice()
 }
 

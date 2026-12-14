@@ -45,7 +45,7 @@ async function openMobileSidebar() {
 
 describe('ConsoleSidebarNav real router navigation', () => {
   it('navigates to /users and marks it active', async () => {
-    app = await renderRouterTestApp('/')
+    app = await renderRouterTestApp('/', { role: 'admin' })
     const usersLink = await waitForLink('primary', '/users')
 
     fireEvent.click(usersLink)
@@ -62,7 +62,7 @@ describe('ConsoleSidebarNav real router navigation', () => {
   })
 
   it('prevents native drag on sidebar navigation links and the back button', async () => {
-    app = await renderRouterTestApp('/users')
+    app = await renderRouterTestApp('/users', { role: 'admin' })
 
     const usersLink = await waitForLink('primary', '/users')
     const accountLink = await waitForLink('primary', '/account/profile')
@@ -92,7 +92,7 @@ describe('ConsoleSidebarNav real router navigation', () => {
   })
 
   it('navigates Account to profile and opens the secondary panel', async () => {
-    app = await renderRouterTestApp('/')
+    app = await renderRouterTestApp('/', { role: 'admin' })
     const accountLink = await waitForLink('primary', '/account/profile')
 
     fireEvent.click(accountLink)
@@ -110,7 +110,7 @@ describe('ConsoleSidebarNav real router navigation', () => {
   })
 
   it('navigates Security and marks the active leaf', async () => {
-    app = await renderRouterTestApp('/account/profile')
+    app = await renderRouterTestApp('/account/profile', { role: 'admin' })
     const securityLink = await waitForLink('secondary', '/account/security')
 
     fireEvent.click(securityLink)
@@ -127,7 +127,7 @@ describe('ConsoleSidebarNav real router navigation', () => {
   })
 
   it('navigates Sessions and marks the active leaf', async () => {
-    app = await renderRouterTestApp('/account/profile')
+    app = await renderRouterTestApp('/account/profile', { role: 'admin' })
     const sessionsLink = await waitForLink('secondary', '/account/sessions')
 
     fireEvent.click(sessionsLink)
@@ -144,7 +144,7 @@ describe('ConsoleSidebarNav real router navigation', () => {
   })
 
   it('navigates back to Profile from Sessions', async () => {
-    app = await renderRouterTestApp('/account/sessions')
+    app = await renderRouterTestApp('/account/sessions', { role: 'admin' })
     const profileLink = await waitForLink('secondary', '/account/profile')
 
     fireEvent.click(profileLink)
@@ -161,7 +161,7 @@ describe('ConsoleSidebarNav real router navigation', () => {
   })
 
   it('opens the secondary panel for deep links', async () => {
-    app = await renderRouterTestApp('/account/sessions')
+    app = await renderRouterTestApp('/account/sessions', { role: 'admin' })
 
     await waitForSettledPanel('secondary')
     await waitFor(() => {
@@ -173,7 +173,7 @@ describe('ConsoleSidebarNav real router navigation', () => {
   })
 
   it('does not flash the Account parent as active while entering the secondary panel', async () => {
-    app = await renderRouterTestApp('/users')
+    app = await renderRouterTestApp('/users', { role: 'admin' })
     const accountLink = await waitForLink('primary', '/account/profile')
 
     fireEvent.click(accountLink)
@@ -191,7 +191,7 @@ describe('ConsoleSidebarNav real router navigation', () => {
   })
 
   it('hands off the active state during the secondary-to-primary transition', async () => {
-    app = await renderRouterTestApp('/account/profile')
+    app = await renderRouterTestApp('/account/profile', { role: 'admin' })
 
     await waitForSettledPanel('secondary')
     fireEvent.click(screen.getByRole('button', { name: /返回|back/i }))
@@ -220,7 +220,7 @@ describe('ConsoleSidebarNav real router navigation', () => {
   })
 
   it('keeps the URL when closing the secondary panel and reopens on Account click', async () => {
-    app = await renderRouterTestApp('/account/profile')
+    app = await renderRouterTestApp('/account/profile', { role: 'admin' })
 
     await waitForSettledPanel('secondary')
     fireEvent.click(screen.getByRole('button', { name: /返回|back/i }))
@@ -250,7 +250,7 @@ describe('ConsoleSidebarNav real router navigation', () => {
   })
 
   it('reopens the secondary panel after switching account children', async () => {
-    app = await renderRouterTestApp('/account/profile')
+    app = await renderRouterTestApp('/account/profile', { role: 'admin' })
 
     await waitForSettledPanel('secondary')
     fireEvent.click(screen.getByRole('button', { name: /返回|back/i }))
@@ -271,7 +271,7 @@ describe('ConsoleSidebarNav real router navigation', () => {
   })
 
   it('synchronizes panel and active state with browser history', async () => {
-    app = await renderRouterTestApp('/users')
+    app = await renderRouterTestApp('/users', { role: 'admin' })
 
     fireEvent.click(await waitForLink('primary', '/account/profile'))
     await waitFor(() => {
@@ -301,7 +301,7 @@ describe('ConsoleSidebarNav real router navigation', () => {
   })
 
   it('keeps the mobile sheet open for a same-path leaf link', async () => {
-    app = await renderRouterTestApp('/users', { mobile: true })
+    app = await renderRouterTestApp('/users', { role: 'admin', mobile: true })
     await openMobileSidebar()
 
     const usersLink = await waitForLink('primary', '/users')
@@ -315,7 +315,10 @@ describe('ConsoleSidebarNav real router navigation', () => {
   })
 
   it('keeps the mobile sheet open for a same-path profile link', async () => {
-    app = await renderRouterTestApp('/account/profile', { mobile: true })
+    app = await renderRouterTestApp('/account/profile', {
+      role: 'admin',
+      mobile: true,
+    })
     await openMobileSidebar()
 
     fireEvent.click(await waitForLink('secondary', '/account/profile'))
@@ -325,7 +328,10 @@ describe('ConsoleSidebarNav real router navigation', () => {
   })
 
   it('keeps the mobile sheet open for a same-path sessions link', async () => {
-    app = await renderRouterTestApp('/account/sessions', { mobile: true })
+    app = await renderRouterTestApp('/account/sessions', {
+      role: 'admin',
+      mobile: true,
+    })
     await openMobileSidebar()
 
     fireEvent.click(await waitForLink('secondary', '/account/sessions'))
@@ -335,7 +341,10 @@ describe('ConsoleSidebarNav real router navigation', () => {
   })
 
   it('keeps the mobile sheet open when a leaf link changes the pathname', async () => {
-    app = await renderRouterTestApp('/account/profile', { mobile: true })
+    app = await renderRouterTestApp('/account/profile', {
+      role: 'admin',
+      mobile: true,
+    })
     await openMobileSidebar()
 
     fireEvent.click(await waitForLink('secondary', '/account/sessions'))
@@ -354,7 +363,10 @@ describe('ConsoleSidebarNav real router navigation', () => {
   })
 
   it('keeps the mobile sheet open when Account does not change the pathname', async () => {
-    app = await renderRouterTestApp('/account/profile', { mobile: true })
+    app = await renderRouterTestApp('/account/profile', {
+      role: 'admin',
+      mobile: true,
+    })
     await openMobileSidebar()
     await waitForSettledPanel('secondary')
 
@@ -369,7 +381,7 @@ describe('ConsoleSidebarNav real router navigation', () => {
   })
 
   it('keeps the mobile sheet open when Account changes the pathname', async () => {
-    app = await renderRouterTestApp('/users', { mobile: true })
+    app = await renderRouterTestApp('/users', { role: 'admin', mobile: true })
     await openMobileSidebar()
 
     fireEvent.click(await waitForLink('primary', '/account/profile'))
@@ -382,7 +394,7 @@ describe('ConsoleSidebarNav real router navigation', () => {
   })
 
   it('keeps the collapsed desktop sidebar state when navigating', async () => {
-    app = await renderRouterTestApp('/')
+    app = await renderRouterTestApp('/', { role: 'admin' })
     const triggers = await screen.findAllByRole('button', {
       name: 'Toggle Sidebar',
     })
@@ -411,6 +423,7 @@ describe('ConsoleSidebarNav real router navigation', () => {
 
   it('handles reduced motion without animation-dependent failures', async () => {
     app = await renderRouterTestApp('/account/profile', {
+      role: 'admin',
       reducedMotion: true,
     })
 

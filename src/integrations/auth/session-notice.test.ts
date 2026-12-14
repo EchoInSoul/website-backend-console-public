@@ -2,13 +2,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   beginLogout,
   cancelLogout,
+  clearConsoleAccessDeniedNotice,
   clearSessionEstablished,
   clearSessionExpiredNotice,
+  consumeConsoleAccessDeniedNotice,
   consumeSessionExpiredNotice,
   finishLogout,
+  hasConsoleAccessDeniedNotice,
   hasEstablishedSession,
   hasSessionExpiredNotice,
   isLogoutInProgress,
+  markConsoleAccessDeniedNotice,
   markSessionEstablished,
   markSessionExpiredNotice,
   subscribeSessionNotice,
@@ -18,12 +22,14 @@ describe('session notice', () => {
   beforeEach(() => {
     clearSessionEstablished()
     clearSessionExpiredNotice()
+    clearConsoleAccessDeniedNotice()
     cancelLogout()
   })
 
   afterEach(() => {
     clearSessionEstablished()
     clearSessionExpiredNotice()
+    clearConsoleAccessDeniedNotice()
     cancelLogout()
   })
 
@@ -42,6 +48,14 @@ describe('session notice', () => {
     expect(hasSessionExpiredNotice()).toBe(true)
     expect(consumeSessionExpiredNotice()).toBe(true)
     expect(consumeSessionExpiredNotice()).toBe(false)
+  })
+
+  it('creates and consumes a console access denied notice exactly once', () => {
+    markConsoleAccessDeniedNotice()
+
+    expect(hasConsoleAccessDeniedNotice()).toBe(true)
+    expect(consumeConsoleAccessDeniedNotice()).toBe(true)
+    expect(consumeConsoleAccessDeniedNotice()).toBe(false)
   })
 
   it('does not create a notice while logout is in progress', () => {

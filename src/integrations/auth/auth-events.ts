@@ -21,6 +21,7 @@ type AuthInvalidationListener = (source: AuthInvalidationSource) => void
 
 const authInvalidationListeners = new Set<AuthInvalidationListener>()
 const csrfTokenClearedListeners = new Set<Listener>()
+const roleForbiddenListeners = new Set<Listener>()
 
 function normalizePath(url: string | undefined): string | undefined {
   if (!url) {
@@ -100,4 +101,26 @@ export function subscribeToCsrfTokenCleared(listener: Listener): () => void {
 
 export function notifyCsrfTokenCleared(): void {
   notifyCsrfCleared()
+}
+
+function notifyRoleForbiddenListeners(): void {
+  for (const listener of [...roleForbiddenListeners]) {
+    try {
+      listener()
+    } catch {
+      // One listener must not block the remaining listeners.
+    }
+  }
+}
+
+export function subscribeToRoleForbidden(listener: Listener): () => void {
+  roleForbiddenListeners.add(listener)
+
+  return () => {
+    roleForbiddenListeners.delete(listener)
+  }
+}
+
+export function notifyRoleForbidden(): void {
+  notifyRoleForbiddenListeners()
 }
