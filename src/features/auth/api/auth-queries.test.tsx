@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { accountKeys } from '#/integrations/account/account-keys'
 import { authKeys } from '#/integrations/auth/auth-keys'
 import {
   clearCsrfToken,
@@ -240,13 +241,16 @@ describe('auth queries and mutations', () => {
     expect(getCsrfToken()).toBe('csrf-token')
   })
 
-  it('clears auth queries and CSRF token after logout', async () => {
+  it('clears auth queries, account queries and CSRF token after logout', async () => {
     vi.mocked(logout).mockImplementation(async () => {
       clearCsrfToken()
     })
     const { queryClient, Wrapper } = createWrapper()
+    const accountKey = accountKeys.currentUserSessionsSummary('user-1')
+
     queryClient.setQueryData(authKeys.currentUser, user)
     queryClient.setQueryData(authKeys.csrf, true)
+    queryClient.setQueryData(accountKey, { total: 2 })
     setCsrfToken('csrf-token')
     const { result } = renderHook(() => useLogoutMutation(), {
       wrapper: Wrapper,
@@ -256,14 +260,18 @@ describe('auth queries and mutations', () => {
 
     expect(queryClient.getQueryData(authKeys.currentUser)).toBeUndefined()
     expect(queryClient.getQueryData(authKeys.csrf)).toBeUndefined()
+    expect(queryClient.getQueryData(accountKey)).toBeUndefined()
     expect(getCsrfToken()).toBeNull()
   })
 
-  it('preserves auth state when logout fails', async () => {
+  it('preserves auth and account state when logout fails', async () => {
     vi.mocked(logout).mockRejectedValue(new Error('Network unavailable'))
     const { queryClient, Wrapper } = createWrapper()
+    const accountKey = accountKeys.currentUserSessionsSummary('user-1')
+
     queryClient.setQueryData(authKeys.currentUser, user)
     queryClient.setQueryData(authKeys.csrf, true)
+    queryClient.setQueryData(accountKey, { total: 2 })
     setCsrfToken('csrf-token')
     const { result } = renderHook(() => useLogoutMutation(), {
       wrapper: Wrapper,
@@ -275,6 +283,7 @@ describe('auth queries and mutations', () => {
 
     expect(queryClient.getQueryData(authKeys.currentUser)).toEqual(user)
     expect(queryClient.getQueryData(authKeys.csrf)).toBe(true)
+    expect(queryClient.getQueryData(accountKey)).toEqual({ total: 2 })
     expect(getCsrfToken()).toBe('csrf-token')
   })
 

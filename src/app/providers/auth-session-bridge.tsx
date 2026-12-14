@@ -11,6 +11,7 @@ import {
   isLogoutInProgress,
   markSessionExpiredNotice,
 } from '#/integrations/auth/session-notice'
+import { clearUserPrivateQueries } from '#/integrations/auth/user-private-queries'
 
 const PUBLIC_PATHS = new Set(['/login', '/register'])
 
@@ -21,6 +22,8 @@ export function AuthSessionBridge() {
 
   useEffect(() => {
     const unsubscribeAuth = subscribeToAuthInvalidation((source) => {
+      clearUserPrivateQueries(queryClient)
+
       if (source.kind === 'current-user') {
         queryClient.removeQueries({ queryKey: authKeys.csrf })
         return

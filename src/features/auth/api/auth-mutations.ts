@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { authKeys } from '#/integrations/auth/auth-keys'
+import { clearUserPrivateQueries } from '#/integrations/auth/user-private-queries'
 import { login, logout, register } from './auth-api'
 
 export function useLoginMutation() {
@@ -27,6 +28,7 @@ export function useLogoutMutation() {
     mutationFn: logout,
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: authKeys.all })
+      clearUserPrivateQueries(queryClient)
     },
   })
 }
