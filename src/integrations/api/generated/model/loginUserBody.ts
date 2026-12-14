@@ -7,5 +7,9 @@
 
 export type LoginUserBody = {
   email: string;
+  /**
+     * Non-empty string; maximum 24 UTF-8 bytes
+     * @minLength 1
+     */
   password: string;
 };

@@ -8,5 +8,10 @@
 export type RegisterUserBody = {
   nickname: string;
   email: string;
+  /**
+     * At least 8 characters; maximum 24 UTF-8 bytes; whitespace is not allowed
+     * @minLength 8
+     * @pattern ^\S+$
+     */
   password: string;
 };

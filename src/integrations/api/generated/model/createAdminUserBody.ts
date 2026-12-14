@@ -16,8 +16,9 @@ export type CreateAdminUserBody = {
      */
   nickname: string;
   /**
-     * Maximum 72 UTF-8 bytes; whitespace is not allowed
+     * At least 8 characters; maximum 24 UTF-8 bytes; whitespace is not allowed
      * @minLength 8
+     * @pattern ^\S+$
      */
   password: string;
   role?: CreateAdminUserBodyRole;

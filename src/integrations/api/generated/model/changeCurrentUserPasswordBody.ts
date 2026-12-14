@@ -6,6 +6,15 @@
  */
 
 export type ChangeCurrentUserPasswordBody = {
+  /**
+     * Non-empty string; maximum 24 UTF-8 bytes
+     * @minLength 1
+     */
   currentPassword: string;
+  /**
+     * At least 8 characters; maximum 24 UTF-8 bytes; whitespace is not allowed
+     * @minLength 8
+     * @pattern ^\S+$
+     */
   newPassword: string;
 };
