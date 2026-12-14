@@ -86,15 +86,36 @@ describe('ConsolePage router integration', () => {
       expect(currentApp.router.state.location.pathname).toBe('/account/profile')
     })
     await screen.findByRole('heading', { level: 1, name: '个人资料' })
+
+    const header = document.querySelector<HTMLElement>(
+      '[data-slot="settings-page-header"]',
+    )
+
+    expect(header).not.toBeNull()
     expect(
       document.querySelector('[data-slot="settings-page-header-left"]'),
     ).not.toBeNull()
     expect(
       document.querySelector('[data-slot="settings-page-header-right"]'),
     ).not.toBeNull()
-    expect(screen.getByText('示例用户')).toBeInTheDocument()
-    expect(screen.getByText('登录会话')).toBeInTheDocument()
-    expect(screen.getByText('最近活动')).toBeInTheDocument()
+    expect(
+      await within(header as HTMLElement).findByText('Test User'),
+    ).toBeInTheDocument()
+    expect(
+      within(header as HTMLElement).getByText('test@example.com'),
+    ).toBeInTheDocument()
+    expect(
+      within(header as HTMLElement).getByText('普通用户'),
+    ).toBeInTheDocument()
+    expect(
+      await within(header as HTMLElement).findByText('1 个有效会话'),
+    ).toBeInTheDocument()
+    expect(
+      within(header as HTMLElement).getByText('登录会话'),
+    ).toBeInTheDocument()
+    expect(
+      within(header as HTMLElement).getByText('最近活动'),
+    ).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: '昵称' })).toBeInTheDocument()
     expect(screen.getByText('用户名')).toBeInTheDocument()
     expect(screen.getByText('头像')).toBeInTheDocument()
@@ -233,6 +254,13 @@ describe('ConsolePage router integration', () => {
       expect(currentApp.router.state.location.pathname).toBe('/account/profile')
     })
     await screen.findByRole('heading', { level: 1, name: '个人资料' })
+
+    const header = document.querySelector<HTMLElement>(
+      '[data-slot="settings-page-header"]',
+    )
+
+    expect(header).not.toBeNull()
+    await within(header as HTMLElement).findByText('Test User')
     await waitFor(() => {
       expect(currentApp.counters.currentUser).toBe(1)
       expect(currentApp.counters.csrf).toBe(1)

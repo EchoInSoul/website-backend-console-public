@@ -18,6 +18,8 @@
 
 三个页面当前都只做 UI 占位：使用静态示例数据、本地状态和 Toast 提示，不调用后端接口，不修改真实账户数据。
 
+> 2026-12-15 更新：个人资料页顶部 Header 已接入真实当前用户与当前用户会话数据；下方资料编辑表单、账户安全页和会话管理页仍保持 UI 占位。接入边界见 [Account / Profile Header 真实数据接入计划](../plans/account-profile-real-data-integration-plan.md)。
+
 本文记录本轮实施中形成的做法和踩过的边界，后续同类页面可以直接沿用。
 
 ## 2. 核心经验
@@ -134,6 +136,14 @@ Profile 页曾采用“h1 sr-only + 左侧同名文本块”的组合，这在 P
 - 在 `development` 分支工作；未经明确授权不建分支、不 push。
 - 用户要求“一次性提交”时，先 `git status` / `git diff` 复核，再一次性提交。
 - 提交信息使用中文，说明 UI 范围、组件复用和测试更新。
+
+### 2.11 账户 Header 接入真实数据后的边界
+
+- 当前用户信息复用 Auth 的 `currentUserQueryOptions`，不另建当前用户 Query；Sessions 摘要查询使用独立 Account Query Key，并把 `userId` 放入 Key 以隔离账户缓存。
+- Sessions Query 以当前用户 Query 的 `isSuccess` 为启用条件，不能只看 `data?.id`：成功后的 refetch 失败会保留旧 data。
+- 用户私有 Query 清理由 `src/integrations/auth/user-private-queries.ts` 统一登记，登出成功和 `AuthSessionBridge` 认证失效回调入口顶部都执行 `clearUserPrivateQueries()`。
+- 头像 URL 先 `trim()`，再通过 `resolveStorageUrl()` 解析到 API origin；无头像或加载失败时使用 `AvatarFallback`。
+- 相对时间展示使用独立的 `formatRelativeSessionTime()`，不修改会话表格的 `formatSessionTimestamp()`。
 
 ## 3. 推荐实施顺序
 

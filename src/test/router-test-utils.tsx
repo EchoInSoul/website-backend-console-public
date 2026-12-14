@@ -104,6 +104,33 @@ function createAuthAdapter(
       return response(config, { data: { user: TEST_USER } })
     }
 
+    if (url.endsWith('/api/v1/user/me/sessions')) {
+      return response(config, {
+        data: {
+          items: [
+            {
+              id: 'session-1',
+              isCurrent: true,
+              createdAt: TEST_USER.createdAt,
+              lastActivityAt: TEST_USER.updatedAt,
+              expiresAt: TEST_USER.updatedAt + 86_400,
+              ipAddress: null,
+              userAgent: null,
+              device: 'Test Desktop',
+              deviceType: 'desktop',
+              browser: 'Test Browser',
+              os: 'Test OS',
+              location: null,
+            },
+          ],
+          total: 1,
+          page: 1,
+          pageSize: 20,
+          totalPages: 1,
+        },
+      })
+    }
+
     if (url.endsWith('/api/v1/user/auth/csrf')) {
       counters.csrf += 1
 

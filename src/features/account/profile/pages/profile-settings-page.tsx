@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import {
   AtSign,
   CalendarClock,
@@ -8,7 +9,7 @@ import {
   ShieldUser,
   UserRound,
 } from 'lucide-react'
-import { Avatar, AvatarFallback } from '#/components/ui/avatar'
+import { Avatar, AvatarFallback, AvatarImage } from '#/components/ui/avatar'
 import { Input } from '#/components/ui/input'
 import { Label } from '#/components/ui/label'
 import {
@@ -33,8 +34,61 @@ import {
   SettingsRowMedia,
   SettingsRowTitle,
 } from '#/components/ui/settings'
+import {
+  formatRelativeSessionTime,
+  useCurrentUserSessionsSummary,
+} from '#/features/account/sessions'
+import { currentUserQueryOptions } from '#/features/auth'
+import { resolveStorageUrl } from '#/integrations/api/storage-url'
+
+const LOADING_TEXT = '加载中…'
+const SESSIONS_UNAVAILABLE_TEXT = '会话信息暂不可用'
 
 export function ProfileSettingsPage() {
+  const userQuery = useQuery({
+    ...currentUserQueryOptions,
+    staleTime: 30_000,
+  })
+  const sessionsUserId = userQuery.isSuccess
+    ? (userQuery.data?.id ?? null)
+    : null
+  const sessionsQuery = useCurrentUserSessionsSummary(sessionsUserId)
+  const user = userQuery.isSuccess ? userQuery.data : null
+
+  let heading = '未登录'
+  let description: string | undefined
+  let meta: string | undefined
+  let avatarUrl: string | null = null
+
+  if (userQuery.isPending) {
+    heading = LOADING_TEXT
+  } else if (userQuery.isError) {
+    heading = '账户信息暂不可用'
+  } else if (user) {
+    heading = user.nickname.trim() || '未设置昵称'
+    description = user.email
+    meta = user.role === 'admin' ? '管理员' : '普通用户'
+    const rawAvatarUrl = user.avatar?.url.trim() || null
+    avatarUrl = rawAvatarUrl ? resolveStorageUrl(rawAvatarUrl) : null
+  }
+
+  let sessionsDescription = SESSIONS_UNAVAILABLE_TEXT
+  let activityDescription = SESSIONS_UNAVAILABLE_TEXT
+
+  if (userQuery.isPending) {
+    sessionsDescription = LOADING_TEXT
+    activityDescription = LOADING_TEXT
+  } else if (user && sessionsQuery.isPending) {
+    sessionsDescription = LOADING_TEXT
+    activityDescription = LOADING_TEXT
+  } else if (user && sessionsQuery.isSuccess) {
+    sessionsDescription = `${sessionsQuery.data.total} 个有效会话`
+    const latestSession = sessionsQuery.data.items.at(0)
+    activityDescription = latestSession
+      ? formatRelativeSessionTime(latestSession.lastActivityAt)
+      : '暂无活动记录'
+  }
+
   return (
     <div className="mx-auto w-full max-w-[1120px] px-4 py-6">
       <SettingsPageHeader
@@ -45,14 +99,17 @@ export function ProfileSettingsPage() {
             className="gap-[18px] sm:gap-[18px]"
             media={
               <Avatar aria-hidden="true" className="size-[92px]">
+                {avatarUrl ? (
+                  <AvatarImage src={avatarUrl} alt="" draggable={false} />
+                ) : null}
                 <AvatarFallback>
                   <UserRound aria-hidden="true" className="size-[46px]" />
                 </AvatarFallback>
               </Avatar>
             }
-            heading="示例用户"
-            description="user@example.com"
-            meta="示例角色"
+            heading={heading}
+            description={description}
+            meta={meta}
             contentClassName="space-y-[5px]"
             headingClassName="text-xl font-semibold leading-tight"
             descriptionClassName="text-base leading-normal"
@@ -64,7 +121,7 @@ export function ProfileSettingsPage() {
             <SettingsPageHeaderRightItem
               icon={<MonitorSmartphone aria-hidden="true" />}
               title="登录会话"
-              description="3 个活跃会话"
+              description={sessionsDescription}
               className="gap-3"
               iconClassName="flex size-8 items-center justify-center text-foreground [&>svg]:size-7 @3xl/settings-page-header:[&>svg]:size-7"
               titleClassName="text-sm font-normal @3xl/settings-page-header:text-sm"
@@ -73,7 +130,7 @@ export function ProfileSettingsPage() {
             <SettingsPageHeaderRightItem
               icon={<Clock aria-hidden="true" />}
               title="最近活动"
-              description="2 分钟前"
+              description={activityDescription}
               className="gap-3"
               iconClassName="flex size-8 items-center justify-center text-foreground [&>svg]:size-7 @3xl/settings-page-header:[&>svg]:size-7"
               titleClassName="text-sm font-normal @3xl/settings-page-header:text-sm"
