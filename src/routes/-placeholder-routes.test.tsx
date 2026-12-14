@@ -12,14 +12,19 @@ afterEach(async () => {
 })
 
 describe('authenticated placeholder routes', () => {
-  it('registers /, /users, /account/profile and /account/sessions', async () => {
+  it('registers /, /users, /account/profile, /account/security and /account/sessions', async () => {
     app = await renderRouterTestApp('/')
 
     await waitFor(() => {
       expect(app?.router.state.location.pathname).toBe('/')
     })
 
-    const paths = ['/users', '/account/profile', '/account/sessions'] as const
+    const paths = [
+      '/users',
+      '/account/profile',
+      '/account/security',
+      '/account/sessions',
+    ] as const
 
     for (const path of paths) {
       await app.router.navigate({ to: path })

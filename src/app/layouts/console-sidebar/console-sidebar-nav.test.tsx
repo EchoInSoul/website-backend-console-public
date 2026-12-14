@@ -77,6 +77,10 @@ describe('ConsoleSidebarNav real router navigation', () => {
       'draggable',
       'false',
     )
+    expect(linkInPanel('secondary', '/account/security')).toHaveAttribute(
+      'draggable',
+      'false',
+    )
     expect(linkInPanel('secondary', '/account/sessions')).toHaveAttribute(
       'draggable',
       'false',
@@ -99,6 +103,23 @@ describe('ConsoleSidebarNav real router navigation', () => {
     await waitForSettledPanel('secondary')
     await waitFor(() => {
       expect(linkInPanel('secondary', '/account/profile')).toHaveAttribute(
+        'data-active',
+        'true',
+      )
+    })
+  })
+
+  it('navigates Security and marks the active leaf', async () => {
+    app = await renderRouterTestApp('/account/profile')
+    const securityLink = await waitForLink('secondary', '/account/security')
+
+    fireEvent.click(securityLink)
+
+    await waitFor(() => {
+      expect(app?.router.state.location.pathname).toBe('/account/security')
+    })
+    await waitFor(() => {
+      expect(linkInPanel('secondary', '/account/security')).toHaveAttribute(
         'data-active',
         'true',
       )

@@ -110,6 +110,38 @@ describe('ConsolePage router integration', () => {
     })
   })
 
+  it('navigates to account security from the sidebar and marks the leaf active', async () => {
+    const currentApp = await renderApp('/account/profile')
+
+    await waitFor(() => {
+      expect(currentApp.router.state.location.pathname).toBe('/account/profile')
+    })
+    await screen.findByRole('heading', { level: 1, name: '个人资料' })
+
+    fireEvent.click(await screen.findByRole('link', { name: '账户安全' }))
+
+    await waitFor(() => {
+      expect(currentApp.router.state.location.pathname).toBe(
+        '/account/security',
+      )
+    })
+    await screen.findByRole('heading', { level: 1, name: '账户安全' })
+    expect(screen.getByText('账户凭据')).toBeInTheDocument()
+    expect(screen.getByText('更改邮箱地址。')).toBeInTheDocument()
+    expect(screen.getByText('更改登录密码。')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '更改邮箱' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '更改密码' })).toBeInTheDocument()
+
+    await waitForSettledPanel('secondary')
+    await waitFor(() => {
+      expect(
+        document.querySelector(
+          '[data-panel="secondary"] a[href="/account/security"]',
+        ),
+      ).toHaveAttribute('data-active', 'true')
+    })
+  })
+
   it('keeps the manually collapsed account panel for the current profile shortcut', async () => {
     const currentApp = await renderApp('/account/profile')
 

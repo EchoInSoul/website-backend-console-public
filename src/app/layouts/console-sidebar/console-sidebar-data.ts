@@ -1,8 +1,8 @@
-import { MonitorSmartphone, UserRound, Users } from 'lucide-react'
+import { MonitorSmartphone, ShieldCheck, UserRound, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 export type ConsoleSidebarTo =
-  '/users' | '/account/profile' | '/account/sessions'
+  '/users' | '/account/profile' | '/account/security' | '/account/sessions'
 
 export type ConsoleSidebarChild = {
   id: string
@@ -31,6 +31,12 @@ export const CONSOLE_SIDEBAR_ITEMS: ConsoleSidebarItem[] = [
         label: 'layout.nav.profile',
         icon: UserRound,
         to: '/account/profile',
+      },
+      {
+        id: 'security',
+        label: 'layout.nav.security',
+        icon: ShieldCheck,
+        to: '/account/security',
       },
       {
         id: 'sessions',
