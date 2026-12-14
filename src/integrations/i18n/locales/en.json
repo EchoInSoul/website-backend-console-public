@@ -128,5 +128,15 @@
       "lastPage": "Last page",
       "goToPage": "Go to page {{page}}"
     }
+  },
+  "form": {
+    "unsavedChanges": {
+      "message": "You have unsaved changes",
+      "discard": "Discard changes",
+      "save": "Save changes",
+      "saving": "Saving...",
+      "discardTitle": "Discard changes?",
+      "discardDescription": "Your unsaved changes will be lost. Are you sure you want to discard them?"
+    }
   }
 }

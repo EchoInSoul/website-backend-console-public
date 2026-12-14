@@ -128,5 +128,15 @@
       "lastPage": "末页",
       "goToPage": "跳转到第 {{page}} 页"
     }
+  },
+  "form": {
+    "unsavedChanges": {
+      "message": "存在未保存的更改",
+      "discard": "放弃更改",
+      "save": "保存更改",
+      "saving": "正在保存...",
+      "discardTitle": "放弃更改？",
+      "discardDescription": "未保存的更改将会丢失，确定要放弃吗？"
+    }
   }
 }
