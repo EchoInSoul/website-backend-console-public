@@ -43,6 +43,8 @@ export * from './listMediaSortOrder.ts';
 export * from './loginResponse.ts';
 export * from './loginResponseData.ts';
 export * from './loginUserBody.ts';
+export * from './mediaDeleteResponse.ts';
+export * from './mediaDeleteResult.ts';
 export * from './mediaDetail.ts';
 export * from './mediaDetailResponse.ts';
 export * from './mediaListItem.ts';

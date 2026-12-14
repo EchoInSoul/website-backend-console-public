@@ -6,6 +6,7 @@
  */
 import type {
   ListMediaParams,
+  MediaDeleteResponse,
   MediaDetailResponse,
   MediaListResponse,
   UploadMediaBody
@@ -51,8 +52,8 @@ if(uploadMediaBody.access !== undefined) {
     }
   export const deleteMedia = (
     id: string,
- options?: SecondParameter<typeof customInstance<MediaDetailResponse>>,) => {
-      return customInstance<MediaDetailResponse>(
+ options?: SecondParameter<typeof customInstance<MediaDeleteResponse>>,) => {
+      return customInstance<MediaDeleteResponse>(
       {url: `/api/v1/media/${id}`, method: 'DELETE'
     },
       options);

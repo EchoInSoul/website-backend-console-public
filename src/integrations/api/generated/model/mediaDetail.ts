@@ -6,16 +6,11 @@
  */
 import type { MediaListItem } from './mediaListItem.ts';
 
-export type MediaDetail = MediaListItem & ({
+export type MediaDetail = MediaListItem & {
   fileName: string;
   extension: string;
   provider: string;
   storageKey: string;
   /** @minimum 0 */
   updatedAt: number;
-  /**
-     * @minimum 0
-     * @nullable
-     */
-  deletedAt: number | null;
-});
+};
