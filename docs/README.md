@@ -40,35 +40,37 @@
 
 ### 3.2 阶段计划与记录
 
-| 文档                                                                                                  | 说明                                                          |
-| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| [Stage 5 实施计划](plans/stage-5-code-standards-and-local-quality.md)                                 | 代码规范与本地质量体系的任务、边界、调整意见与验收标准。      |
-| [Stage 3 实施计划](plans/stage-3-openapi-and-api-integration-plan.md)                                 | OpenAPI 契约审查与 API 集成任务、门禁与验收标准。             |
-| [Stage 3 实施记录](plans/stage-3-implementation-record.md)                                            | 快照基线、文档拆分、契约确认状态与验证记录。                  |
-| [CSRF Interceptor Hardening 计划](plans/csrf-interceptor-hardening-plan.md)                           | CSRF 401 语义、目标限制、请求体重放与 Session generation      |
-| [Console Sidebar 防误选与防原生拖拽计划](plans/console-sidebar-selection-and-drag-prevention-plan.md) | 后台侧边栏 Select None、原生拖拽控制、测试与验收范围。        |
-| [Auth Data Layer Hardening 计划](plans/auth-data-layer-hardening-plan.md)                             | Token 单一数据源、Session 状态、认证失效与登出语义            |
-| [Auth 服务可用性与访问控制计划](plans/auth-service-availability-and-access-control-plan.md)           | 健康检查、公开页横幅、受保护路由重定向与登录状态验证          |
-| [Console 通用表单 UI 组件计划](plans/console-form-ui-components-plan.md)                              | Field 与基础控件的设计范围、实施阶段、Form 兼容性及验收边界。 |
-| [Console 未保存更改与悬浮保存栏计划](plans/console-unsaved-changes-and-floating-save-bar-plan.md)     | RHF 脏状态 Hook、悬浮栏及测试；首版不接入业务页。             |
-| [Stage 2 实施计划](plans/stage-2-routing-and-project-standards.md)                                    | 文件路由与项目架构规范化的任务、边界、验收标准与交付物。      |
-| [Stage 2 实施记录](plans/stage-2-implementation-record.md)                                            | 基线检查、执行结果、验证记录与未解决问题。                    |
-| [Stage 1 实施计划](plans/Stage-1-Engineering-Foundation-Standardization-Implementation-Plan.md)       | 工程基础规范化阶段计划。                                      |
-| [Stage 1 实施记录](plans/Stage-1-Implementation-Record.md)                                            | Stage 1 执行、验证与验收记录。                                |
+| 文档                                                                                                  | 说明                                                           |
+| ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| [Stage 5 实施计划](plans/stage-5-code-standards-and-local-quality.md)                                 | 代码规范与本地质量体系的任务、边界、调整意见与验收标准。       |
+| [Stage 3 实施计划](plans/stage-3-openapi-and-api-integration-plan.md)                                 | OpenAPI 契约审查与 API 集成任务、门禁与验收标准。              |
+| [Stage 3 实施记录](plans/stage-3-implementation-record.md)                                            | 快照基线、文档拆分、契约确认状态与验证记录。                   |
+| [CSRF Interceptor Hardening 计划](plans/csrf-interceptor-hardening-plan.md)                           | CSRF 401 语义、目标限制、请求体重放与 Session generation       |
+| [Console Sidebar 防误选与防原生拖拽计划](plans/console-sidebar-selection-and-drag-prevention-plan.md) | 后台侧边栏 Select None、原生拖拽控制、测试与验收范围。         |
+| [Auth Data Layer Hardening 计划](plans/auth-data-layer-hardening-plan.md)                             | Token 单一数据源、Session 状态、认证失效与登出语义             |
+| [Auth 服务可用性与访问控制计划](plans/auth-service-availability-and-access-control-plan.md)           | 健康检查、公开页横幅、受保护路由重定向与登录状态验证           |
+| [Console 管理员登录准入与全局访问控制计划](plans/console-admin-login-access-control-plan.md)          | 后台专用管理员登录、根路由准入、运行期角色撤销及注册回归边界。 |
+| [Console 通用表单 UI 组件计划](plans/console-form-ui-components-plan.md)                              | Field 与基础控件的设计范围、实施阶段、Form 兼容性及验收边界。  |
+| [Console 未保存更改与悬浮保存栏计划](plans/console-unsaved-changes-and-floating-save-bar-plan.md)     | RHF 脏状态 Hook、悬浮栏及测试；首版不接入业务页。              |
+| [Stage 2 实施计划](plans/stage-2-routing-and-project-standards.md)                                    | 文件路由与项目架构规范化的任务、边界、验收标准与交付物。       |
+| [Stage 2 实施记录](plans/stage-2-implementation-record.md)                                            | 基线检查、执行结果、验证记录与未解决问题。                     |
+| [Stage 1 实施计划](plans/Stage-1-Engineering-Foundation-Standardization-Implementation-Plan.md)       | 工程基础规范化阶段计划。                                       |
+| [Stage 1 实施记录](plans/Stage-1-Implementation-Record.md)                                            | Stage 1 执行、验证与验收记录。                                 |
 
 ### 3.3 报告
 
-| 文档                                                                                                  | 说明                                                              |
-| ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| [Stage 5.0 现状审查报告](reports/stage-5-current-state-audit.md)                                      | 工具链、代码抽样、基线命令、缺口与审查后工作区变化。              |
-| [Stage 5.2 工具链配置记录](reports/stage-5.2-toolchain-configuration.md)                              | ESLint / TypeScript / Prettier / 测试配置、Lint 结果与未解决项。  |
-| [Stage 5.3 代码整改记录](reports/stage-5.3-code-remediation.md)                                       | 边界修复、Lint 告警清零、API 测试补充与本地门禁结果。             |
-| [Stage 5.5 长期维护审查](reports/stage-5.5-maintenance-audit.md)                                      | 质量体系审查、问题清单与 Stage 5 收尾判断。                       |
-| [Stage 5.5.2 Guard 设计](reports/stage-5.5-architecture-guard-design.md)                              | Architecture Guard 规则、依赖矩阵与决策基线。                     |
-| [Stage 5.5.3 Guard 实施](reports/stage-5.5.3-architecture-guard-implementation.md)                    | Zone 实现、fixture 测试与门禁结果。                               |
-| [Stage 5 本地质量验收报告](reports/stage-5-local-quality-acceptance.md)                               | 最终工具、命令、架构/API 回归结果与遗留风险。                     |
-| [生产预览 SPA Shell 与登录态刷新排查报告](reports/production-spa-shell-auth-refresh-investigation.md) | 刷新后登录态丢失的原因、Vite Preview SPA 回退修复与验证结果。     |
-| [Console 账户页面开发经验](reports/console-account-pages-development-experience.md)                   | 账户模块 UI 占位、组件复用、嵌套 Feature 目录与验证流程经验总结。 |
+| 文档                                                                                                                | 说明                                                              |
+| ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| [Stage 5.0 现状审查报告](reports/stage-5-current-state-audit.md)                                                    | 工具链、代码抽样、基线命令、缺口与审查后工作区变化。              |
+| [Stage 5.2 工具链配置记录](reports/stage-5.2-toolchain-configuration.md)                                            | ESLint / TypeScript / Prettier / 测试配置、Lint 结果与未解决项。  |
+| [Stage 5.3 代码整改记录](reports/stage-5.3-code-remediation.md)                                                     | 边界修复、Lint 告警清零、API 测试补充与本地门禁结果。             |
+| [Stage 5.5 长期维护审查](reports/stage-5.5-maintenance-audit.md)                                                    | 质量体系审查、问题清单与 Stage 5 收尾判断。                       |
+| [Stage 5.5.2 Guard 设计](reports/stage-5.5-architecture-guard-design.md)                                            | Architecture Guard 规则、依赖矩阵与决策基线。                     |
+| [Stage 5.5.3 Guard 实施](reports/stage-5.5.3-architecture-guard-implementation.md)                                  | Zone 实现、fixture 测试与门禁结果。                               |
+| [Stage 5 本地质量验收报告](reports/stage-5-local-quality-acceptance.md)                                             | 最终工具、命令、架构/API 回归结果与遗留风险。                     |
+| [生产预览 SPA Shell 与登录态刷新排查报告](reports/production-spa-shell-auth-refresh-investigation.md)               | 刷新后登录态丢失的原因、Vite Preview SPA 回退修复与验证结果。     |
+| [Console 账户页面开发经验](reports/console-account-pages-development-experience.md)                                 | 账户模块 UI 占位、组件复用、嵌套 Feature 目录与验证流程经验总结。 |
+| [Console 管理员登录准入与全局访问控制实施记录](reports/console-admin-login-access-control-implementation-record.md) | 后台专用管理员登录、全局准入、运行期角色撤销与质量门禁结果。      |
 
 ## 4. 规范优先级
 
@@ -119,6 +121,8 @@ Stage 5.5.3 Architecture Guard 已实施：`import/no-restricted-paths` 已接�
 
 ## 7. 修订记录
 
+- Console 管理员登录准入与全局访问控制实施（2026-12-15）：完成 Backend 管理员专用登录、Console 登录/路由准入、运行期角色撤销与注册回归保护；两端自动化门禁通过，真实浏览器联调待确认。详见 [实施记录](reports/console-admin-login-access-control-implementation-record.md)。
+- Console 管理员登录准入与全局访问控制计划（2026-12-15）：新增后台专用管理员登录与全局管理员路由准入计划；v1.3 修正 Query Cache 事件模型、补充公开路由缓存类型约定并恢复计划索引。计划已实施。详见 [实施计划](plans/console-admin-login-access-control-plan.md)。
 - 未保存更改与悬浮保存栏（2026-12-14）：按已批准计划交付 `useUnsavedChanges` Hook、`UnsavedChangesBar`、中英文文案与单元/组件测试；首版不接入业务页面。详见 [实施计划](plans/console-unsaved-changes-and-floating-save-bar-plan.md) 与 [组件规范](standards/unsaved-changes.md)。
 - Console 账户页面开发经验（2026-12-14）：新增账户模块 UI 占位、组件复用、嵌套 Feature 目录、i18n、无障碍与验证流程的经验总结，并补入报告索引。详见 [Console 账户页面开发经验](reports/console-account-pages-development-experience.md)。
 - 通用表单与数据表格 UI（2026-12-14）：整理 Field、Input、Textarea、Select、Checkbox、Table、TableToolbar 与 DataTable 组件的职责、组合方式、国际化和调用方边界；移除用户管理表格演示路由；新增 [表单基础 UI 组件规范](standards/form-ui-components.md) 与 [表格和 DataTable UI 组件规范](standards/data-table-ui-components.md)。本轮 `pnpm check` 通过（41 个测试文件 / 291 个用例），相关代码变更的 `pnpm build` 已通过。
