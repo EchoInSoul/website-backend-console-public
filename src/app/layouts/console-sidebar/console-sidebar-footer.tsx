@@ -6,6 +6,7 @@ import {
   Palette,
   Sun,
   User,
+  UserRound,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -137,7 +138,7 @@ export function ConsoleSidebarFooter({
                         />
                       ) : null}
                       <AvatarFallback className="rounded-full bg-sidebar-accent text-sidebar-accent-foreground">
-                        {t('layout.author.avatarFallback')}
+                        <UserRound aria-hidden="true" className="size-5" />
                       </AvatarFallback>
                     </Avatar>
                     <div className="grid flex-1 text-start text-sm leading-tight">

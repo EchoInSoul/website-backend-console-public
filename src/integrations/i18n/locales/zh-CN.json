@@ -38,7 +38,6 @@
     },
     "author": {
       "placeholderName": "管理员",
-      "avatarFallback": "管",
       "openMenu": "打开账号菜单",
       "theme": "主题",
       "language": "语言",

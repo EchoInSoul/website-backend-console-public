@@ -160,7 +160,9 @@ describe('ConsoleSidebarFooter', () => {
     renderFooter({ authorName: 'Alice' })
 
     expect(screen.getByText('Alice')).toBeInTheDocument()
-    expect(screen.getByText('layout.author.avatarFallback')).toBeInTheDocument()
+    expect(
+      document.querySelector('[data-slot="avatar-fallback"] svg'),
+    ).not.toBeNull()
     expect(
       document.querySelector('[data-slot="avatar-image"]'),
     ).not.toBeInTheDocument()
@@ -182,7 +184,9 @@ describe('ConsoleSidebarFooter', () => {
     expect(
       document.querySelector('[data-slot="avatar-image"]'),
     ).not.toBeInTheDocument()
-    expect(screen.getByText('layout.author.avatarFallback')).toBeInTheDocument()
+    expect(
+      document.querySelector('[data-slot="avatar-fallback"] svg'),
+    ).not.toBeNull()
   })
 
   it('uses the author name in the account tooltip', async () => {
