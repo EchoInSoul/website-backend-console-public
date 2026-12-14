@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import {
   createFileRoute,
   defaultParseSearch,
+  stripSearchParams,
   useLocation,
 } from '@tanstack/react-router'
 import {
@@ -65,6 +66,9 @@ function hasNonCanonicalSearch(
 
 export const Route = createFileRoute('/_authenticated/account/sessions')({
   validateSearch: validateSessionsSearch,
+  search: {
+    middlewares: [stripSearchParams(DEFAULT_SESSIONS_SEARCH)],
+  },
   component: AccountSessionsRoute,
 })
 

@@ -32,5 +32,9 @@ describe('authenticated placeholder routes', () => {
         expect(app?.router.state.location.pathname).toBe(path)
       })
     }
+
+    // Default-valued sessions search params are validated internally but
+    // stripped from the serialized URL.
+    expect(app.router.state.location.searchStr).toBe('')
   })
 })

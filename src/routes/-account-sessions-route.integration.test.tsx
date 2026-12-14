@@ -102,11 +102,9 @@ describe('Account sessions route integration', () => {
       sortOrder: 'desc',
     })
     await waitFor(() => {
-      expect(app?.router.state.location.search).toMatchObject({
-        page: 1,
-        sortBy: 'createdAt',
-        sortOrder: 'desc',
-      })
+      // Invalid values normalize to the defaults, which the search
+      // middleware then strips from the serialized URL.
+      expect(app?.router.state.location.search).toEqual({})
       expect(app?.router.state.location.searchStr).not.toContain('999')
       expect(app?.router.state.location.searchStr).not.toContain('invalid')
     })
@@ -143,10 +141,8 @@ describe('Account sessions route integration', () => {
     )
 
     await waitFor(() =>
-      expect(app?.router.state.location.search).toMatchObject({
-        page: 1,
+      expect(app?.router.state.location.search).toEqual({
         sortBy: 'lastActivityAt',
-        sortOrder: 'desc',
       }),
     )
     await waitFor(() =>
@@ -160,11 +156,7 @@ describe('Account sessions route integration', () => {
     app.history.back()
 
     await waitFor(() =>
-      expect(app?.router.state.location.search).toMatchObject({
-        page: 2,
-        sortBy: 'createdAt',
-        sortOrder: 'desc',
-      }),
+      expect(app?.router.state.location.search).toEqual({ page: 2 }),
     )
     await waitFor(() =>
       expect(requests.at(-1)).toMatchObject({
@@ -177,10 +169,8 @@ describe('Account sessions route integration', () => {
     app.history.forward()
 
     await waitFor(() =>
-      expect(app?.router.state.location.search).toMatchObject({
-        page: 1,
+      expect(app?.router.state.location.search).toEqual({
         sortBy: 'lastActivityAt',
-        sortOrder: 'desc',
       }),
     )
     await waitFor(() =>
