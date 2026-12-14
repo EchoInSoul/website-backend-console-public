@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { EmptyRoutePage } from '#/routes/-empty-route-page'
+import { AccountSessionsPage } from '#/features/account-sessions'
 
 export const Route = createFileRoute('/_authenticated/account/sessions')({
-  component: EmptyRoutePage,
+  component: AccountSessionsPage,
 })

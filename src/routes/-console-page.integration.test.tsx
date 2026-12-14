@@ -238,14 +238,19 @@ describe('ConsolePage router integration', () => {
       expect(currentApp.counters.csrf).toBe(1)
     })
 
-    fireEvent.click(await screen.findByRole('link', { name: /sessions|会话/i }))
+    fireEvent.click(
+      await screen.findByRole('link', { name: /sessions?|会话/i }),
+    )
 
     await waitFor(() => {
       expect(currentApp.router.state.location.pathname).toBe(
         '/account/sessions',
       )
     })
-    await screen.findByTestId('outlet-route-marker')
+    await screen.findByRole('heading', { level: 1, name: '会话管理' })
+    expect(
+      screen.getByText('查看并管理已登录此账户的设备。'),
+    ).toBeInTheDocument()
 
     expect(currentApp.counters.currentUser).toBe(1)
     expect(currentApp.counters.csrf).toBe(1)
