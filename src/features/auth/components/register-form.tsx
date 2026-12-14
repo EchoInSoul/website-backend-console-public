@@ -27,6 +27,13 @@ type RegisterFormProps = {
   className?: string
 }
 
+const REGISTER_FIELD_ORDER = [
+  'nickname',
+  'email',
+  'password',
+  'confirmPassword',
+] as const
+
 function registerErrorKey(code: string | undefined) {
   switch (code) {
     case 'EMAIL_TAKEN':
@@ -88,14 +95,25 @@ export function RegisterForm({ className }: RegisterFormProps) {
     }
 
     await navigate({ to: '/login', replace: true })
+    toast.success(t('auth.register.success'))
   }
 
   function onInvalid(errors: FieldErrors<RegisterFormValues>) {
-    const message =
-      errors.nickname?.message ??
-      errors.email?.message ??
-      errors.password?.message ??
-      errors.confirmPassword?.message
+    const firstField = REGISTER_FIELD_ORDER.find((field) => errors[field])
+
+    if (!firstField) {
+      return
+    }
+
+    const laterFields = REGISTER_FIELD_ORDER.slice(
+      REGISTER_FIELD_ORDER.indexOf(firstField) + 1,
+    )
+
+    if (laterFields.length > 0) {
+      form.clearErrors(laterFields)
+    }
+
+    const message = errors[firstField]?.message
 
     if (message) {
       toast.info(message)

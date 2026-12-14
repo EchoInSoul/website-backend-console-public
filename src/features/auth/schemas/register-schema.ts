@@ -1,7 +1,9 @@
 import { z } from 'zod'
+import {
+  PASSWORD_CHARACTER_PATTERN,
+  PASSWORD_MAX_BYTES,
+} from './password-rules'
 import type { TFunction } from 'i18next'
-
-const PASSWORD_MAX_BYTES = 24
 
 export function createRegisterFormSchema(t: TFunction) {
   return z
@@ -38,6 +40,10 @@ export function createRegisterFormSchema(t: TFunction) {
         .refine(
           (value) => !/\s/.test(value),
           t('auth.register.passwordWhitespace'),
+        )
+        .refine(
+          (value) => PASSWORD_CHARACTER_PATTERN.test(value),
+          t('auth.register.passwordType'),
         ),
       confirmPassword: z
         .string()

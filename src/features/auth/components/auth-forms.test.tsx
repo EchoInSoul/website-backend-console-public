@@ -95,6 +95,15 @@ describe('auth form validation feedback', () => {
       expect(toast.info).toHaveBeenLastCalledWith('auth.login.missingEmail')
     })
 
+    expect(screen.getByLabelText('auth.login.email')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
+    expect(screen.getByLabelText('auth.login.password')).toHaveAttribute(
+      'aria-invalid',
+      'false',
+    )
+
     await userEventInstance.type(
       screen.getByLabelText('auth.login.email'),
       'user@example.com',
@@ -106,7 +115,37 @@ describe('auth form validation feedback', () => {
       expect(toast.info).toHaveBeenLastCalledWith('auth.login.missingPassword')
     })
 
+    expect(screen.getByLabelText('auth.login.email')).toHaveAttribute(
+      'aria-invalid',
+      'false',
+    )
+    expect(screen.getByLabelText('auth.login.password')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
     expect(document.querySelector('[data-slot="form-message"]')).toBeNull()
+  })
+
+  it('validates login password format before submitting', async () => {
+    const userEventInstance = userEvent.setup()
+    renderWithQuery(<LoginForm />)
+
+    await userEventInstance.type(
+      screen.getByLabelText('auth.login.email'),
+      'user@example.com',
+    )
+    await userEventInstance.type(
+      screen.getByLabelText('auth.login.password'),
+      'Abcdefg/',
+    )
+    await userEventInstance.click(
+      screen.getByRole('button', { name: 'auth.login.submit' }),
+    )
+
+    await waitFor(() => {
+      expect(toast.info).toHaveBeenLastCalledWith('auth.login.passwordType')
+    })
+    expect(loginMock).not.toHaveBeenCalled()
   })
 
   it('shows the next register message only after previous fields are filled', async () => {
@@ -126,6 +165,22 @@ describe('auth form validation feedback', () => {
       )
     })
 
+    expect(screen.getByLabelText('auth.register.nickname')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
+    expect(screen.getByLabelText('auth.register.email')).toHaveAttribute(
+      'aria-invalid',
+      'false',
+    )
+    expect(screen.getByLabelText('auth.register.password')).toHaveAttribute(
+      'aria-invalid',
+      'false',
+    )
+    expect(
+      screen.getByLabelText('auth.register.confirmPassword'),
+    ).toHaveAttribute('aria-invalid', 'false')
+
     await userEventInstance.type(
       screen.getByLabelText('auth.register.nickname'),
       'tester',
@@ -137,13 +192,29 @@ describe('auth form validation feedback', () => {
       expect(toast.info).toHaveBeenLastCalledWith('auth.register.missingEmail')
     })
 
+    expect(screen.getByLabelText('auth.register.nickname')).toHaveAttribute(
+      'aria-invalid',
+      'false',
+    )
+    expect(screen.getByLabelText('auth.register.email')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
+    expect(screen.getByLabelText('auth.register.password')).toHaveAttribute(
+      'aria-invalid',
+      'false',
+    )
+    expect(
+      screen.getByLabelText('auth.register.confirmPassword'),
+    ).toHaveAttribute('aria-invalid', 'false')
+
     await userEventInstance.type(
       screen.getByLabelText('auth.register.email'),
       'user@example.com',
     )
     await userEventInstance.type(
       screen.getByLabelText('auth.register.password'),
-      'password123',
+      'Password!',
     )
     await userEventInstance.click(submit)
 
@@ -154,6 +225,21 @@ describe('auth form validation feedback', () => {
       )
     })
 
+    expect(screen.getByLabelText('auth.register.nickname')).toHaveAttribute(
+      'aria-invalid',
+      'false',
+    )
+    expect(screen.getByLabelText('auth.register.email')).toHaveAttribute(
+      'aria-invalid',
+      'false',
+    )
+    expect(screen.getByLabelText('auth.register.password')).toHaveAttribute(
+      'aria-invalid',
+      'false',
+    )
+    expect(
+      screen.getByLabelText('auth.register.confirmPassword'),
+    ).toHaveAttribute('aria-invalid', 'true')
     expect(document.querySelector('[data-slot="form-message"]')).toBeNull()
   })
 })
@@ -178,7 +264,7 @@ describe('auth form submission', () => {
     )
     await userEventInstance.type(
       screen.getByLabelText('auth.login.password'),
-      'password123',
+      'Password!',
     )
     await userEventInstance.click(
       screen.getByRole('button', { name: 'auth.login.submit' }),
@@ -190,7 +276,7 @@ describe('auth form submission', () => {
     expect(loginMock).toHaveBeenCalledWith(
       {
         email: user.email,
-        password: 'password123',
+        password: 'Password!',
       },
       expect.any(Object),
     )
@@ -215,7 +301,7 @@ describe('auth form submission', () => {
     )
     await userEventInstance.type(
       screen.getByLabelText('auth.login.password'),
-      'wrong-password',
+      'Wrong-Pass!',
     )
     await userEventInstance.click(
       screen.getByRole('button', { name: 'auth.login.submit' }),
@@ -244,11 +330,11 @@ describe('auth form submission', () => {
     )
     await userEventInstance.type(
       screen.getByLabelText('auth.register.password'),
-      'password123',
+      'Password!',
     )
     await userEventInstance.type(
       screen.getByLabelText('auth.register.confirmPassword'),
-      'password123',
+      'Password!',
     )
     await userEventInstance.click(
       screen.getByRole('button', { name: 'auth.register.submit' }),
@@ -264,10 +350,12 @@ describe('auth form submission', () => {
       {
         nickname: user.nickname,
         email: user.email,
-        password: 'password123',
+        password: 'Password!',
       },
       expect.any(Object),
     )
+    expect(toast.info).not.toHaveBeenCalled()
+    expect(toast.success).toHaveBeenCalledWith('auth.register.success')
   })
 
   it('shows an email-taken message without navigating', async () => {
@@ -291,11 +379,11 @@ describe('auth form submission', () => {
     )
     await userEventInstance.type(
       screen.getByLabelText('auth.register.password'),
-      'password123',
+      'Password!',
     )
     await userEventInstance.type(
       screen.getByLabelText('auth.register.confirmPassword'),
-      'password123',
+      'Password!',
     )
     await userEventInstance.click(
       screen.getByRole('button', { name: 'auth.register.submit' }),
@@ -332,7 +420,7 @@ describe('auth form submission', () => {
       )
       await userEventInstance.type(
         screen.getByLabelText('auth.login.password'),
-        'password123',
+        'Password!',
       )
       await userEventInstance.click(
         screen.getByRole('button', { name: 'auth.login.submit' }),
@@ -356,7 +444,7 @@ describe('auth form submission', () => {
     )
     await userEventInstance.type(
       screen.getByLabelText('auth.login.password'),
-      'password123',
+      'Password!',
     )
     await userEventInstance.click(
       screen.getByRole('button', { name: 'auth.login.submit' }),
@@ -416,7 +504,7 @@ describe('public API unavailable state', () => {
     )
     await userEventInstance.type(
       screen.getByLabelText('auth.login.password'),
-      'password123',
+      'Password!',
     )
 
     const submit = screen.getByRole('button', {

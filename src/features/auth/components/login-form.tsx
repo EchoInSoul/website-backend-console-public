@@ -27,6 +27,8 @@ type LoginFormProps = {
   className?: string
 }
 
+const LOGIN_FIELD_ORDER = ['email', 'password'] as const
+
 function loginErrorKey(code: string | undefined) {
   switch (code) {
     case 'INVALID_CREDENTIALS':
@@ -88,7 +90,21 @@ export function LoginForm({ className }: LoginFormProps) {
   }
 
   function onInvalid(errors: FieldErrors<LoginFormValues>) {
-    const message = errors.email?.message ?? errors.password?.message
+    const firstField = LOGIN_FIELD_ORDER.find((field) => errors[field])
+
+    if (!firstField) {
+      return
+    }
+
+    const laterFields = LOGIN_FIELD_ORDER.slice(
+      LOGIN_FIELD_ORDER.indexOf(firstField) + 1,
+    )
+
+    if (laterFields.length > 0) {
+      form.clearErrors(laterFields)
+    }
+
+    const message = errors[firstField]?.message
 
     if (message) {
       toast.info(message)

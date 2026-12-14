@@ -70,6 +70,10 @@
       "missingEmail": "Please enter your email.",
       "invalidEmail": "Please enter a valid email address.",
       "missingPassword": "Please enter your password.",
+      "invalidPassword": "Password must be at least 8 characters long.",
+      "passwordTooLong": "Password must be at most 24 bytes long.",
+      "passwordWhitespace": "Password must not contain whitespace.",
+      "passwordType": "Password may only contain uppercase letters, lowercase letters, digits and allowed special characters.",
       "invalidCredentials": "Invalid email or password.",
       "rateLimited": "Too many attempts. Please try again later.",
       "accountBanned": "This account has been banned. Contact an administrator.",
@@ -96,12 +100,14 @@
       "invalidPassword": "Password must be at least 8 characters long.",
       "passwordTooLong": "Password must be at most 24 bytes long.",
       "passwordWhitespace": "Password must not contain whitespace.",
+      "passwordType": "Password may only contain uppercase letters, lowercase letters, digits and allowed special characters.",
       "missingConfirmPassword": "Please confirm your password.",
       "passwordMismatch": "Passwords don't match.",
       "emailTaken": "This email is already registered.",
       "registrationDisabled": "Registration is currently disabled.",
       "rateLimited": "Too many requests. Please try again later.",
-      "failed": "Registration failed. Please try again."
+      "failed": "Registration failed. Please try again.",
+      "success": "Registration successful."
     }
   },
   "dataTable": {
