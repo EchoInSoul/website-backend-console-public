@@ -1,8 +1,25 @@
-const formatter = new Intl.DateTimeFormat('zh-CN', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-})
+export function formatSessionTimestamp(
+  unixSeconds: number,
+  locale: string,
+  timeZone?: string,
+): string {
+  if (!Number.isFinite(unixSeconds) || unixSeconds < 0) {
+    return '—'
+  }
 
-export function formatSessionTimestamp(unixSeconds: number) {
-  return formatter.format(new Date(unixSeconds * 1000))
+  const date = new Date(unixSeconds * 1000)
+
+  if (Number.isNaN(date.getTime())) {
+    return '—'
+  }
+
+  try {
+    return new Intl.DateTimeFormat(locale, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      ...(timeZone ? { timeZone } : {}),
+    }).format(date)
+  } catch {
+    return '—'
+  }
 }

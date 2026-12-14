@@ -179,6 +179,51 @@
         "csrfFailed": "Security verification failed. Please refresh the page and try again.",
         "requestFailed": "Request failed. Please try again."
       }
+    },
+    "sessions": {
+      "title": "Session management",
+      "description": "View and manage devices signed in to this account.",
+      "loading": "Loading sessions…",
+      "loadErrorTitle": "Failed to load sessions",
+      "accountUnavailable": "Account information unavailable",
+      "retry": "Retry",
+      "empty": "No sessions found.",
+      "currentDevice": "Current device",
+      "paginationSummary": "Page {{page}} of {{totalPages}}, total: {{total}}",
+      "columns": {
+        "device": "Device",
+        "type": "Type",
+        "ipAddress": "IP address",
+        "lastActivity": "Last active",
+        "createdAt": "Created",
+        "expiresAt": "Expires"
+      },
+      "deviceTypes": {
+        "desktop": "Desktop",
+        "mobile": "Mobile",
+        "tablet": "Tablet",
+        "unknown": "Unknown"
+      },
+      "actions": {
+        "column": "Actions",
+        "openMenu": "Open session menu for {{device}}",
+        "revoke": "Revoke session"
+      },
+      "revoke": {
+        "title": "Revoke session",
+        "description": "Revoke the session on {{device}}? That device will need to sign in again.",
+        "confirm": "Revoke",
+        "cancel": "Cancel",
+        "success": "Session revoked.",
+        "notFound": "This session no longer exists or is unavailable."
+      },
+      "errors": {
+        "rateLimited": "Too many requests. Please try again later.",
+        "serviceUnavailable": "Service temporarily unavailable. Please try again later.",
+        "csrfFailed": "Security verification failed. Please refresh the page and try again.",
+        "requestFailed": "Request failed. Please try again.",
+        "sessionNotFound": "This session no longer exists or is unavailable."
+      }
     }
   },
   "dataTable": {

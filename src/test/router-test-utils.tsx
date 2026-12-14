@@ -37,6 +37,7 @@ type RouterTestOptions = {
   role?: 'admin' | 'user'
   mobile?: boolean
   reducedMotion?: boolean
+  wrapAdapter?: (base: AxiosAdapter) => AxiosAdapter
 }
 
 type EnvironmentSnapshot = {
@@ -159,11 +160,15 @@ function installAuthAdapter(
   scenario: RouterAuthScenario,
   role: 'admin' | 'user',
   counters: RouterAuthCounters,
+  wrapAdapter?: (base: AxiosAdapter) => AxiosAdapter,
 ) {
   const originalAdapter = axiosInstance.defaults.adapter
   const originalBaseURL = axiosInstance.defaults.baseURL
+  const baseAdapter = createAuthAdapter(scenario, role, counters)
 
-  axiosInstance.defaults.adapter = createAuthAdapter(scenario, role, counters)
+  axiosInstance.defaults.adapter = wrapAdapter
+    ? wrapAdapter(baseAdapter)
+    : baseAdapter
 
   return () => {
     axiosInstance.defaults.adapter = originalAdapter
@@ -262,6 +267,7 @@ export async function renderRouterTestApp(
     options.auth ?? 'authenticated',
     options.role ?? 'user',
     counters,
+    options.wrapAdapter,
   )
   const environmentSnapshot = captureEnvironment()
 

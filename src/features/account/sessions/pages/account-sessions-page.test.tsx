@@ -1,40 +1,209 @@
 import {
+  act,
   cleanup,
+  fireEvent,
   render,
   screen,
   waitFor,
   within,
 } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
+import { accountKeys } from '#/integrations/account/account-keys'
+import {
+  deleteCurrentUserSession,
+  getCurrentUser,
+  listCurrentUserSessions,
+} from '#/integrations/api/generated/user/user'
+import { initI18n } from '#/integrations/i18n/i18n'
+import { LocaleProvider } from '#/integrations/i18n/locale-provider'
+import { useLocale } from '#/integrations/i18n/use-locale'
+import { sessionsKeys } from '../api/sessions-queries'
 import { AccountSessionsPage } from './account-sessions-page'
+import type { AccountSessionsPageProps } from './account-sessions-page'
+import type {
+  Session,
+  SessionListResponse,
+  User,
+  UserResponse,
+} from '#/integrations/api/generated/model'
 
-vi.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string) => key,
-  }),
+vi.mock('#/integrations/api/generated/user/user', () => ({
+  getCurrentUser: vi.fn(),
+  listCurrentUserSessions: vi.fn(),
+  deleteCurrentUserSession: vi.fn(),
 }))
 
 vi.mock('sonner', () => ({
   toast: {
+    success: vi.fn(),
     info: vi.fn(),
   },
 }))
 
-const DEMO_NOTICE = '当前为 UI 演示，尚未接入撤销接口。'
+const NOW_SECONDS = 1_700_000_000
+
+const user: User = {
+  id: 'user-1',
+  username: 'test_user',
+  email: 'test@example.com',
+  nickname: 'Test User',
+  avatar: null,
+  role: 'admin',
+  status: 'active',
+  createdAt: NOW_SECONDS,
+  updatedAt: NOW_SECONDS,
+}
+
+const currentSession: Session = {
+  id: 'session-current',
+  isCurrent: true,
+  createdAt: NOW_SECONDS,
+  lastActivityAt: NOW_SECONDS + 300,
+  expiresAt: NOW_SECONDS + 86_400,
+  ipAddress: null,
+  userAgent: 'Mozilla/5.0 (Macintosh) Chrome/131.0',
+  device: 'MacBook Pro',
+  deviceType: 'desktop',
+  browser: 'Chrome',
+  os: 'macOS',
+  location: null,
+}
+
+const remoteSession: Session = {
+  id: 'session-remote',
+  isCurrent: false,
+  createdAt: NOW_SECONDS + 10_000,
+  lastActivityAt: NOW_SECONDS + 20_000,
+  expiresAt: NOW_SECONDS + 86_400 + 20_000,
+  ipAddress: '203.0.113.42',
+  userAgent: 'Mozilla/5.0 (iPhone) Safari/18.0',
+  device: 'iPhone 15',
+  deviceType: 'mobile',
+  browser: 'Safari',
+  os: 'iOS',
+  location: null,
+}
+
+function currentUserResponse(currentUser: User = user): UserResponse {
+  return { data: { user: currentUser } }
+}
+
+function sessionsResponse(
+  overrides: Partial<SessionListResponse['data']> = {},
+): SessionListResponse {
+  return {
+    data: {
+      items: [currentSession, remoteSession],
+      total: 2,
+      page: 1,
+      pageSize: 20,
+      totalPages: 1,
+      ...overrides,
+    },
+  }
+}
+
+function axiosError(status: number, code: string) {
+  return {
+    isAxiosError: true,
+    message: code,
+    response: {
+      status,
+      data: {
+        error: {
+          code,
+          message: code,
+        },
+      },
+    },
+  }
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void
+  let reject!: (reason: unknown) => void
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res
+    reject = rej
+  })
+
+  return { promise, resolve, reject }
+}
+
+function LocaleToggle() {
+  const { setLocale } = useLocale()
+
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        void setLocale('en')
+      }}
+    >
+      switch-locale
+    </button>
+  )
+}
+
+function renderPage(props: Partial<AccountSessionsPageProps> = {}) {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      mutations: { retry: false },
+      queries: { retry: false },
+    },
+  })
+  const onPageChange = props.onPageChange ?? vi.fn()
+  const onSortChange = props.onSortChange ?? vi.fn()
+  const view = render(
+    <QueryClientProvider client={queryClient}>
+      <LocaleProvider>
+        <LocaleToggle />
+        <AccountSessionsPage
+          page={1}
+          sortBy="createdAt"
+          sortOrder="desc"
+          {...props}
+          onPageChange={onPageChange}
+          onSortChange={onSortChange}
+        />
+      </LocaleProvider>
+    </QueryClientProvider>,
+  )
+
+  return { ...view, queryClient, onPageChange, onSortChange }
+}
 
 describe('AccountSessionsPage', () => {
-  beforeEach(() => {
+  const originalLocale = window.localStorage.getItem('console-locale')
+  const originalResolvedOptions = Intl.DateTimeFormat.prototype.resolvedOptions
+
+  beforeEach(async () => {
     vi.clearAllMocks()
+    window.localStorage.setItem('console-locale', 'zh-CN')
+    await initI18n('zh-CN')
+    vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({
+      ...originalResolvedOptions.call(new Intl.DateTimeFormat('zh-CN')),
+      timeZone: 'Asia/Singapore',
+    })
   })
 
   afterEach(() => {
     cleanup()
+    if (originalLocale === null) {
+      window.localStorage.removeItem('console-locale')
+    } else {
+      window.localStorage.setItem('console-locale', originalLocale)
+    }
+    vi.restoreAllMocks()
   })
 
-  it('renders the sessions table with the demo devices', () => {
-    render(<AccountSessionsPage />)
+  it('shows a loading state while the current user and sessions are loading', () => {
+    vi.mocked(getCurrentUser).mockReturnValue(new Promise(() => undefined))
+
+    renderPage()
 
     expect(
       screen.getByRole('heading', { level: 1, name: '会话管理' }),
@@ -42,106 +211,401 @@ describe('AccountSessionsPage', () => {
     expect(
       screen.getByText('查看并管理已登录此账户的设备。'),
     ).toBeInTheDocument()
-
-    for (const column of [
-      '设备',
-      '类型',
-      '位置',
-      '状态',
-      '最后活跃',
-      '创建时间',
-    ]) {
-      expect(screen.getByText(column)).toBeInTheDocument()
-    }
-
-    expect(screen.getByText('MacBook Pro')).toBeInTheDocument()
-    expect(screen.getByText('iPhone 15')).toBeInTheDocument()
-    expect(screen.getByText('iPad Air')).toBeInTheDocument()
-    expect(screen.getByText('Dell XPS')).toBeInTheDocument()
-    expect(screen.getByText(/登录设备/)).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('会话加载中…')
+    expect(listCurrentUserSessions).not.toHaveBeenCalled()
   })
 
-  it('opens the revoke dialog from the row menu and only shows the demo notice', async () => {
-    const user = userEvent.setup()
-    render(<AccountSessionsPage />)
+  it('renders server sessions, metadata, IP addresses and hides unsupported controls', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(
+      sessionsResponse({
+        total: 23,
+        page: 2,
+        totalPages: 2,
+      }),
+    )
 
-    await user.click(
+    renderPage({ page: 2, sortBy: 'lastActivityAt', sortOrder: 'asc' })
+
+    expect(await screen.findByText('MacBook Pro')).toBeInTheDocument()
+    expect(screen.getByText('iPhone 15')).toBeInTheDocument()
+    expect(screen.getByText('Chrome · macOS')).toBeInTheDocument()
+    expect(screen.getByText('Safari · iOS')).toBeInTheDocument()
+    expect(screen.getByText('203.0.113.42')).toBeInTheDocument()
+    expect(screen.getByText('—')).toBeInTheDocument()
+    expect(screen.getByText(/登录设备/)).toBeInTheDocument()
+    expect(screen.getAllByText('2023年11月15日 06:13').length).toBeGreaterThan(
+      0,
+    )
+    expect(screen.getByText('第 2 / 2 页，共 23 个会话')).toBeInTheDocument()
+
+    expect(listCurrentUserSessions).toHaveBeenCalledWith(
+      { page: 2, sortBy: 'lastActivityAt', sortOrder: 'asc' },
+      { signal: expect.any(AbortSignal) },
+    )
+
+    expect(screen.getByRole('button', { name: '视图' })).toBeInTheDocument()
+    expect(
+      screen.queryByRole('searchbox', { name: '搜索会话' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('checkbox', { name: '选择 iPhone 15' }),
+    ).not.toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: '状态' })).toBeNull()
+    expect(screen.queryByText('活跃')).not.toBeInTheDocument()
+    expect(screen.queryByText('过期')).not.toBeInTheDocument()
+    expect(screen.queryByText('北京，中国')).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: '打开 MacBook Pro 的会话菜单' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: '打开 iPhone 15 的会话菜单' }),
+    ).toBeInTheDocument()
+  })
+
+  it('shows an empty state and hides pagination when total is zero', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(
+      sessionsResponse({ items: [], total: 0, page: 1, totalPages: 0 }),
+    )
+
+    const { container } = renderPage()
+
+    expect(await screen.findByText('没有找到会话。')).toBeInTheDocument()
+    expect(screen.getByText('没有找到会话。')).toHaveAttribute('colspan', '6')
+    expect(
+      container.querySelector('[data-slot="data-table-pagination"]'),
+    ).toBeNull()
+  })
+
+  it('corrects an out-of-range page and does not show the empty state', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(
+      sessionsResponse({ items: [], total: 23, page: 3, totalPages: 2 }),
+    )
+    const onPageChange = vi.fn()
+
+    renderPage({ page: 3, onPageChange })
+
+    await waitFor(() => expect(onPageChange).toHaveBeenCalledWith(2))
+    expect(screen.queryByText('没有找到会话。')).not.toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('会话加载中…')
+  })
+
+  it('does not trigger navigation when the list is genuinely empty', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(
+      sessionsResponse({ items: [], total: 0, page: 2, totalPages: 0 }),
+    )
+    const onPageChange = vi.fn()
+
+    renderPage({ page: 2, onPageChange })
+
+    expect(await screen.findByText('没有找到会话。')).toBeInTheDocument()
+    expect(onPageChange).not.toHaveBeenCalled()
+  })
+
+  it('falls back to page 1 on PAGINATION_OUT_OF_RANGE', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockRejectedValue(
+      axiosError(400, 'PAGINATION_OUT_OF_RANGE'),
+    )
+    const onPageChange = vi.fn()
+
+    renderPage({ page: 5, onPageChange })
+
+    await waitFor(() => expect(onPageChange).toHaveBeenCalledWith(1))
+    expect(screen.queryByText('会话列表加载失败')).not.toBeInTheDocument()
+  })
+
+  it('shows a load error and retries the list query', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions)
+      .mockRejectedValueOnce(axiosError(503, 'DATABASE_UNAVAILABLE'))
+      .mockResolvedValueOnce(sessionsResponse())
+    const userEventSetup = userEvent.setup()
+
+    renderPage()
+
+    expect(await screen.findByText('会话列表加载失败')).toBeInTheDocument()
+    expect(screen.getByText('服务暂不可用，请稍后重试。')).toBeInTheDocument()
+
+    await userEventSetup.click(screen.getByRole('button', { name: '重试' }))
+
+    expect(await screen.findByText('MacBook Pro')).toBeInTheDocument()
+    expect(listCurrentUserSessions).toHaveBeenCalledTimes(2)
+  })
+
+  it.each([
+    ['RATE_LIMITED', 429, '请求过于频繁，请稍后再试。'],
+    ['CSRF_TOKEN_INVALID', 403, '安全校验失败，请刷新页面后重试。'],
+    ['UNKNOWN', 500, '请求失败，请稍后重试。'],
+  ])(
+    'maps %s list errors to a readable message',
+    async (code, status, expectedMessage) => {
+      vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+      vi.mocked(listCurrentUserSessions).mockRejectedValue(
+        axiosError(status, code),
+      )
+
+      renderPage()
+
+      expect(await screen.findByText(expectedMessage)).toBeInTheDocument()
+    },
+  )
+
+  it('does not render list error or empty state for AUTH_REQUIRED', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockRejectedValue(
+      axiosError(401, 'AUTH_REQUIRED'),
+    )
+
+    renderPage()
+
+    await waitFor(() => expect(listCurrentUserSessions).toHaveBeenCalled())
+    expect(screen.queryByText('会话列表加载失败')).not.toBeInTheDocument()
+    expect(screen.queryByText('没有找到会话。')).not.toBeInTheDocument()
+    expect(toast.info).not.toHaveBeenCalled()
+  })
+
+  it('updates sorting and pagination through the route callbacks', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(
+      sessionsResponse({ total: 23, page: 1, totalPages: 2 }),
+    )
+    const onSortChange = vi.fn()
+    const onPageChange = vi.fn()
+    const userEventSetup = userEvent.setup()
+
+    renderPage({ onSortChange, onPageChange })
+
+    await screen.findByText('MacBook Pro')
+    await userEventSetup.click(screen.getByRole('button', { name: '最后活跃' }))
+    await userEventSetup.click(
+      await screen.findByRole('menuitem', { name: '升序' }),
+    )
+
+    expect(onSortChange).toHaveBeenCalledWith('lastActivityAt', 'asc')
+
+    await userEventSetup.click(screen.getByRole('button', { name: '下一页' }))
+
+    expect(onPageChange).toHaveBeenCalledWith(2)
+  })
+
+  it('opens the revoke dialog for a non-current session and succeeds', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    vi.mocked(deleteCurrentUserSession).mockResolvedValue(undefined)
+    const userEventSetup = userEvent.setup()
+
+    renderPage()
+    await screen.findByText('iPhone 15')
+
+    await userEventSetup.click(
       screen.getByRole('button', { name: '打开 iPhone 15 的会话菜单' }),
     )
-    await user.click(await screen.findByRole('menuitem', { name: /撤销会话/ }))
+    await userEventSetup.click(
+      await screen.findByRole('menuitem', { name: '撤销会话' }),
+    )
 
     const dialog = await screen.findByRole('alertdialog')
 
-    expect(
-      within(dialog).getByRole('heading', { name: '撤销会话' }),
-    ).toBeInTheDocument()
     expect(
       within(dialog).getByText(
         '确定撤销 iPhone 15 上的会话吗？该设备需要重新登录。',
       ),
     ).toBeInTheDocument()
 
-    await user.click(within(dialog).getByRole('button', { name: '取消' }))
+    await userEventSetup.click(
+      within(dialog).getByRole('button', { name: '撤销' }),
+    )
 
-    await waitFor(() => {
-      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
-    })
-    expect(toast.info).not.toHaveBeenCalled()
+    await waitFor(() =>
+      expect(deleteCurrentUserSession).toHaveBeenCalledWith('session-remote'),
+    )
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith('会话已撤销。'),
+    )
+    await waitFor(() =>
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument(),
+    )
+  })
 
-    await user.click(
+  it('prevents rapid duplicate DELETE requests while confirming', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    const deletion = deferred<void>()
+    vi.mocked(deleteCurrentUserSession).mockReturnValue(deletion.promise)
+    const userEventSetup = userEvent.setup()
+
+    renderPage()
+    await screen.findByText('iPhone 15')
+
+    await userEventSetup.click(
       screen.getByRole('button', { name: '打开 iPhone 15 的会话菜单' }),
     )
-    await user.click(await screen.findByRole('menuitem', { name: /撤销会话/ }))
+    await userEventSetup.click(
+      await screen.findByRole('menuitem', { name: '撤销会话' }),
+    )
 
-    const nextDialog = await screen.findByRole('alertdialog')
+    const dialog = await screen.findByRole('alertdialog')
+    const confirmButton = within(dialog).getByRole('button', { name: '撤销' })
 
-    await user.click(within(nextDialog).getByRole('button', { name: '撤销' }))
+    fireEvent.click(confirmButton)
+    fireEvent.click(confirmButton)
 
-    await waitFor(() => {
-      expect(toast.info).toHaveBeenCalledWith(DEMO_NOTICE)
+    await waitFor(() =>
+      expect(deleteCurrentUserSession).toHaveBeenCalledTimes(1),
+    )
+
+    await act(async () => {
+      deletion.resolve()
     })
+
+    await waitFor(() =>
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument(),
+    )
+  })
+
+  it('keeps the dialog open on retryable errors and allows retrying', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    vi.mocked(deleteCurrentUserSession)
+      .mockRejectedValueOnce(axiosError(503, 'DATABASE_UNAVAILABLE'))
+      .mockResolvedValueOnce(undefined)
+    const userEventSetup = userEvent.setup()
+
+    renderPage()
+    await screen.findByText('iPhone 15')
+
+    await userEventSetup.click(
+      screen.getByRole('button', { name: '打开 iPhone 15 的会话菜单' }),
+    )
+    await userEventSetup.click(
+      await screen.findByRole('menuitem', { name: '撤销会话' }),
+    )
+
+    const dialog = await screen.findByRole('alertdialog')
+    await userEventSetup.click(
+      within(dialog).getByRole('button', { name: '撤销' }),
+    )
+
+    await waitFor(() =>
+      expect(toast.info).toHaveBeenCalledWith('服务暂不可用，请稍后重试。'),
+    )
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+    expect(toast.success).not.toHaveBeenCalled()
+
+    await userEventSetup.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', {
+        name: '撤销',
+      }),
+    )
+
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith('会话已撤销。'),
+    )
+    expect(deleteCurrentUserSession).toHaveBeenCalledTimes(2)
+  })
+
+  it('closes and invalidates caches when DELETE returns SESSION_NOT_FOUND', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    vi.mocked(deleteCurrentUserSession).mockRejectedValue(
+      axiosError(404, 'SESSION_NOT_FOUND'),
+    )
+    const userEventSetup = userEvent.setup()
+    const { queryClient } = renderPage()
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
+
+    await screen.findByText('iPhone 15')
+    await userEventSetup.click(
+      screen.getByRole('button', { name: '打开 iPhone 15 的会话菜单' }),
+    )
+    await userEventSetup.click(
+      await screen.findByRole('menuitem', { name: '撤销会话' }),
+    )
+    const dialog = await screen.findByRole('alertdialog')
+    await userEventSetup.click(
+      within(dialog).getByRole('button', { name: '撤销' }),
+    )
+
+    await waitFor(() =>
+      expect(toast.info).toHaveBeenCalledWith('该会话已不存在或不可用。'),
+    )
+    await waitFor(() =>
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument(),
+    )
     await waitFor(() => {
-      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+      expect(invalidateSpy).toHaveBeenCalledWith({
+        queryKey: sessionsKeys.lists('user-1'),
+      })
+      expect(invalidateSpy).toHaveBeenCalledWith({
+        queryKey: accountKeys.currentUserSessionsSummary('user-1'),
+      })
     })
   })
 
-  it('filters by search and uses the bulk revoke toolbar', async () => {
-    const user = userEvent.setup()
-    render(<AccountSessionsPage />)
+  it('surfaces the final CSRF failure instead of swallowing it', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    vi.mocked(deleteCurrentUserSession).mockRejectedValue(
+      axiosError(403, 'CSRF_TOKEN_INVALID'),
+    )
+    const userEventSetup = userEvent.setup()
 
-    await user.type(
-      screen.getByRole('searchbox', { name: '搜索会话' }),
-      'iPhone',
+    renderPage()
+    await screen.findByText('iPhone 15')
+    await userEventSetup.click(
+      screen.getByRole('button', { name: '打开 iPhone 15 的会话菜单' }),
+    )
+    await userEventSetup.click(
+      await screen.findByRole('menuitem', { name: '撤销会话' }),
+    )
+    const dialog = await screen.findByRole('alertdialog')
+    await userEventSetup.click(
+      within(dialog).getByRole('button', { name: '撤销' }),
     )
 
-    expect(screen.getByText('iPhone 15')).toBeInTheDocument()
-    expect(screen.queryByText('MacBook Pro')).not.toBeInTheDocument()
-
-    await user.clear(screen.getByRole('searchbox', { name: '搜索会话' }))
-
-    await user.click(screen.getByRole('checkbox', { name: '选择 iPhone 15' }))
-
-    const revokeSelected = await screen.findByRole('button', {
-      name: /撤销选中/,
-    })
-
-    await user.click(revokeSelected)
-
-    const dialog = await screen.findByRole('alertdialog')
-
-    expect(
-      within(dialog).getByRole('heading', { name: '撤销选中的会话' }),
-    ).toBeInTheDocument()
-    expect(
-      within(dialog).getByText(
-        '确定撤销选中的 1 个会话吗？这些设备需要重新登录。',
+    await waitFor(() =>
+      expect(toast.info).toHaveBeenCalledWith(
+        '安全校验失败，请刷新页面后重试。',
       ),
+    )
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+    expect(toast.success).not.toHaveBeenCalled()
+  })
+
+  it('renders in English and updates when the locale changes', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    const userEventSetup = userEvent.setup()
+
+    renderPage()
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: '会话管理' }),
     ).toBeInTheDocument()
+    await screen.findByText('MacBook Pro')
 
-    await user.click(within(dialog).getByRole('button', { name: '撤销' }))
+    await userEventSetup.click(
+      screen.getByRole('button', { name: 'switch-locale' }),
+    )
 
-    await waitFor(() => {
-      expect(toast.info).toHaveBeenCalledWith(DEMO_NOTICE)
-    })
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Session management',
+      }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('View and manage devices signed in to this account.'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('IP address')).toBeInTheDocument()
+    expect(screen.getByText(/Current device/)).toBeInTheDocument()
+    expect(screen.getAllByText('Nov 15, 2023, 6:13 AM').length).toBeGreaterThan(
+      0,
+    )
+    expect(screen.getByText('Page 1 of 1, total: 2')).toBeInTheDocument()
   })
 })

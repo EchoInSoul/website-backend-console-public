@@ -286,11 +286,14 @@ describe('ProfileSettingsPage', () => {
       expect(within(header).getByText('23 个有效会话')).toBeInTheDocument(),
     )
     expect(within(header).getByText('2分钟前')).toBeInTheDocument()
-    expect(listCurrentUserSessions).toHaveBeenCalledWith({
-      sortBy: 'lastActivityAt',
-      sortOrder: 'desc',
-      page: 1,
-    })
+    expect(listCurrentUserSessions).toHaveBeenCalledWith(
+      {
+        sortBy: 'lastActivityAt',
+        sortOrder: 'desc',
+        page: 1,
+      },
+      { signal: expect.any(AbortSignal) },
+    )
     expect(within(header).queryByText('示例角色')).not.toBeInTheDocument()
     expect(within(card).getByText('张三')).toBeInTheDocument()
   })

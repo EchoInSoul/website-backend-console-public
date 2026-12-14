@@ -256,7 +256,10 @@ describe('ConsoleSidebarNav real router navigation', () => {
     fireEvent.click(screen.getByRole('button', { name: /返回|back/i }))
     await waitForSettledPanel('primary')
 
-    await app.router.navigate({ to: '/account/sessions' })
+    await app.router.navigate({
+      to: '/account/sessions',
+      search: { page: 1, sortBy: 'createdAt', sortOrder: 'desc' },
+    })
 
     await waitFor(() => {
       expect(app?.router.state.location.pathname).toBe('/account/sessions')
