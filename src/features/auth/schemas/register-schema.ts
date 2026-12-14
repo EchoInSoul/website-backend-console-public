@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { createUserNicknameSchema } from '#/lib/validation/user-nickname'
 import {
   PASSWORD_CHARACTER_PATTERN,
   PASSWORD_MAX_BYTES,
@@ -8,18 +9,10 @@ import type { TFunction } from 'i18next'
 export function createRegisterFormSchema(t: TFunction) {
   return z
     .object({
-      nickname: z
-        .string()
-        .trim()
-        .min(1, t('auth.register.missingNickname'))
-        .refine((value) => {
-          const length = Array.from(value).length
-          return length >= 2 && length <= 20
-        }, t('auth.register.invalidNickname'))
-        .regex(
-          /^[\p{L}\p{Nd}](?:[\p{L}\p{M}\p{Nd}\x20'\u2019.\u00B7\u30FB-]*[\p{L}\p{M}\p{Nd}])?$/u,
-          t('auth.register.invalidNickname'),
-        ),
+      nickname: createUserNicknameSchema({
+        missing: t('auth.register.missingNickname'),
+        invalid: t('auth.register.invalidNickname'),
+      }),
       email: z.email({
         error: (iss) =>
           t(

@@ -1,22 +1,30 @@
 import {
   act,
   cleanup,
+  fireEvent,
   render,
   screen,
   waitFor,
   within,
 } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { toast } from 'sonner'
 import { axiosInstance } from '#/integrations/api/axios-instance'
+import { uploadMedia } from '#/integrations/api/generated/media/media'
 import {
   getCurrentUser,
   listCurrentUserSessions,
+  updateCurrentUser,
 } from '#/integrations/api/generated/user/user'
 import { authKeys } from '#/integrations/auth/auth-keys'
 import { clearSessionEstablished } from '#/integrations/auth/session-notice'
+import { LocaleProvider } from '#/integrations/i18n/locale-provider'
 import { ProfileSettingsPage } from './profile-settings-page'
 import type {
+  MediaDetail,
+  MediaDetailResponse,
   Session,
   SessionListResponse,
   User,
@@ -26,10 +34,23 @@ import type {
 vi.mock('#/integrations/api/generated/user/user', () => ({
   getCurrentUser: vi.fn(),
   listCurrentUserSessions: vi.fn(),
+  updateCurrentUser: vi.fn(),
+}))
+
+vi.mock('#/integrations/api/generated/media/media', () => ({
+  uploadMedia: vi.fn(),
+}))
+
+vi.mock('sonner', () => ({
+  toast: {
+    info: vi.fn(),
+    success: vi.fn(),
+  },
 }))
 
 const NOW_MS = 1_700_000_000_000
 const NOW_SECONDS = NOW_MS / 1000
+const CREATED_AT = NOW_SECONDS - 1_000_000
 
 const user: User = {
   id: 'user-1',
@@ -39,8 +60,16 @@ const user: User = {
   avatar: null,
   role: 'admin',
   status: 'active',
-  createdAt: NOW_SECONDS - 1_000_000,
-  updatedAt: NOW_SECONDS - 1_000_000,
+  createdAt: CREATED_AT,
+  updatedAt: CREATED_AT,
+}
+
+const userWithAvatar: User = {
+  ...user,
+  avatar: {
+    mediaId: 'media-old',
+    url: '/storage/avatars/old.png',
+  },
 }
 
 const session: Session = {
@@ -56,6 +85,24 @@ const session: Session = {
   browser: 'Chrome',
   os: 'macOS',
   location: null,
+}
+
+const mediaDetail: MediaDetail = {
+  id: 'media-1',
+  originalName: 'avatar.png',
+  mimeType: 'image/png',
+  mediaType: 'image',
+  size: 6,
+  access: 'public',
+  width: 1,
+  height: 1,
+  createdAt: NOW_SECONDS,
+  url: '/storage/avatars/avatar.png',
+  fileName: 'avatar.png',
+  extension: 'png',
+  provider: 'local',
+  storageKey: 'uploads/2026/12/avatar.png',
+  updatedAt: NOW_SECONDS,
 }
 
 type ImageMode = 'load' | 'error'
@@ -93,9 +140,24 @@ function sessionsResponse(
   }
 }
 
+function currentUserResponse(currentUser: User = user): UserResponse {
+  return { data: { user: currentUser } }
+}
+
+function updateUserResponse(currentUser: User): UserResponse {
+  return { data: { user: currentUser } }
+}
+
+function mediaUploadResponse(): MediaDetailResponse {
+  return { data: mediaDetail }
+}
+
 function createQueryClient() {
   return new QueryClient({
-    defaultOptions: { queries: { retry: false } },
+    defaultOptions: {
+      mutations: { retry: false },
+      queries: { retry: false },
+    },
   })
 }
 
@@ -103,45 +165,116 @@ function renderPage() {
   const queryClient = createQueryClient()
   const view = render(
     <QueryClientProvider client={queryClient}>
-      <ProfileSettingsPage />
+      <LocaleProvider>
+        <ProfileSettingsPage />
+      </LocaleProvider>
     </QueryClientProvider>,
   )
   const header = view.container.querySelector('header')
+  const card = view.container.querySelector(
+    '[data-slot="settings-card-content"]',
+  )
 
-  if (!header) {
-    throw new Error('Profile header was not rendered.')
+  if (!header || !card) {
+    throw new Error('Profile header or basic info card was not rendered.')
   }
 
-  return { ...view, queryClient, header }
+  return {
+    ...view,
+    queryClient,
+    header,
+    card: card as HTMLElement,
+  }
 }
 
-function currentUserResponse(currentUser: User = user): UserResponse {
-  return { data: { user: currentUser } }
+function getFileInput(card: HTMLElement) {
+  const input = card.querySelector<HTMLInputElement>('input[type="file"]')
+
+  if (!input) {
+    throw new Error('Avatar file input was not rendered.')
+  }
+
+  return input
+}
+
+function axiosError(status: number, code: string, details?: unknown) {
+  return {
+    isAxiosError: true,
+    message: code,
+    response: {
+      status,
+      data: {
+        error: {
+          code,
+          message: code,
+          ...(details === undefined ? {} : { details }),
+        },
+      },
+    },
+  }
 }
 
 describe('ProfileSettingsPage', () => {
   const originalBaseUrl = axiosInstance.defaults.baseURL
+  const originalLocale = window.localStorage.getItem('console-locale')
+  const originalResolvedOptions = Intl.DateTimeFormat.prototype.resolvedOptions
 
   beforeEach(() => {
     vi.clearAllMocks()
     clearSessionEstablished()
+    window.localStorage.setItem('console-locale', 'zh-CN')
     axiosInstance.defaults.baseURL = 'https://api.example.com'
     stubImage('load')
     vi.spyOn(Date, 'now').mockReturnValue(NOW_MS)
+    vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({
+      ...originalResolvedOptions.call(new Intl.DateTimeFormat('zh-CN')),
+      timeZone: 'Asia/Singapore',
+    })
   })
 
   afterEach(() => {
     cleanup()
     clearSessionEstablished()
+    if (originalLocale === null) {
+      window.localStorage.removeItem('console-locale')
+    } else {
+      window.localStorage.setItem('console-locale', originalLocale)
+    }
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
     axiosInstance.defaults.baseURL = originalBaseUrl
   })
 
+  it('renders real basic info card values without demo placeholders', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    const { card } = renderPage()
+
+    await waitFor(() =>
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
+    )
+
+    expect(within(card).getByText('zhang_san')).toBeInTheDocument()
+    expect(within(card).getByText('管理员')).toBeInTheDocument()
+    expect(within(card).getByText('2023年11月3日 16:26')).toBeInTheDocument()
+    expect(within(card).getByText('昵称')).toBeInTheDocument()
+    expect(within(card).getByText('用户名')).toBeInTheDocument()
+    expect(within(card).getByText('头像')).toBeInTheDocument()
+    expect(within(card).getByText('角色')).toBeInTheDocument()
+    expect(within(card).getByText('注册时间')).toBeInTheDocument()
+    expect(
+      within(card).queryByRole('textbox', { name: '昵称' }),
+    ).not.toBeInTheDocument()
+    expect(within(card).queryByText('示例用户')).not.toBeInTheDocument()
+    expect(within(card).queryByText('user_placeholder')).not.toBeInTheDocument()
+    expect(within(card).queryByText('示例角色')).not.toBeInTheDocument()
+    expect(within(card).queryByText('2026-01-01 09:00')).not.toBeInTheDocument()
+  })
+
   it('renders the current user and session summary in the header', async () => {
     vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
     vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
-    const { header } = renderPage()
+    const { header, card } = renderPage()
 
     await waitFor(() =>
       expect(within(header).getByText('张三')).toBeInTheDocument(),
@@ -158,9 +291,8 @@ describe('ProfileSettingsPage', () => {
       sortOrder: 'desc',
       page: 1,
     })
-
     expect(within(header).queryByText('示例角色')).not.toBeInTheDocument()
-    expect(screen.getByText('示例角色')).toBeInTheDocument()
+    expect(within(card).getByText('张三')).toBeInTheDocument()
   })
 
   it('resolves a root-relative avatar URL against the API origin', async () => {
@@ -174,7 +306,7 @@ describe('ProfileSettingsPage', () => {
       }),
     )
     vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
-    const { header } = renderPage()
+    const { header, card } = renderPage()
 
     await waitFor(() =>
       expect(within(header).getByText('张三')).toBeInTheDocument(),
@@ -184,20 +316,26 @@ describe('ProfileSettingsPage', () => {
         header.querySelector('[data-slot="avatar-image"]'),
       ).toBeInTheDocument(),
     )
+    await waitFor(() =>
+      expect(
+        card.querySelector('[data-slot="avatar-image"]'),
+      ).toBeInTheDocument(),
+    )
 
     expect(header.querySelector('[data-slot="avatar-image"]')).toHaveAttribute(
       'src',
       'https://api.example.com/storage/avatars/zhang.png',
     )
-    expect(
-      header.querySelector('[data-slot="avatar-fallback"]'),
-    ).not.toBeInTheDocument()
+    expect(card.querySelector('[data-slot="avatar-image"]')).toHaveAttribute(
+      'src',
+      'https://api.example.com/storage/avatars/zhang.png',
+    )
   })
 
   it('shows the avatar fallback when no avatar is available', async () => {
     vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
     vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
-    const { header } = renderPage()
+    const { header, card } = renderPage()
 
     await waitFor(() =>
       expect(within(header).getByText('张三')).toBeInTheDocument(),
@@ -207,7 +345,13 @@ describe('ProfileSettingsPage', () => {
       header.querySelector('[data-slot="avatar-image"]'),
     ).not.toBeInTheDocument()
     expect(
+      card.querySelector('[data-slot="avatar-image"]'),
+    ).not.toBeInTheDocument()
+    expect(
       header.querySelector('[data-slot="avatar-fallback"]'),
+    ).toBeInTheDocument()
+    expect(
+      card.querySelector('[data-slot="avatar-fallback"]'),
     ).toBeInTheDocument()
   })
 
@@ -223,7 +367,7 @@ describe('ProfileSettingsPage', () => {
       }),
     )
     vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
-    const { header } = renderPage()
+    const { header, card } = renderPage()
 
     await waitFor(() =>
       expect(within(header).getByText('张三')).toBeInTheDocument(),
@@ -237,52 +381,52 @@ describe('ProfileSettingsPage', () => {
     expect(
       header.querySelector('[data-slot="avatar-fallback"]'),
     ).toBeInTheDocument()
+    expect(
+      card.querySelector('[data-slot="avatar-image"]'),
+    ).not.toBeInTheDocument()
+    expect(
+      card.querySelector('[data-slot="avatar-fallback"]'),
+    ).toBeInTheDocument()
   })
 
-  it('shows a loading placeholder and keeps sessions disabled while the user is pending', () => {
+  it('shows loading placeholders while the user query is pending', () => {
     vi.mocked(getCurrentUser).mockReturnValue(
       new Promise<UserResponse>(() => {}),
     )
-    const { header } = renderPage()
+    const { header, card } = renderPage()
 
     expect(within(header).getAllByText('加载中…')).toHaveLength(3)
+    expect(within(card).getAllByText('加载中…')).toHaveLength(4)
     expect(listCurrentUserSessions).not.toHaveBeenCalled()
+    expect(within(card).queryByText('示例用户')).not.toBeInTheDocument()
   })
 
   it('shows account unavailable and keeps sessions disabled when the user query fails', async () => {
     vi.mocked(getCurrentUser).mockRejectedValue(
       new Error('Service unavailable'),
     )
-    const { header } = renderPage()
+    const { header, card } = renderPage()
 
     await waitFor(() =>
       expect(within(header).getByText('账户信息暂不可用')).toBeInTheDocument(),
     )
 
     expect(within(header).getAllByText('会话信息暂不可用')).toHaveLength(2)
+    expect(within(card).getAllByText('暂不可用')).toHaveLength(4)
     expect(listCurrentUserSessions).not.toHaveBeenCalled()
   })
 
   it('renders the unauthenticated fallback without starting sessions', async () => {
-    vi.mocked(getCurrentUser).mockRejectedValue({
-      isAxiosError: true,
-      message: 'Authentication required',
-      response: {
-        status: 401,
-        data: {
-          error: {
-            code: 'AUTH_REQUIRED',
-            message: 'Authentication required',
-          },
-        },
-      },
-    })
-    const { header } = renderPage()
+    vi.mocked(getCurrentUser).mockRejectedValue(
+      axiosError(401, 'AUTH_REQUIRED'),
+    )
+    const { header, card } = renderPage()
 
     await waitFor(() =>
       expect(within(header).getByText('未登录')).toBeInTheDocument(),
     )
     expect(within(header).getAllByText('会话信息暂不可用')).toHaveLength(2)
+    expect(within(card).getAllByText('暂不可用')).toHaveLength(4)
     expect(listCurrentUserSessions).not.toHaveBeenCalled()
   })
 
@@ -333,7 +477,7 @@ describe('ProfileSettingsPage', () => {
     vi.mocked(listCurrentUserSessions).mockResolvedValue(
       sessionsResponse({ items: [], total: 0, totalPages: 0 }),
     )
-    const { header } = renderPage()
+    const { header, card } = renderPage()
 
     await waitFor(() =>
       expect(within(header).getByText('普通用户')).toBeInTheDocument(),
@@ -343,6 +487,7 @@ describe('ProfileSettingsPage', () => {
     )
 
     expect(within(header).getByText('暂无活动记录')).toBeInTheDocument()
+    expect(within(card).getByText('普通用户')).toBeInTheDocument()
   })
 
   it('keeps the left user info when sessions fail', async () => {
@@ -360,5 +505,516 @@ describe('ProfileSettingsPage', () => {
     )
 
     expect(within(header).queryByText('2分钟前')).not.toBeInTheDocument()
+  })
+
+  it('edits and saves the nickname, then updates the current-user cache and header', async () => {
+    const updatedUser: User = { ...user, nickname: '李四' }
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    vi.mocked(updateCurrentUser).mockResolvedValue(
+      updateUserResponse(updatedUser),
+    )
+    const { header, card, queryClient } = renderPage()
+    const userEventInstance = userEvent.setup()
+
+    await waitFor(() =>
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
+    )
+
+    await userEventInstance.click(
+      within(card).getByRole('button', { name: '编辑' }),
+    )
+    const input = within(card).getByLabelText('昵称')
+    await userEventInstance.clear(input)
+    await userEventInstance.type(input, '李四')
+    await userEventInstance.click(
+      within(card).getByRole('button', { name: '保存' }),
+    )
+
+    await waitFor(() =>
+      expect(updateCurrentUser).toHaveBeenCalledWith({ nickname: '李四' }),
+    )
+    await waitFor(() =>
+      expect(within(card).getByText('李四')).toBeInTheDocument(),
+    )
+
+    expect(within(header).getByText('李四')).toBeInTheDocument()
+    expect(queryClient.getQueryData(authKeys.currentUser)).toEqual(updatedUser)
+    expect(toast.success).toHaveBeenCalledWith('昵称已保存。')
+    expect(
+      within(card).queryByRole('textbox', { name: '昵称' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('maps a nickname VALIDATION_ERROR detail to the field without touching the cache', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    vi.mocked(updateCurrentUser).mockRejectedValue(
+      axiosError(400, 'VALIDATION_ERROR', [
+        { field: 'nickname', code: 'CUSTOM', message: 'invalid nickname' },
+      ]),
+    )
+    const { card, queryClient } = renderPage()
+    const userEventInstance = userEvent.setup()
+
+    await waitFor(() =>
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
+    )
+    await userEventInstance.click(
+      within(card).getByRole('button', { name: '编辑' }),
+    )
+    const input = within(card).getByLabelText('昵称')
+    await userEventInstance.clear(input)
+    await userEventInstance.type(input, '李四')
+    await userEventInstance.click(
+      within(card).getByRole('button', { name: '保存' }),
+    )
+
+    expect(
+      await within(card).findByText('昵称为 2-20 个字符'),
+    ).toBeInTheDocument()
+    expect(within(card).getByLabelText('昵称')).toHaveValue('李四')
+    expect(queryClient.getQueryData(authKeys.currentUser)).toEqual(user)
+    expect(toast.info).not.toHaveBeenCalled()
+  })
+
+  it('uploads and binds an avatar with explicit public access and updates the cache', async () => {
+    const file = new File(['avatar'], 'avatar.png', { type: 'image/png' })
+    const updatedUser: User = {
+      ...user,
+      avatar: { mediaId: 'media-1', url: mediaDetail.url },
+    }
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    vi.mocked(uploadMedia).mockResolvedValue(mediaUploadResponse())
+    vi.mocked(updateCurrentUser).mockResolvedValue(
+      updateUserResponse(updatedUser),
+    )
+    const { card, queryClient } = renderPage()
+
+    await waitFor(() =>
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
+    )
+
+    fireEvent.change(getFileInput(card), { target: { files: [file] } })
+
+    await waitFor(() =>
+      expect(uploadMedia).toHaveBeenCalledWith({ file, access: 'public' }),
+    )
+    await waitFor(() =>
+      expect(updateCurrentUser).toHaveBeenCalledWith({
+        avatarMediaId: 'media-1',
+      }),
+    )
+    await waitFor(() =>
+      expect(
+        card.querySelector('[data-slot="avatar-image"]'),
+      ).toBeInTheDocument(),
+    )
+
+    expect(card.querySelector('[data-slot="avatar-image"]')).toHaveAttribute(
+      'src',
+      'https://api.example.com/storage/avatars/avatar.png',
+    )
+    expect(queryClient.getQueryData(authKeys.currentUser)).toEqual(updatedUser)
+    expect(toast.success).toHaveBeenCalledWith('头像已更新。')
+  })
+
+  it('blocks unsupported and oversized avatar files before upload', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    const { card } = renderPage()
+
+    await waitFor(() =>
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
+    )
+
+    fireEvent.change(getFileInput(card), {
+      target: {
+        files: [new File(['x'], 'avatar.txt', { type: 'text/plain' })],
+      },
+    })
+
+    await waitFor(() =>
+      expect(toast.info).toHaveBeenCalledWith(
+        '请选择 JPEG、PNG、GIF 或 WebP 图片。',
+      ),
+    )
+    expect(uploadMedia).not.toHaveBeenCalled()
+
+    const oversized = new File(
+      [new Uint8Array(2 * 1024 * 1024 + 1)],
+      'oversized.png',
+      { type: 'image/png' },
+    )
+
+    fireEvent.change(getFileInput(card), {
+      target: { files: [oversized] },
+    })
+
+    await waitFor(() =>
+      expect(toast.info).toHaveBeenCalledWith('图片大小不能超过 2 MiB。'),
+    )
+    expect(uploadMedia).not.toHaveBeenCalled()
+  })
+
+  it('keeps the old avatar and cache when binding fails after a successful upload', async () => {
+    const file = new File(['avatar'], 'avatar.png', { type: 'image/png' })
+    vi.mocked(getCurrentUser).mockResolvedValue(
+      currentUserResponse(userWithAvatar),
+    )
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    vi.mocked(uploadMedia).mockResolvedValue(mediaUploadResponse())
+    vi.mocked(updateCurrentUser).mockRejectedValue(
+      axiosError(400, 'AVATAR_INVALID'),
+    )
+    const { card, queryClient } = renderPage()
+
+    await waitFor(() =>
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
+    )
+
+    fireEvent.change(getFileInput(card), { target: { files: [file] } })
+
+    await waitFor(() =>
+      expect(updateCurrentUser).toHaveBeenCalledWith({
+        avatarMediaId: 'media-1',
+      }),
+    )
+    await waitFor(() =>
+      expect(toast.info).toHaveBeenCalledWith(
+        '所选头像媒体不可用，请重新选择并上传有效图片。',
+      ),
+    )
+
+    expect(card.querySelector('[data-slot="avatar-image"]')).toHaveAttribute(
+      'src',
+      'https://api.example.com/storage/avatars/old.png',
+    )
+    expect(queryClient.getQueryData(authKeys.currentUser)).toEqual(
+      userWithAvatar,
+    )
+  })
+
+  it('refreshes the current user on an avatar conflict and reports it', async () => {
+    const file = new File(['avatar'], 'avatar.png', { type: 'image/png' })
+    vi.mocked(getCurrentUser)
+      .mockResolvedValueOnce(currentUserResponse(userWithAvatar))
+      .mockResolvedValueOnce(currentUserResponse(userWithAvatar))
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    vi.mocked(uploadMedia).mockResolvedValue(mediaUploadResponse())
+    vi.mocked(updateCurrentUser).mockRejectedValue(
+      axiosError(409, 'AVATAR_CONFLICT'),
+    )
+    const { card } = renderPage()
+
+    await waitFor(() =>
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
+    )
+
+    fireEvent.change(getFileInput(card), { target: { files: [file] } })
+
+    await waitFor(() =>
+      expect(toast.info).toHaveBeenCalledWith(
+        '头像已在其他位置更新，已刷新最新资料，请确认后重试。',
+      ),
+    )
+    expect(getCurrentUser).toHaveBeenCalledTimes(2)
+  })
+
+  it('removes the avatar after confirmation and updates the cache', async () => {
+    const updatedUser: User = { ...user, avatar: null }
+    vi.mocked(getCurrentUser).mockResolvedValue(
+      currentUserResponse(userWithAvatar),
+    )
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    vi.mocked(updateCurrentUser).mockResolvedValue(
+      updateUserResponse(updatedUser),
+    )
+    const { card, queryClient } = renderPage()
+    const userEventInstance = userEvent.setup()
+
+    await waitFor(() =>
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
+    )
+    await userEventInstance.click(
+      within(card).getByRole('button', { name: '移除头像' }),
+    )
+
+    const dialog = await screen.findByRole('alertdialog')
+    await userEventInstance.click(
+      within(dialog).getByRole('button', { name: '移除头像' }),
+    )
+
+    await waitFor(() =>
+      expect(updateCurrentUser).toHaveBeenCalledWith({
+        avatarMediaId: null,
+      }),
+    )
+    await waitFor(() =>
+      expect(
+        card.querySelector('[data-slot="avatar-image"]'),
+      ).not.toBeInTheDocument(),
+    )
+
+    expect(queryClient.getQueryData(authKeys.currentUser)).toEqual(updatedUser)
+    expect(toast.success).toHaveBeenCalledWith('头像已移除。')
+  })
+
+  it('keeps the persisted avatar when removal fails', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(
+      currentUserResponse(userWithAvatar),
+    )
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    vi.mocked(updateCurrentUser).mockRejectedValue(
+      axiosError(503, 'DATABASE_UNAVAILABLE'),
+    )
+    const { card, queryClient } = renderPage()
+    const userEventInstance = userEvent.setup()
+
+    await waitFor(() =>
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
+    )
+    await userEventInstance.click(
+      within(card).getByRole('button', { name: '移除头像' }),
+    )
+
+    const dialog = await screen.findByRole('alertdialog')
+    await userEventInstance.click(
+      within(dialog).getByRole('button', { name: '移除头像' }),
+    )
+
+    await waitFor(() =>
+      expect(toast.info).toHaveBeenCalledWith('服务暂不可用，请稍后重试。'),
+    )
+    expect(card.querySelector('[data-slot="avatar-image"]')).toHaveAttribute(
+      'src',
+      'https://api.example.com/storage/avatars/old.png',
+    )
+    expect(queryClient.getQueryData(authKeys.currentUser)).toEqual(
+      userWithAvatar,
+    )
+  })
+
+  it('locks other profile writes while a nickname save is pending', async () => {
+    let resolveUpdate!: (response: UserResponse) => void
+    const file = new File(['avatar'], 'avatar.png', { type: 'image/png' })
+    vi.mocked(getCurrentUser).mockResolvedValue(
+      currentUserResponse(userWithAvatar),
+    )
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    vi.mocked(updateCurrentUser).mockReturnValue(
+      new Promise<UserResponse>((resolve) => {
+        resolveUpdate = resolve
+      }),
+    )
+    const { card } = renderPage()
+    const userEventInstance = userEvent.setup()
+
+    await waitFor(() =>
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
+    )
+    await userEventInstance.click(
+      within(card).getByRole('button', { name: '编辑' }),
+    )
+    const input = within(card).getByLabelText('昵称')
+    await userEventInstance.clear(input)
+    await userEventInstance.type(input, '李四')
+    await userEventInstance.click(
+      within(card).getByRole('button', { name: '保存' }),
+    )
+
+    await waitFor(() => expect(updateCurrentUser).toHaveBeenCalledTimes(1))
+
+    expect(
+      within(card).getByRole('button', { name: '更换头像' }),
+    ).toBeDisabled()
+    expect(
+      within(card).getByRole('button', { name: '移除头像' }),
+    ).toBeDisabled()
+    expect(getFileInput(card)).toBeDisabled()
+
+    fireEvent.change(getFileInput(card), { target: { files: [file] } })
+    expect(uploadMedia).not.toHaveBeenCalled()
+
+    await act(async () => {
+      resolveUpdate(updateUserResponse({ ...user, nickname: '李四' }))
+    })
+
+    await waitFor(() =>
+      expect(within(card).getByRole('button', { name: '编辑' })).toBeEnabled(),
+    )
+  })
+
+  it('keeps the profile write lock across avatar upload and binding', async () => {
+    let resolveUpload!: (response: MediaDetailResponse) => void
+    let resolveUpdate!: (response: UserResponse) => void
+    const file = new File(['avatar'], 'avatar.png', { type: 'image/png' })
+    const updatedUser: User = {
+      ...userWithAvatar,
+      avatar: { mediaId: 'media-1', url: mediaDetail.url },
+    }
+    vi.mocked(getCurrentUser).mockResolvedValue(
+      currentUserResponse(userWithAvatar),
+    )
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    vi.mocked(uploadMedia).mockReturnValue(
+      new Promise<MediaDetailResponse>((resolve) => {
+        resolveUpload = resolve
+      }),
+    )
+    vi.mocked(updateCurrentUser).mockReturnValue(
+      new Promise<UserResponse>((resolve) => {
+        resolveUpdate = resolve
+      }),
+    )
+    const { card } = renderPage()
+
+    await waitFor(() =>
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
+    )
+
+    fireEvent.change(getFileInput(card), { target: { files: [file] } })
+
+    await waitFor(() => expect(uploadMedia).toHaveBeenCalledTimes(1))
+    expect(within(card).getByRole('button', { name: '编辑' })).toBeDisabled()
+    expect(
+      within(card).getByRole('button', { name: '移除头像' }),
+    ).toBeDisabled()
+    expect(getFileInput(card)).toBeDisabled()
+
+    await act(async () => {
+      resolveUpload(mediaUploadResponse())
+    })
+    await waitFor(() =>
+      expect(updateCurrentUser).toHaveBeenCalledWith({
+        avatarMediaId: 'media-1',
+      }),
+    )
+
+    expect(within(card).getByRole('button', { name: '编辑' })).toBeDisabled()
+    expect(
+      within(card).getByRole('button', { name: '移除头像' }),
+    ).toBeDisabled()
+    expect(getFileInput(card)).toBeDisabled()
+
+    await act(async () => {
+      resolveUpdate(updateUserResponse(updatedUser))
+    })
+    await waitFor(() =>
+      expect(card.querySelector('[data-slot="avatar-image"]')).toHaveAttribute(
+        'src',
+        'https://api.example.com/storage/avatars/avatar.png',
+      ),
+    )
+    await waitFor(() =>
+      expect(within(card).getByRole('button', { name: '编辑' })).toBeEnabled(),
+    )
+  })
+
+  it('locks other profile writes while avatar removal is pending', async () => {
+    let resolveUpdate!: (response: UserResponse) => void
+    vi.mocked(getCurrentUser).mockResolvedValue(
+      currentUserResponse(userWithAvatar),
+    )
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    vi.mocked(updateCurrentUser).mockReturnValue(
+      new Promise<UserResponse>((resolve) => {
+        resolveUpdate = resolve
+      }),
+    )
+    const { card } = renderPage()
+    const userEventInstance = userEvent.setup()
+
+    await waitFor(() =>
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
+    )
+    await userEventInstance.click(
+      within(card).getByRole('button', { name: '移除头像' }),
+    )
+
+    const dialog = await screen.findByRole('alertdialog')
+    await userEventInstance.click(
+      within(dialog).getByRole('button', { name: '移除头像' }),
+    )
+
+    await waitFor(() =>
+      expect(updateCurrentUser).toHaveBeenCalledWith({
+        avatarMediaId: null,
+      }),
+    )
+    expect(
+      within(card).getByRole('button', { name: '编辑', hidden: true }),
+    ).toBeDisabled()
+    expect(
+      within(card).getByRole('button', { name: '更换头像', hidden: true }),
+    ).toBeDisabled()
+    expect(getFileInput(card)).toBeDisabled()
+
+    await act(async () => {
+      resolveUpdate(updateUserResponse({ ...userWithAvatar, avatar: null }))
+    })
+
+    await waitFor(() =>
+      expect(within(card).getByRole('button', { name: '编辑' })).toBeEnabled(),
+    )
+  })
+
+  it('allows an avatar file exactly at the 2 MiB frontend limit', async () => {
+    const file = new File(
+      [new Uint8Array(2 * 1024 * 1024)],
+      'exact-limit.png',
+      { type: 'image/png' },
+    )
+    const updatedUser: User = {
+      ...user,
+      avatar: { mediaId: 'media-1', url: mediaDetail.url },
+    }
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    vi.mocked(uploadMedia).mockResolvedValue(mediaUploadResponse())
+    vi.mocked(updateCurrentUser).mockResolvedValue(
+      updateUserResponse(updatedUser),
+    )
+    const { card } = renderPage()
+
+    await waitFor(() =>
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
+    )
+
+    fireEvent.change(getFileInput(card), { target: { files: [file] } })
+
+    await waitFor(() =>
+      expect(uploadMedia).toHaveBeenCalledWith({ file, access: 'public' }),
+    )
+    await waitFor(() =>
+      expect(updateCurrentUser).toHaveBeenCalledWith({
+        avatarMediaId: 'media-1',
+      }),
+    )
+  })
+
+  it('renders the profile page in English without mixed-language card text', async () => {
+    window.localStorage.setItem('console-locale', 'en')
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    const { header, card } = renderPage()
+
+    await waitFor(() =>
+      expect(within(card).getByText('zhang_san')).toBeInTheDocument(),
+    )
+    await within(header).findByText('23 valid sessions')
+
+    expect(screen.getByText('Basic information')).toBeInTheDocument()
+    expect(within(card).getByText('Nickname')).toBeInTheDocument()
+    expect(within(card).getByText('Username')).toBeInTheDocument()
+    expect(within(card).getByText('Avatar')).toBeInTheDocument()
+    expect(within(card).getByText('Role')).toBeInTheDocument()
+    expect(within(card).getByText('Registration time')).toBeInTheDocument()
+    expect(within(card).getByText('Administrator')).toBeInTheDocument()
+    expect(within(header).getByText('Login sessions')).toBeInTheDocument()
+    expect(within(header).getByText('Recent activity')).toBeInTheDocument()
+    expect(within(header).getByText('23 valid sessions')).toBeInTheDocument()
+    expect(within(header).getByText('2 minutes ago')).toBeInTheDocument()
   })
 })

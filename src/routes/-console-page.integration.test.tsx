@@ -14,6 +14,7 @@ let app: RouterTestApp | null = null
 afterEach(async () => {
   await app?.cleanup()
   app = null
+  vi.restoreAllMocks()
 })
 
 async function renderApp(
@@ -73,6 +74,15 @@ describe('ConsolePage router integration', () => {
   })
 
   it('navigates to the account profile from the footer shortcut', async () => {
+    const originalResolvedOptions =
+      Intl.DateTimeFormat.prototype.resolvedOptions
+
+    window.localStorage.setItem('console-locale', 'zh-CN')
+    vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({
+      ...originalResolvedOptions.call(new Intl.DateTimeFormat('zh-CN')),
+      timeZone: 'Asia/Singapore',
+    })
+
     const currentApp = await renderApp('/users')
 
     await waitFor(() => {
@@ -90,8 +100,12 @@ describe('ConsolePage router integration', () => {
     const header = document.querySelector<HTMLElement>(
       '[data-slot="settings-page-header"]',
     )
+    const card = document.querySelector<HTMLElement>(
+      '[data-slot="settings-card-content"]',
+    )
 
     expect(header).not.toBeNull()
+    expect(card).not.toBeNull()
     expect(
       document.querySelector('[data-slot="settings-page-header-left"]'),
     ).not.toBeNull()
@@ -116,11 +130,28 @@ describe('ConsolePage router integration', () => {
     expect(
       within(header as HTMLElement).getByText('最近活动'),
     ).toBeInTheDocument()
-    expect(screen.getByRole('textbox', { name: '昵称' })).toBeInTheDocument()
-    expect(screen.getByText('用户名')).toBeInTheDocument()
-    expect(screen.getByText('头像')).toBeInTheDocument()
-    expect(screen.getByText('角色')).toBeInTheDocument()
-    expect(screen.getByText('注册时间')).toBeInTheDocument()
+    expect(
+      within(card as HTMLElement).getByText('Test User'),
+    ).toBeInTheDocument()
+    expect(
+      within(card as HTMLElement).getByText('test_user'),
+    ).toBeInTheDocument()
+    expect(
+      within(card as HTMLElement).getByText('普通用户'),
+    ).toBeInTheDocument()
+    expect(
+      within(card as HTMLElement).getByText('2023年11月15日 06:13'),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('textbox', { name: '昵称' }),
+    ).not.toBeInTheDocument()
+    expect(within(card as HTMLElement).getByText('昵称')).toBeInTheDocument()
+    expect(within(card as HTMLElement).getByText('用户名')).toBeInTheDocument()
+    expect(within(card as HTMLElement).getByText('头像')).toBeInTheDocument()
+    expect(within(card as HTMLElement).getByText('角色')).toBeInTheDocument()
+    expect(
+      within(card as HTMLElement).getByText('注册时间'),
+    ).toBeInTheDocument()
     await waitForSettledPanel('secondary')
     await waitFor(() => {
       expect(

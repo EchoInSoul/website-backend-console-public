@@ -75,3 +75,41 @@ describe('register form schema password rules', () => {
     }
   })
 })
+
+function parseNickname(nickname: string) {
+  return schema.safeParse({
+    nickname,
+    email: 'neo@example.com',
+    password: VALID_PASSWORD,
+    confirmPassword: VALID_PASSWORD,
+  })
+}
+
+describe('register form schema nickname rules', () => {
+  it('reuses the shared nickname rules with registration messages', () => {
+    expect(parseNickname('  张三  ')).toMatchObject({
+      success: true,
+      data: { nickname: '张三' },
+    })
+
+    const missing = parseNickname('')
+    expect(missing.success).toBe(false)
+    if (!missing.success) {
+      expect(
+        missing.error.issues.some(
+          (issue) => issue.message === 'auth.register.missingNickname',
+        ),
+      ).toBe(true)
+    }
+
+    const invalid = parseNickname('a_b')
+    expect(invalid.success).toBe(false)
+    if (!invalid.success) {
+      expect(
+        invalid.error.issues.some(
+          (issue) => issue.message === 'auth.register.invalidNickname',
+        ),
+      ).toBe(true)
+    }
+  })
+})

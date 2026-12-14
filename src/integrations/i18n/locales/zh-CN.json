@@ -109,6 +109,77 @@
       "success": "注册成功。"
     }
   },
+  "account": {
+    "profile": {
+      "loading": "加载中…",
+      "unavailable": "暂不可用",
+      "title": "个人资料",
+      "sessionsTitle": "登录会话",
+      "recentActivityTitle": "最近活动",
+      "sessionsUnavailable": "会话信息暂不可用",
+      "accountUnavailable": "账户信息暂不可用",
+      "unauthenticated": "未登录",
+      "nicknameUnset": "未设置昵称",
+      "sessionsCount": "{{count}} 个有效会话",
+      "noRecentActivity": "暂无活动记录",
+      "role": {
+        "admin": "管理员",
+        "user": "普通用户"
+      },
+      "basicInfoTitle": "基本信息",
+      "basicInfoDescription": "这些信息用于展示你的账户身份。",
+      "fields": {
+        "nickname": "昵称",
+        "nicknameDescription": "用于展示的昵称。",
+        "username": "用户名",
+        "usernameDescription": "系统生成的唯一账号标识。",
+        "avatar": "头像",
+        "avatarDescription": "当前账户使用的头像。",
+        "role": "角色",
+        "roleDescription": "决定账户可使用的功能范围。",
+        "createdAt": "注册时间",
+        "createdAtDescription": "账户创建的时间。"
+      },
+      "nickname": {
+        "missing": "请填写昵称。",
+        "invalid": "昵称为 2-20 个字符",
+        "saved": "昵称已保存。"
+      },
+      "actions": {
+        "edit": "编辑",
+        "save": "保存",
+        "saving": "保存中…",
+        "changeAvatar": "更换头像",
+        "selectAvatarFile": "选择头像文件",
+        "removeAvatar": "移除头像",
+        "uploadingAvatar": "上传中…"
+      },
+      "avatar": {
+        "saved": "头像已更新。",
+        "removed": "头像已移除。",
+        "tooLarge": "图片大小不能超过 2 MiB。",
+        "invalidType": "请选择 JPEG、PNG、GIF 或 WebP 图片。",
+        "removeConfirmTitle": "移除头像？",
+        "removeConfirmDescription": "确定要移除当前头像吗？"
+      },
+      "errors": {
+        "avatarInvalid": "所选头像媒体不可用，请重新选择并上传有效图片。",
+        "avatarConflict": "头像已在其他位置更新，已刷新最新资料，请确认后重试。",
+        "mediaFileRequired": "请选择有效的图片文件。",
+        "mediaInvalidMultipart": "上传请求无效，请重试。",
+        "mediaFileTooLarge": "图片超过服务端允许的大小。",
+        "mediaRequestTooLarge": "上传请求超过服务端限制。",
+        "mediaUnsupportedType": "请选择 JPEG、PNG、GIF 或 WebP 图片。",
+        "mediaContentMismatch": "文件内容与图片类型不匹配，请选择真实图片。",
+        "mediaRequestInvalid": "上传请求失败，请重试。",
+        "mediaImageInvalid": "图片无法读取或尺寸不受支持，请重新导出或选择图片。",
+        "mediaRequestIncomplete": "上传请求不完整，请重试。",
+        "serviceUnavailable": "服务暂不可用，请稍后重试。",
+        "csrfFailed": "安全校验失败，请刷新页面后重试。",
+        "requestFailed": "请求失败，请稍后重试。"
+      }
+    }
+  },
   "dataTable": {
     "sort": {
       "ascending": "升序",
