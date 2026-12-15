@@ -12,6 +12,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
 import { accountKeys } from '#/integrations/account/account-keys'
+import { bulkDeleteAdminSessions } from '#/integrations/api/generated/admin/admin'
 import {
   deleteCurrentUserSession,
   getCurrentUser,
@@ -34,6 +35,10 @@ vi.mock('#/integrations/api/generated/user/user', () => ({
   getCurrentUser: vi.fn(),
   listCurrentUserSessions: vi.fn(),
   deleteCurrentUserSession: vi.fn(),
+}))
+
+vi.mock('#/integrations/api/generated/admin/admin', () => ({
+  bulkDeleteAdminSessions: vi.fn(),
 }))
 
 vi.mock('sonner', () => ({
@@ -263,8 +268,11 @@ describe('AccountSessionsPage', () => {
       screen.queryByRole('searchbox', { name: '搜索会话' }),
     ).not.toBeInTheDocument()
     expect(
-      screen.queryByRole('checkbox', { name: '选择 iPhone 15' }),
-    ).not.toBeInTheDocument()
+      screen.getByRole('checkbox', { name: '选择 MacBook Pro' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('checkbox', { name: '选择 iPhone 15' }),
+    ).toBeInTheDocument()
     expect(screen.queryByRole('columnheader', { name: '状态' })).toBeNull()
     expect(screen.queryByText('活跃')).not.toBeInTheDocument()
     expect(screen.queryByText('过期')).not.toBeInTheDocument()
@@ -355,6 +363,141 @@ describe('AccountSessionsPage', () => {
     expect(within(dialog).getByText('过期时间')).toBeInTheDocument()
   })
 
+  it('shows bulk actions for selected sessions and clears the selection', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    renderPage()
+    const userEventInstance = userEvent.setup()
+
+    expect(await screen.findByText('MacBook Pro')).toBeInTheDocument()
+
+    await userEventInstance.click(
+      screen.getByRole('checkbox', { name: '选择 iPhone 15' }),
+    )
+
+    expect(
+      screen.getByRole('toolbar', { name: '已选择 1 个会话，可执行批量操作' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '撤销会话' })).toBeEnabled()
+
+    await userEventInstance.click(
+      screen.getByRole('button', { name: '清空选择' }),
+    )
+
+    expect(
+      screen.queryByRole('toolbar', { name: /已选择/ }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('checkbox', { name: '选择 iPhone 15' }),
+    ).not.toBeChecked()
+  })
+
+  it('keeps bulk revoke disabled when only the current session is selected', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    renderPage()
+    const userEventInstance = userEvent.setup()
+
+    expect(await screen.findByText('MacBook Pro')).toBeInTheDocument()
+
+    await userEventInstance.click(
+      screen.getByRole('checkbox', { name: '选择 MacBook Pro' }),
+    )
+
+    expect(
+      screen.getByRole('toolbar', { name: '已选择 1 个会话，可执行批量操作' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '撤销会话' })).toBeDisabled()
+  })
+
+  it('revokes only non-current selected sessions through the admin bulk endpoint', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    vi.mocked(bulkDeleteAdminSessions).mockResolvedValue({
+      data: { deletedCount: 1 },
+    })
+    renderPage()
+    const userEventInstance = userEvent.setup()
+
+    expect(await screen.findByText('MacBook Pro')).toBeInTheDocument()
+
+    await userEventInstance.click(
+      screen.getByRole('checkbox', { name: '选择全部会话' }),
+    )
+
+    expect(
+      screen.getByRole('checkbox', { name: '选择 MacBook Pro' }),
+    ).toBeChecked()
+    expect(
+      screen.getByRole('checkbox', { name: '选择 iPhone 15' }),
+    ).toBeChecked()
+    expect(
+      screen.getByRole('toolbar', { name: '已选择 2 个会话，可执行批量操作' }),
+    ).toBeInTheDocument()
+
+    await userEventInstance.click(
+      screen.getByRole('button', { name: '撤销会话' }),
+    )
+
+    const dialog = await screen.findByRole('alertdialog')
+
+    expect(
+      within(dialog).getByText(
+        '确定撤销所选的 1 个会话吗？这些设备需要重新登录。',
+      ),
+    ).toBeInTheDocument()
+
+    await userEventInstance.click(
+      within(dialog).getByRole('button', { name: '撤销' }),
+    )
+
+    await waitFor(() =>
+      expect(bulkDeleteAdminSessions).toHaveBeenCalledWith({
+        ids: ['session-remote'],
+      }),
+    )
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith('已撤销 1 个会话。'),
+    )
+    expect(
+      screen.queryByRole('toolbar', { name: /已选择/ }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('uses the server deleted count for the bulk revoke success toast', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    vi.mocked(bulkDeleteAdminSessions).mockResolvedValue({
+      data: { deletedCount: 0 },
+    })
+    renderPage()
+    const userEventInstance = userEvent.setup()
+
+    expect(await screen.findByText('iPhone 15')).toBeInTheDocument()
+
+    await userEventInstance.click(
+      screen.getByRole('checkbox', { name: '选择 iPhone 15' }),
+    )
+    await userEventInstance.click(
+      screen.getByRole('button', { name: '撤销会话' }),
+    )
+
+    const dialog = await screen.findByRole('alertdialog')
+
+    await userEventInstance.click(
+      within(dialog).getByRole('button', { name: '撤销' }),
+    )
+
+    await waitFor(() =>
+      expect(bulkDeleteAdminSessions).toHaveBeenCalledWith({
+        ids: ['session-remote'],
+      }),
+    )
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith('已撤销 0 个会话。'),
+    )
+  })
+
   it('shows an empty state and hides pagination when total is zero', async () => {
     vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
     vi.mocked(listCurrentUserSessions).mockResolvedValue(
@@ -364,7 +507,7 @@ describe('AccountSessionsPage', () => {
     const { container } = renderPage()
 
     expect(await screen.findByText('没有找到会话。')).toBeInTheDocument()
-    expect(screen.getByText('没有找到会话。')).toHaveAttribute('colspan', '6')
+    expect(screen.getByText('没有找到会话。')).toHaveAttribute('colspan', '7')
     expect(
       container.querySelector('[data-slot="data-table-pagination"]'),
     ).toBeNull()

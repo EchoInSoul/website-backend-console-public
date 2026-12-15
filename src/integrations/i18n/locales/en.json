@@ -362,6 +362,8 @@
       "empty": "No sessions found.",
       "currentDevice": "Current device",
       "paginationSummary": "Page {{page}} of {{totalPages}}, total: {{total}}",
+      "selectAll": "Select all sessions",
+      "selectRow": "Select {{device}}",
       "columns": {
         "device": "Device",
         "os": "Operating system",
@@ -398,6 +400,15 @@
         "cancel": "Cancel",
         "success": "Session revoked.",
         "notFound": "This session no longer exists or is unavailable."
+      },
+      "bulk": {
+        "entityName": "sessions",
+        "revoke": "Revoke sessions",
+        "revokeTitle": "Revoke selected sessions?",
+        "revokeDescription": "Revoke {{count}} selected sessions? Those devices will need to sign in again.",
+        "success": "Revoked {{count}} sessions.",
+        "confirm": "Revoke",
+        "cancel": "Cancel"
       },
       "errors": {
         "rateLimited": "Too many requests. Please try again later.",

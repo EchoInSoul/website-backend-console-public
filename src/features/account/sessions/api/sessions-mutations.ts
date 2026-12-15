@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { accountKeys } from '#/integrations/account/account-keys'
 import { normalizeApiError } from '#/integrations/api/api-error'
+import { bulkDeleteAdminSessions } from '#/integrations/api/generated/admin/admin'
 import { deleteCurrentUserSession } from '#/integrations/api/generated/user/user'
 import { sessionsKeys } from './sessions-queries'
 import type { QueryClient } from '@tanstack/react-query'
@@ -33,6 +34,21 @@ export function useDeleteCurrentUserSessionMutation(userId: string | null) {
       }
 
       if (normalizeApiError(error).code === 'SESSION_NOT_FOUND') {
+        await invalidateUserSessionQueries(queryClient, userId)
+      }
+    },
+  })
+}
+
+export function useBulkDeleteCurrentUserSessionsMutation(
+  userId: string | null,
+) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (ids: string[]) => bulkDeleteAdminSessions({ ids }),
+    onSuccess: async () => {
+      if (userId !== null) {
         await invalidateUserSessionQueries(queryClient, userId)
       }
     },

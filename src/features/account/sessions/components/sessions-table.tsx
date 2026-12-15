@@ -10,9 +10,12 @@ import {
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '#/components/shared/dialogs/confirm-dialog'
+import { Button } from '#/components/ui/button'
+import { Checkbox } from '#/components/ui/checkbox'
 import {
   DataTable,
   DataTableBody,
+  DataTableBulkActions,
   DataTableCell,
   DataTableColumnHeader,
   DataTableHead,
@@ -33,7 +36,10 @@ import {
 } from '#/components/ui/table-toolbar'
 import { normalizeApiError } from '#/integrations/api/api-error'
 import { useLocale } from '#/integrations/i18n/use-locale'
-import { useDeleteCurrentUserSessionMutation } from '../api/sessions-mutations'
+import {
+  useBulkDeleteCurrentUserSessionsMutation,
+  useDeleteCurrentUserSessionMutation,
+} from '../api/sessions-mutations'
 import { formatSessionTimestamp } from '../lib/format-session-timestamp'
 import { getSessionsErrorMessageKey } from '../lib/session-errors'
 import { SessionDetailSheet } from './session-detail-sheet'
@@ -86,13 +92,32 @@ export function SessionsTable({
   const { locale } = useLocale()
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const deleteMutation = useDeleteCurrentUserSessionMutation(userId)
+  const bulkDeleteMutation = useBulkDeleteCurrentUserSessionsMutation(userId)
   const revokeLockRef = useRef(false)
+  const bulkRevokeLockRef = useRef(false)
   const [columnVisibility, setColumnVisibility] = useState({
     ipAddress: true,
     expiresAt: false,
   })
   const [revokeTarget, setRevokeTarget] = useState<Session | null>(null)
   const [detailTarget, setDetailTarget] = useState<Session | null>(null)
+  const [bulkRevokeOpen, setBulkRevokeOpen] = useState(false)
+  const selectionKey = `${page}:${sortBy}:${sortOrder}`
+  const [selection, setSelection] = useState<{
+    key: string
+    ids: Set<string>
+  }>(() => ({ key: selectionKey, ids: new Set() }))
+  const selectedIds =
+    selection.key === selectionKey ? selection.ids : new Set<string>()
+  const selectedSessions = data.items.filter((session) =>
+    selectedIds.has(session.id),
+  )
+  const allSelected =
+    data.items.length > 0 && selectedSessions.length === data.items.length
+  const someSelected = selectedSessions.length > 0 && !allSelected
+  const revocableSessions = selectedSessions.filter(
+    (session) => !session.isCurrent,
+  )
 
   const visibleColumnOptions = [
     {
@@ -135,7 +160,7 @@ export function SessionsTable({
 
   const hasSessions = data.total > 0 && data.items.length > 0
   const emptyColSpan =
-    5 + Number(columnVisibility.ipAddress) + Number(columnVisibility.expiresAt)
+    6 + Number(columnVisibility.ipAddress) + Number(columnVisibility.expiresAt)
 
   function handleSort(
     column: SessionsListSortBy,
@@ -157,6 +182,82 @@ export function SessionsTable({
     }
 
     onSortChange('createdAt', 'desc')
+  }
+
+  function updateSelection(updater: (ids: Set<string>) => void) {
+    setSelection((previous) => {
+      const next = new Set(previous.key === selectionKey ? previous.ids : [])
+      updater(next)
+      return { key: selectionKey, ids: next }
+    })
+  }
+
+  function handleToggleAll(checked: boolean) {
+    updateSelection((ids) => {
+      if (checked) {
+        data.items.forEach((session) => ids.add(session.id))
+      } else {
+        ids.clear()
+      }
+    })
+  }
+
+  function handleToggleRow(sessionId: string, checked: boolean) {
+    updateSelection((ids) => {
+      if (checked) {
+        ids.add(sessionId)
+      } else {
+        ids.delete(sessionId)
+      }
+    })
+  }
+
+  function clearSelection() {
+    setSelection({ key: selectionKey, ids: new Set() })
+  }
+
+  async function handleConfirmBulkRevoke() {
+    if (
+      !bulkRevokeOpen ||
+      bulkRevokeLockRef.current ||
+      bulkDeleteMutation.isPending
+    ) {
+      return
+    }
+
+    const ids = revocableSessions.map((session) => session.id)
+
+    if (ids.length === 0) {
+      setBulkRevokeOpen(false)
+      return
+    }
+
+    bulkRevokeLockRef.current = true
+
+    try {
+      const result = await bulkDeleteMutation.mutateAsync(ids)
+      clearSelection()
+      setBulkRevokeOpen(false)
+      toast.success(
+        t('account.sessions.bulk.success', {
+          count: result.data.deletedCount,
+        }),
+      )
+    } catch (error) {
+      const apiError = normalizeApiError(error)
+
+      if (apiError.code === 'AUTH_REQUIRED') {
+        return
+      }
+
+      const messageKey = getSessionsErrorMessageKey(apiError)
+
+      if (messageKey) {
+        toast.info(t(messageKey))
+      }
+    } finally {
+      bulkRevokeLockRef.current = false
+    }
   }
 
   async function handleConfirm() {
@@ -212,6 +313,16 @@ export function SessionsTable({
       <DataTable tableClassName="min-w-[900px]">
         <DataTableHeader>
           <DataTableHeaderRow>
+            <DataTableHead className="w-10">
+              <Checkbox
+                checked={
+                  allSelected ? true : someSelected ? 'indeterminate' : false
+                }
+                onCheckedChange={(checked) => handleToggleAll(checked === true)}
+                aria-label={t('account.sessions.selectAll')}
+                disabled={data.items.length === 0}
+              />
+            </DataTableHead>
             <DataTableHead>
               {t('account.sessions.columns.device')}
             </DataTableHead>
@@ -266,6 +377,17 @@ export function SessionsTable({
           ) : (
             data.items.map((session) => (
               <DataTableRow key={session.id}>
+                <DataTableCell className="w-10">
+                  <Checkbox
+                    checked={selectedIds.has(session.id)}
+                    onCheckedChange={(checked) =>
+                      handleToggleRow(session.id, checked === true)
+                    }
+                    aria-label={t('account.sessions.selectRow', {
+                      device: session.device,
+                    })}
+                  />
+                </DataTableCell>
                 <DataTableCell>
                   <div className="flex min-w-0 items-center gap-2">
                     {getDeviceIcon(session.deviceType)}
@@ -362,6 +484,23 @@ export function SessionsTable({
         />
       ) : null}
 
+      <DataTableBulkActions
+        selectedCount={selectedSessions.length}
+        onClearSelection={clearSelection}
+        entityName={t('account.sessions.bulk.entityName')}
+      >
+        <Button
+          type="button"
+          variant="destructive"
+          size="sm"
+          disabled={revocableSessions.length === 0}
+          onClick={() => setBulkRevokeOpen(true)}
+        >
+          <LogOut className="size-4" />
+          {t('account.sessions.bulk.revoke')}
+        </Button>
+      </DataTableBulkActions>
+
       <SessionDetailSheet
         session={detailTarget}
         open={detailTarget !== null}
@@ -392,6 +531,21 @@ export function SessionsTable({
         destructive
         loading={deleteMutation.isPending}
         onConfirm={handleConfirm}
+      />
+
+      <ConfirmDialog
+        open={bulkRevokeOpen}
+        onOpenChange={setBulkRevokeOpen}
+        title={t('account.sessions.bulk.revokeTitle')}
+        description={t('account.sessions.bulk.revokeDescription', {
+          count: revocableSessions.length,
+        })}
+        confirmText={t('account.sessions.bulk.confirm')}
+        cancelText={t('account.sessions.bulk.cancel')}
+        destructive
+        loading={bulkDeleteMutation.isPending}
+        disabled={revocableSessions.length === 0}
+        onConfirm={handleConfirmBulkRevoke}
       />
     </div>
   )

@@ -362,6 +362,8 @@
       "empty": "没有找到会话。",
       "currentDevice": "当前设备",
       "paginationSummary": "第 {{page}} / {{totalPages}} 页，共 {{total}} 个会话",
+      "selectAll": "选择全部会话",
+      "selectRow": "选择 {{device}}",
       "columns": {
         "device": "设备",
         "os": "操作系统",
@@ -398,6 +400,15 @@
         "cancel": "取消",
         "success": "会话已撤销。",
         "notFound": "该会话已不存在或不可用。"
+      },
+      "bulk": {
+        "entityName": "个会话",
+        "revoke": "撤销会话",
+        "revokeTitle": "撤销所选会话？",
+        "revokeDescription": "确定撤销所选的 {{count}} 个会话吗？这些设备需要重新登录。",
+        "success": "已撤销 {{count}} 个会话。",
+        "confirm": "撤销",
+        "cancel": "取消"
       },
       "errors": {
         "rateLimited": "请求过于频繁，请稍后再试。",
