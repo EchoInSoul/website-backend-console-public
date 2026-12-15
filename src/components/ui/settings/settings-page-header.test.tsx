@@ -44,6 +44,80 @@ describe('SettingsPageHeader', () => {
     expect(right?.contains(left)).toBe(false)
   })
 
+  it('renders only the title when both slots are empty', () => {
+    const { container } = render(
+      <SettingsPageHeader title="安全" left={null} />,
+    )
+
+    expect(screen.getByRole('heading', { level: 1, name: '安全' })).toHaveClass(
+      'select-none',
+    )
+    expect(
+      getSlot(container, 'settings-page-header-layout'),
+    ).not.toBeInTheDocument()
+    expect(container.querySelector('header')?.children).toHaveLength(1)
+  })
+
+  it('renders the description with the title and uses the compact bottom spacing when there are no slots', () => {
+    const { container } = render(
+      <SettingsPageHeader
+        title="会话管理"
+        description="查看并管理已登录此账户的设备。"
+      />,
+    )
+
+    const header = container.querySelector('header')
+    const description = getSlot(container, 'settings-page-header-description')
+
+    expect(header).toHaveClass('mb-8')
+    expect(
+      getSlot(container, 'settings-page-header-heading')?.children,
+    ).toHaveLength(2)
+    expect(description).toBeInTheDocument()
+    expect(description).toHaveTextContent('查看并管理已登录此账户的设备。')
+    expect(description).toHaveClass('text-sm', 'text-muted-foreground')
+  })
+
+  it('uses the large bottom spacing and renders only the slots that have content', () => {
+    const { container, rerender } = render(
+      <SettingsPageHeader
+        title="个人资料"
+        left={<span>主体信息</span>}
+        right={<span>辅助信息</span>}
+      />,
+    )
+
+    expect(container.querySelector('header')).toHaveClass('mb-14')
+
+    rerender(
+      <SettingsPageHeader title="个人资料" right={<span>辅助信息</span>} />,
+    )
+
+    expect(
+      getSlot(container, 'settings-page-header-left-slot'),
+    ).not.toBeInTheDocument()
+    expect(
+      getSlot(container, 'settings-page-header-right-slot'),
+    ).toBeInTheDocument()
+    expect(
+      getSlot(container, 'settings-page-header-layout')?.children,
+    ).toHaveLength(1)
+  })
+
+  it('visually hides the title when titleSrOnly is set', () => {
+    render(
+      <SettingsPageHeader
+        title="个人资料"
+        titleSrOnly
+        left={<span>主体信息</span>}
+      />,
+    )
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: '个人资料' }),
+    ).toHaveClass('sr-only', 'select-none')
+  })
+
   it('does not render an empty right container when right is omitted', () => {
     const { container } = render(
       <SettingsPageHeader title="安全" left={<span>安全信息</span>} />,

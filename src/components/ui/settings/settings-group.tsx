@@ -30,7 +30,10 @@ function SettingsGroup({
       className={cn('space-y-3', className)}
     >
       <div className="space-y-1">
-        <h2 id={headingId} className="text-lg font-semibold text-foreground">
+        <h2
+          id={headingId}
+          className="text-lg font-medium text-foreground select-none"
+        >
           {title}
         </h2>
         {hasDescription ? (

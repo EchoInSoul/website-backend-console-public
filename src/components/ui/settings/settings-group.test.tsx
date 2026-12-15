@@ -26,7 +26,7 @@ describe('SettingsGroup', () => {
         level: 2,
         name: 'Personal settings',
       }),
-    ).toBeInTheDocument()
+    ).toHaveClass('font-medium', 'select-none')
     expect(screen.getByText('Settings content')).toBeInTheDocument()
   })
 
