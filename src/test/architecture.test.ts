@@ -72,7 +72,9 @@ describe('architecture guard', () => {
         'src/features/auth/index.ts',
         'src/features/auth/pages/login-page.ts',
         'src/features/projects/index.ts',
+        'src/features/account/sessions/pages/index.ts',
         'src/routes/login.ts',
+        'src/routes/nested-pages-public.ts',
         'src/features/auth/components/login-form.ts',
       ])
 
@@ -83,7 +85,9 @@ describe('architecture guard', () => {
         'src/features/auth/index.ts',
         'src/features/auth/pages/login-page.ts',
         'src/features/projects/index.ts',
+        'src/features/account/sessions/pages/index.ts',
         'src/routes/login.ts',
+        'src/routes/nested-pages-public.ts',
         'src/features/auth/components/login-form.ts',
       ]) {
         expect(architectureErrors(results, file), file).toHaveLength(0)
@@ -97,6 +101,7 @@ describe('architecture guard', () => {
     () => {
       const cases = [
         'src/routes/deep-feature.ts',
+        'src/routes/nested-pages-deep.ts',
         'src/features/auth/components/cross-feature.ts',
         'src/features/auth/components/cross-relative.ts',
         'src/features/auth/components/forbidden-export.ts',

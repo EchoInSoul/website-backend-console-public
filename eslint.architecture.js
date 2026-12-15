@@ -13,6 +13,7 @@ export function createArchitectureZones(featureNames) {
   const publicIndexes = [
     './src/features/*/index.ts',
     './src/features/*/*/index.ts',
+    './src/features/*/*/pages/index.ts',
   ]
 
   const featureZones = features.map((feature) => ({
