@@ -245,6 +245,17 @@
         "cancel": "取消",
         "success": "账户已删除。"
       },
+      "avatar": {
+        "change": "更换头像",
+        "selectFile": "选择头像文件",
+        "remove": "移除头像",
+        "saved": "头像已更新。",
+        "removed": "头像已移除。",
+        "tooLarge": "图片大小不能超过 2 MiB。",
+        "invalidType": "请选择 JPEG、PNG、GIF 或 WebP 图片。",
+        "removeConfirmTitle": "移除用户头像？",
+        "removeConfirmDescription": "确定要移除该用户的头像吗？"
+      },
       "bulk": {
         "entityName": "个用户",
         "status": "修改状态",
@@ -270,7 +281,16 @@
         "csrfFailed": "安全校验失败，请刷新页面后重试。",
         "rateLimited": "操作过于频繁，请稍后再试。",
         "serviceUnavailable": "服务暂不可用，请稍后重试。",
-        "requestFailed": "请求失败，请稍后重试。"
+        "requestFailed": "请求失败，请稍后重试。",
+        "avatarInvalid": "所选头像不可用，请重新选择并上传有效图片。",
+        "avatarConflict": "头像已在其他位置更新，请刷新资料后重试。",
+        "avatarFileRequired": "请选择有效的图片文件。",
+        "avatarInvalidRequest": "上传请求失败，请重试。",
+        "avatarTooLarge": "图片超过服务端允许的大小。",
+        "avatarInvalidType": "请选择 JPEG、PNG、GIF 或 WebP 图片。",
+        "avatarContentMismatch": "文件内容与图片类型不匹配，请选择真实图片。",
+        "avatarInvalidImage": "图片无法读取或尺寸不受支持，请重新导出或选择图片。",
+        "avatarIncomplete": "上传请求不完整，请重试。"
       }
     }
   },

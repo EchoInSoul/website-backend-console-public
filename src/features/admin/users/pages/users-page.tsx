@@ -383,6 +383,7 @@ export function UsersPage({
       <UserCreateDialog open={createOpen} onOpenChange={setCreateOpen} />
       <UserDetailSheet
         userId={detailUserId}
+        currentUserId={currentUser?.id}
         open={detailUserId !== null}
         onOpenChange={(open) => {
           if (!open) {

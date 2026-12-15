@@ -10,6 +10,22 @@ const USER_ERROR_KEYS: Readonly<Record<string, string>> = {
   CSRF_TOKEN_INVALID: 'admin.users.errors.csrfFailed',
   RATE_LIMITED: 'admin.users.errors.rateLimited',
   DATABASE_UNAVAILABLE: 'admin.users.errors.serviceUnavailable',
+  AVATAR_INVALID: 'admin.users.errors.avatarInvalid',
+  AVATAR_CONFLICT: 'admin.users.errors.avatarConflict',
+  MEDIA_FILE_REQUIRED: 'admin.users.errors.avatarFileRequired',
+  MEDIA_INVALID_MULTIPART: 'admin.users.errors.avatarInvalidRequest',
+  MEDIA_FILE_TOO_LARGE: 'admin.users.errors.avatarTooLarge',
+  MEDIA_REQUEST_TOO_LARGE: 'admin.users.errors.avatarTooLarge',
+  MEDIA_UNSUPPORTED_EXTENSION: 'admin.users.errors.avatarInvalidType',
+  MEDIA_UNSUPPORTED_MIME_TYPE: 'admin.users.errors.avatarInvalidType',
+  MEDIA_MIME_MISMATCH: 'admin.users.errors.avatarContentMismatch',
+  MEDIA_CONTENT_MISMATCH: 'admin.users.errors.avatarContentMismatch',
+  UNSUPPORTED_MEDIA_TYPE: 'admin.users.errors.avatarInvalidRequest',
+  MEDIA_IMAGE_METADATA_INVALID: 'admin.users.errors.avatarInvalidImage',
+  MEDIA_IMAGE_DIMENSIONS_INVALID: 'admin.users.errors.avatarInvalidImage',
+  MEDIA_CONTENT_LENGTH_REQUIRED: 'admin.users.errors.avatarIncomplete',
+  MEDIA_UNAVAILABLE: 'admin.users.errors.serviceUnavailable',
+  MEDIA_STORAGE_WRITE_FAILED: 'admin.users.errors.serviceUnavailable',
 }
 
 export type AdminUserFormField =

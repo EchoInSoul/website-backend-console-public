@@ -16,12 +16,14 @@ import {
   bulkUpdateAdminUserStatus,
   createAdminUser,
   deleteAdminUser,
+  deleteAdminUserAvatar,
   getAdminUser,
   listAdminUsers,
   resetAdminUserPassword,
   updateAdminUserProfile,
   updateAdminUserRole,
   updateAdminUserStatus,
+  uploadAdminUserAvatar,
 } from '#/integrations/api/generated/admin/admin'
 import { currentUserQueryOptions } from '#/features/auth'
 import { initI18n } from '#/integrations/i18n/i18n'
@@ -40,12 +42,14 @@ vi.mock('#/integrations/api/generated/admin/admin', () => ({
   bulkUpdateAdminUserStatus: vi.fn(),
   createAdminUser: vi.fn(),
   deleteAdminUser: vi.fn(),
+  deleteAdminUserAvatar: vi.fn(),
   getAdminUser: vi.fn(),
   listAdminUsers: vi.fn(),
   resetAdminUserPassword: vi.fn(),
   updateAdminUserProfile: vi.fn(),
   updateAdminUserRole: vi.fn(),
   updateAdminUserStatus: vi.fn(),
+  uploadAdminUserAvatar: vi.fn(),
 }))
 
 vi.mock('sonner', () => ({
@@ -533,6 +537,129 @@ describe('UsersPage', () => {
       await within(sheet).findByText('neo@example.com'),
     ).toBeInTheDocument()
     expect(getAdminUser).toHaveBeenCalledTimes(2)
+  })
+
+  it('uploads and removes another user avatar from the detail sheet', async () => {
+    const avatarUser: User = {
+      ...regularUser,
+      avatar: { mediaId: 'media-1', url: '/storage/avatars/neo.png' },
+    }
+    const updatedUser: User = {
+      ...avatarUser,
+      avatar: { mediaId: 'media-2', url: '/storage/avatars/neo-new.png' },
+    }
+    vi.mocked(listAdminUsers).mockResolvedValue(listResponse())
+    vi.mocked(getAdminUser).mockResolvedValue(userResponse(avatarUser))
+    vi.mocked(uploadAdminUserAvatar).mockResolvedValue(
+      userResponse(updatedUser),
+    )
+    vi.mocked(deleteAdminUserAvatar).mockResolvedValue(undefined)
+    const file = new File(['avatar'], 'avatar.png', { type: 'image/png' })
+    const user = userEvent.setup()
+
+    renderPage()
+    await screen.findByText('neo@example.com')
+    await user.click(
+      screen.getByRole('button', { name: '打开 Neo 的用户操作菜单' }),
+    )
+    await user.click(await screen.findByRole('menuitem', { name: '查看详情' }))
+
+    const sheet = await screen.findByRole('dialog')
+    await within(sheet).findByText('neo@example.com')
+
+    fireEvent.change(within(sheet).getByLabelText('选择头像文件'), {
+      target: { files: [file] },
+    })
+
+    await waitFor(() =>
+      expect(uploadAdminUserAvatar).toHaveBeenCalledWith(regularUser.id, {
+        file,
+      }),
+    )
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith('头像已更新。'),
+    )
+
+    await user.click(within(sheet).getByRole('button', { name: '移除头像' }))
+    const confirmation = await screen.findByRole('alertdialog')
+    await user.click(
+      within(confirmation).getByRole('button', { name: '移除头像' }),
+    )
+
+    await waitFor(() =>
+      expect(deleteAdminUserAvatar).toHaveBeenCalledWith(regularUser.id),
+    )
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith('头像已移除。'),
+    )
+  })
+
+  it('validates admin avatar files before upload', async () => {
+    const avatarUser: User = {
+      ...regularUser,
+      avatar: { mediaId: 'media-1', url: '/storage/avatars/neo.png' },
+    }
+    vi.mocked(listAdminUsers).mockResolvedValue(listResponse())
+    vi.mocked(getAdminUser).mockResolvedValue(userResponse(avatarUser))
+    const user = userEvent.setup()
+
+    renderPage()
+    await screen.findByText('neo@example.com')
+    await user.click(
+      screen.getByRole('button', { name: '打开 Neo 的用户操作菜单' }),
+    )
+    await user.click(await screen.findByRole('menuitem', { name: '查看详情' }))
+    const sheet = await screen.findByRole('dialog')
+    await within(sheet).findByText('neo@example.com')
+    const fileInput = within(sheet).getByLabelText('选择头像文件')
+
+    fireEvent.change(fileInput, {
+      target: {
+        files: [new File(['x'], 'avatar.txt', { type: 'text/plain' })],
+      },
+    })
+    await waitFor(() =>
+      expect(toast.info).toHaveBeenCalledWith(
+        '请选择 JPEG、PNG、GIF 或 WebP 图片。',
+      ),
+    )
+
+    const oversized = new File(
+      [new Uint8Array(2 * 1024 * 1024 + 1)],
+      'oversized.png',
+      { type: 'image/png' },
+    )
+    fireEvent.change(fileInput, { target: { files: [oversized] } })
+    await waitFor(() =>
+      expect(toast.info).toHaveBeenCalledWith('图片大小不能超过 2 MiB。'),
+    )
+    expect(uploadAdminUserAvatar).not.toHaveBeenCalled()
+  })
+
+  it('hides avatar actions for the current user in the detail sheet', async () => {
+    vi.mocked(listAdminUsers).mockResolvedValue(
+      listResponse({ items: [currentAdmin], total: 1 }),
+    )
+    vi.mocked(getAdminUser).mockResolvedValue(userResponse(currentAdmin))
+    const user = userEvent.setup()
+
+    renderPage()
+    await screen.findByText('current-admin@example.com')
+    await user.click(
+      screen.getByRole('button', {
+        name: '打开 Current Admin 的用户操作菜单',
+      }),
+    )
+    await user.click(await screen.findByRole('menuitem', { name: '查看详情' }))
+    const sheet = await screen.findByRole('dialog')
+    await within(sheet).findByText('current-admin@example.com')
+
+    expect(
+      within(sheet).queryByRole('button', { name: '更换头像' }),
+    ).not.toBeInTheDocument()
+    expect(
+      within(sheet).queryByRole('button', { name: '移除头像' }),
+    ).not.toBeInTheDocument()
   })
 
   it('creates a user with selectable role and initial status', async () => {

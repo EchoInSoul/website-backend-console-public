@@ -6,21 +6,25 @@ import {
   bulkUpdateAdminUserStatus,
   createAdminUser,
   deleteAdminUser,
+  deleteAdminUserAvatar,
   resetAdminUserPassword,
   updateAdminUserProfile,
   updateAdminUserRole,
   updateAdminUserStatus,
+  uploadAdminUserAvatar,
 } from '#/integrations/api/generated/admin/admin'
 import { adminUsersKeys } from './users-queries'
 import {
   useBulkDeleteAdminUsersMutation,
   useBulkUpdateAdminUserStatusMutation,
   useCreateAdminUserMutation,
+  useDeleteAdminUserAvatarMutation,
   useDeleteAdminUserMutation,
   useResetAdminUserPasswordMutation,
   useUpdateAdminUserProfileMutation,
   useUpdateAdminUserRoleMutation,
   useUpdateAdminUserStatusMutation,
+  useUploadAdminUserAvatarMutation,
 } from './users-mutations'
 import type { ReactNode } from 'react'
 import type { User, UserDataResponse } from '#/integrations/api/generated/model'
@@ -30,10 +34,12 @@ vi.mock('#/integrations/api/generated/admin/admin', () => ({
   bulkUpdateAdminUserStatus: vi.fn(),
   createAdminUser: vi.fn(),
   deleteAdminUser: vi.fn(),
+  deleteAdminUserAvatar: vi.fn(),
   resetAdminUserPassword: vi.fn(),
   updateAdminUserProfile: vi.fn(),
   updateAdminUserRole: vi.fn(),
   updateAdminUserStatus: vi.fn(),
+  uploadAdminUserAvatar: vi.fn(),
 }))
 
 const user: User = {
@@ -126,6 +132,38 @@ describe('admin user mutations', () => {
     expect(updateAdminUserProfile).toHaveBeenCalledWith(user.id, {
       nickname: 'Neo Updated',
     })
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: adminUsersKeys.detail(user.id),
+    })
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: adminUsersKeys.lists(),
+    })
+  })
+
+  it('uploads and deletes a target user avatar and invalidates affected queries', async () => {
+    const updatedUser: User = {
+      ...user,
+      avatar: { mediaId: 'media-1', url: '/storage/avatars/new.png' },
+    }
+    vi.mocked(uploadAdminUserAvatar).mockResolvedValue({ data: updatedUser })
+    vi.mocked(deleteAdminUserAvatar).mockResolvedValue(undefined)
+    const file = new File(['avatar'], 'avatar.png', { type: 'image/png' })
+    const { queryClient, Wrapper } = createWrapper()
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
+    const uploadHook = renderHook(() => useUploadAdminUserAvatarMutation(), {
+      wrapper: Wrapper,
+    })
+    const deleteHook = renderHook(() => useDeleteAdminUserAvatarMutation(), {
+      wrapper: Wrapper,
+    })
+
+    await act(() =>
+      uploadHook.result.current.mutateAsync({ userId: user.id, file }),
+    )
+    await act(() => deleteHook.result.current.mutateAsync(user.id))
+
+    expect(uploadAdminUserAvatar).toHaveBeenCalledWith(user.id, { file })
+    expect(deleteAdminUserAvatar).toHaveBeenCalledWith(user.id)
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: adminUsersKeys.detail(user.id),
     })

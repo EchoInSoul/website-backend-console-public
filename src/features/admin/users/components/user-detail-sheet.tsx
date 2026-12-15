@@ -14,10 +14,12 @@ import { formatUserTimestamp } from '../lib/format-user-timestamp'
 import { getRoleLabelKey, getStatusLabelKey } from '../lib/user-display'
 import { getUsersErrorMessageKey } from '../lib/user-errors'
 import { UserAvatar } from './user-avatar'
+import { UserAvatarActions } from './user-avatar-actions'
 import type { ReactNode } from 'react'
 
 type UserDetailSheetProps = {
   readonly userId: string | null
+  readonly currentUserId?: string
   readonly open: boolean
   readonly onOpenChange: (open: boolean) => void
 }
@@ -39,6 +41,7 @@ function DetailField({
 
 export function UserDetailSheet({
   userId,
+  currentUserId,
   open,
   onOpenChange,
 }: UserDetailSheetProps) {
@@ -94,19 +97,27 @@ export function UserDetailSheet({
 
     content = (
       <div className="flex flex-col gap-6">
-        <div className="flex items-center gap-3 border-b pb-4">
-          <UserAvatar
-            avatar={user.avatar}
-            alt={t('admin.users.detail.fields.avatar')}
-            className="size-12"
-            iconClassName="size-6"
-          />
-          <div className="min-w-0">
-            <p className="truncate font-medium">{user.nickname}</p>
-            <p className="truncate text-sm text-muted-foreground">
-              @{user.username}
-            </p>
+        <div className="flex flex-col gap-3 border-b pb-4">
+          <div className="flex items-center gap-3">
+            <UserAvatar
+              avatar={user.avatar}
+              alt={t('admin.users.detail.fields.avatar')}
+              className="size-12"
+              iconClassName="size-6"
+            />
+            <div className="min-w-0">
+              <p className="truncate font-medium">{user.nickname}</p>
+              <p className="truncate text-sm text-muted-foreground">
+                @{user.username}
+              </p>
+            </div>
           </div>
+          {currentUserId !== undefined && user.id !== currentUserId ? (
+            <UserAvatarActions
+              userId={user.id}
+              hasAvatar={user.avatar !== null}
+            />
+          ) : null}
         </div>
 
         <dl className="grid gap-4">

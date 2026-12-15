@@ -245,6 +245,17 @@
         "cancel": "Cancel",
         "success": "Account deleted."
       },
+      "avatar": {
+        "change": "Change avatar",
+        "selectFile": "Select avatar file",
+        "remove": "Remove avatar",
+        "saved": "Avatar updated.",
+        "removed": "Avatar removed.",
+        "tooLarge": "Image must be 2 MiB or smaller.",
+        "invalidType": "Choose a JPEG, PNG, GIF or WebP image.",
+        "removeConfirmTitle": "Remove user avatar?",
+        "removeConfirmDescription": "Are you sure you want to remove this user's avatar?"
+      },
       "bulk": {
         "entityName": "users",
         "status": "Change status",
@@ -270,7 +281,16 @@
         "csrfFailed": "Security verification failed. Please refresh the page and try again.",
         "rateLimited": "Too many requests. Please try again later.",
         "serviceUnavailable": "Service temporarily unavailable. Please try again later.",
-        "requestFailed": "Request failed. Please try again."
+        "requestFailed": "Request failed. Please try again.",
+        "avatarInvalid": "The selected avatar is unavailable. Please choose and upload a valid image.",
+        "avatarConflict": "Avatar was updated elsewhere. Refresh the user and try again.",
+        "avatarFileRequired": "Please choose a valid image file.",
+        "avatarInvalidRequest": "Upload request failed. Please try again.",
+        "avatarTooLarge": "Image exceeds the server size limit.",
+        "avatarInvalidType": "Choose a JPEG, PNG, GIF or WebP image.",
+        "avatarContentMismatch": "File contents do not match the image type. Choose a real image.",
+        "avatarInvalidImage": "Image cannot be read or has unsupported dimensions. Choose another image.",
+        "avatarIncomplete": "Upload request is incomplete. Please try again."
       }
     }
   },

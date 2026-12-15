@@ -5,10 +5,12 @@ import {
   bulkUpdateAdminUserStatus,
   createAdminUser,
   deleteAdminUser,
+  deleteAdminUserAvatar,
   resetAdminUserPassword,
   updateAdminUserProfile,
   updateAdminUserRole,
   updateAdminUserStatus,
+  uploadAdminUserAvatar,
 } from '#/integrations/api/generated/admin/admin'
 import { adminUsersKeys } from './users-queries'
 import type { QueryClient } from '@tanstack/react-query'
@@ -67,6 +69,46 @@ export function useCreateAdminUserMutation() {
     },
     onSuccess: async () => {
       await invalidateUsersLists(queryClient)
+    },
+  })
+}
+
+export function useUploadAdminUserAvatarMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async ({
+      userId,
+      file,
+    }: {
+      userId: string
+      file: File
+    }): Promise<User> => {
+      const response = await uploadAdminUserAvatar(userId, { file })
+
+      return response.data
+    },
+    onSuccess: async (_user, variables) => {
+      await invalidateAdminUserQueries(queryClient, variables.userId)
+    },
+    onError: async (error, variables) => {
+      await invalidateWhenUserNotFound(queryClient, error, variables.userId)
+    },
+  })
+}
+
+export function useDeleteAdminUserAvatarMutation() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (userId: string): Promise<void> => {
+      await deleteAdminUserAvatar(userId)
+    },
+    onSuccess: async (_data, userId) => {
+      await invalidateAdminUserQueries(queryClient, userId)
+    },
+    onError: async (error, userId) => {
+      await invalidateWhenUserNotFound(queryClient, error, userId)
     },
   })
 }
