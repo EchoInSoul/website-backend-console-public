@@ -78,7 +78,7 @@ export function ProfileSettingsPage() {
           <SettingsPageHeaderLeft
             className="gap-[18px] sm:gap-[18px]"
             media={
-              <Avatar aria-hidden="true" className="size-[92px]">
+              <Avatar aria-hidden="true" className="size-[92px] select-none">
                 {avatarUrl ? (
                   <AvatarImage src={avatarUrl} alt="" draggable={false} />
                 ) : null}
@@ -91,7 +91,7 @@ export function ProfileSettingsPage() {
             description={description}
             meta={meta}
             contentClassName="space-y-[5px]"
-            headingClassName="text-xl font-semibold leading-tight"
+            headingClassName="text-xl font-semibold leading-tight select-none"
             descriptionClassName="text-base leading-normal"
             metaClassName="text-base leading-normal text-muted-foreground"
           />
@@ -104,7 +104,7 @@ export function ProfileSettingsPage() {
               description={sessionsDescription}
               className="gap-3"
               iconClassName="flex size-8 items-center justify-center text-foreground [&>svg]:size-7 @3xl/settings-page-header:[&>svg]:size-7"
-              titleClassName="text-sm font-normal @3xl/settings-page-header:text-sm"
+              titleClassName="text-sm font-normal select-none @3xl/settings-page-header:text-sm"
               descriptionClassName="text-xs leading-normal @3xl/settings-page-header:text-xs"
             />
             <SettingsPageHeaderRightItem
@@ -113,7 +113,7 @@ export function ProfileSettingsPage() {
               description={activityDescription}
               className="gap-3"
               iconClassName="flex size-8 items-center justify-center text-foreground [&>svg]:size-7 @3xl/settings-page-header:[&>svg]:size-7"
-              titleClassName="text-sm font-normal @3xl/settings-page-header:text-sm"
+              titleClassName="text-sm font-normal select-none @3xl/settings-page-header:text-sm"
               descriptionClassName="text-xs leading-normal @3xl/settings-page-header:text-xs"
             />
           </SettingsPageHeaderRight>

@@ -84,6 +84,12 @@ describe('SettingsCard', () => {
       }),
     ).toBeInTheDocument()
     expect(screen.getByText('Profile fields')).toBeInTheDocument()
+    expect(
+      document.querySelector('[data-slot="settings-card-title"]'),
+    ).toHaveClass('select-none')
+    expect(
+      document.querySelector('[data-slot="settings-card-description"]'),
+    ).not.toHaveClass('select-none')
   })
 
   it('renders the heading level selected by the caller', () => {

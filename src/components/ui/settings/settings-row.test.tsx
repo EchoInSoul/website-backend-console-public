@@ -90,6 +90,12 @@ describe('SettingsRow', () => {
         .getByText('Mail notifications')
         .closest('[data-slot="settings-row"]'),
     ).toHaveAttribute('data-slot', 'settings-row')
+    expect(
+      document.querySelector('[data-slot="settings-row-title"]'),
+    ).toHaveClass('select-none')
+    expect(
+      document.querySelector('[data-slot="settings-row-description"]'),
+    ).not.toHaveClass('select-none')
   })
 
   it('does not hide meaningful media content automatically', () => {

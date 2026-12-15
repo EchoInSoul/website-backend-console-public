@@ -301,7 +301,10 @@ function SettingsRowTitle({ className, id, ...props }: SettingsRowTitleProps) {
     <span
       id={textIds?.titleId ?? id}
       data-slot="settings-row-title"
-      className={cn('text-base leading-6 text-foreground', className)}
+      className={cn(
+        'text-base leading-6 text-foreground select-none',
+        className,
+      )}
       {...props}
     />
   )
