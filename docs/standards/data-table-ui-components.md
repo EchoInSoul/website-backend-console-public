@@ -1,6 +1,6 @@
 # 表格与 DataTable UI 组件规范
 
-> **状态：** 基础 Table、工具栏、旧组合式 DataTable UI 与 TanStackDataTable（TanStack Table V9）入口均已实现；演示页面已移除。
+> **状态：** 基础 Table、工具栏、TanStackDataTable（TanStack Table V9）与共享表格 UI 已实现；旧 children 组合式 DataTable API 已移除；演示页面已移除。
 >
 > **适用范围：** Console 中不包含业务领域语义的列表与数据表格 UI。
 >
@@ -10,15 +10,15 @@
 
 ## 1. 目标与核心边界
 
-本组件集合包含两种并存入口：
+本组件集合以 **`TanStackDataTable` 统一入口** 为核心，并保留一组无业务语义的共享表格 UI 组件：
 
-- **旧 `DataTable` 组合入口**：负责基础 HTML 表格结构、工具栏、通用外观和回调接口，不是数据表格引擎，也不是业务列表实现。其公开 API 保持兼容，继续服务尚未迁移的页面（例如会话管理）。
-- **新 `TanStackDataTable` 统一入口**：基于 TanStack Table V9 无头引擎，封装项目列定义、行选择、列显隐和服务端分页；不包含业务领域语义、API 请求或业务弹窗。
+- **`TanStackDataTable`**：基于 TanStack Table V9 无头引擎，封装项目列定义、行选择、列显隐、服务端分页和服务端排序；不包含业务领域语义、API 请求或业务弹窗。
+- **共享表格 UI 组件**：`DataTableColumnHeader`、`DataTableViewOptions`、`DataTableBulkActions`、`DataTableRowActions`、`DataTablePagination`；由 `TanStackDataTable` 内部或业务列/工具栏按需使用。
+- **旧 children 组合式 `DataTable` API** 已移除；表格结构由 `TanStackDataTable` 直接使用基础 Table 原语渲染。
 
 必须保持以下分工：
 
-- 旧 `DataTable` 组合组件继续只负责结构、样式、通用交互外观及明确的回调接口；不接管 TanStack Table 状态。
-- `TanStackDataTable` 负责数据模型和通用表格状态：列可见性、当前页行选择和服务端分页；不请求 API、不管理路由查询状态和业务动作。
+- `TanStackDataTable` 负责数据模型和通用表格状态：列可见性、当前页行选择、服务端分页和服务端排序；不请求 API、不管理路由查询状态和业务动作。
 - 业务页面负责业务数据、列内容、行操作、批量操作、业务权限和业务弹窗；搜索关键字、状态筛选、排序等影响 URL/后端请求的状态继续由 Router Search Params 与 TanStack Query 管理。
 - 数据请求、服务端排序、服务端筛选、缓存和 API 错误处理属于 Feature / 数据层，不属于 `components/ui`。
 - 通用组件不得内置用户、文章、媒体等领域数据、列名、权限或业务操作。
@@ -30,22 +30,20 @@
 ```text
 业务页面 / Feature
   ├── 业务数据与列定义
-  ├── 排序 / 选择 / 列显隐 / 分页状态
-  └── 搜索筛选和业务动作
+  ├── 搜索筛选和业务动作
+  └── URL 排序/分页参数与相关回调
           │
           ▼
-DataTable 功能组件
-  ├── DataTableColumnHeader
-  ├── DataTableViewOptions
-  ├── DataTableBulkActions
-  ├── DataTableRowActions
-  └── DataTablePagination
-          │
-          ▼
-DataTable 结构组合层
-  ├── DataTable
-  ├── DataTableHeader / DataTableHeaderRow / DataTableHead
-  └── DataTableBody / DataTableRow / DataTableCell
+TanStackDataTable（V9）
+  ├── 列定义与稳定行 ID
+  ├── 列显隐 / 当前页行选择 / 服务端分页 / 服务端排序状态
+  ├── 基础 Table 原语独立渲染表格结构
+  └── 复用共享表格 UI：
+      ├── DataTableColumnHeader
+      ├── DataTableBulkActions
+      ├── DataTablePagination
+      ├── DataTableViewOptions（由业务通过 renderColumnOptions 传入）
+      └── DataTableRowActions（由业务列定义使用）
           │
           ▼
 基础 UI 层
@@ -55,20 +53,7 @@ DataTable 结构组合层
   └── Input
 ```
 
-搜索筛选工具栏 `TableToolbar` 是与 DataTable 并列的组合组件，不是 DataTable 内部状态管理器。
-
-`TanStackDataTable` 与旧结构组合层并存：
-
-```text
-业务页面 / Feature
-  ├── 旧方式：DataTable 结构组合 + 页面维护选择/列显隐/分页
-  │       └── 旧 DataTable 功能组件保持不变
-  └── 新方式：TanStackDataTable（V9）+ 页面提供列定义/业务动作
-          │
-          ▼
-       TanStackDataTable 内部唯一维护列显隐、当前页行选择、服务端分页；
-       复用旧 DataTable 结构组件、DataTablePagination、DataTableBulkActions
-```
+搜索筛选工具栏 `TableToolbar` 是与 `TanStackDataTable` 并列的组合组件，不是表格内部状态管理器。
 
 ## 3. 基础 Table 组件
 
@@ -101,23 +86,25 @@ DataTable 结构组合层
 
 工具栏只提供排版和输入控件外壳。搜索行为、筛选选项、按钮文案、`aria-label`、placeholder 和动作回调都必须由调用页面提供。
 
-## 5. DataTable 结构组合层
+## 5. 表格结构渲染
 
-文件：`src/components/ui/data-table/data-table.tsx`
+旧 children 组合式 `DataTable` / `DataTableHeader` / `DataTableBody` / `DataTableRow` / `DataTableHead` / `DataTableCell` API 已移除。
 
-| 导出                 | 职责               | 默认表现                                                                      |
-| -------------------- | ------------------ | ----------------------------------------------------------------------------- |
-| `DataTable`          | 外层边框与圆角容器 | `overflow-hidden rounded-md border`；可分别传 `className` 与 `tableClassName` |
-| `DataTableHeader`    | 表头区域           | 透传 TableHeader 属性                                                         |
-| `DataTableHeaderRow` | 表头行             | 不设置固定高度，继承 TableHead 默认 `h-10`（40px）                            |
-| `DataTableHead`      | 表头单元格         | 默认背景、水平内边距和行悬停背景；支持 `sortDirection` 设置排序语义           |
-| `DataTableBody`      | 数据主体           | 透传 TableBody 属性                                                           |
-| `DataTableRow`       | 数据行             | 最小高度 `h-11`（44px），内容更高时自然撑开；单元格 `px-3 py-1.5`             |
-| `DataTableCell`      | 数据单元格         | 默认背景、内边距和行悬停背景                                                  |
+表格结构由 `TanStackDataTable` 直接使用基础 Table 原语渲染，保留原有视觉约定：
 
-这些组件是基础 Table 的样式组合，不管理列和行的数据模型。调用方可通过原生属性和 `className` 覆盖局部样式。
+- 外层容器：`data-slot="data-table"`、`overflow-hidden rounded-md border`，支持 `className` 与 `tableClassName`；
+- 表头行：在基础 `TableRow` 上叠加 `group/row`；
+- 表头单元格：在基础 `TableHead` 上叠加 `bg-background px-3 group-hover/row:bg-muted`；
+- 数据行：在基础 `TableRow` 上叠加 `group/row h-11`；
+- 数据单元格：在基础 `TableCell` 上叠加 `bg-background px-3 py-1.5 group-hover/row:bg-muted`；
+- 空状态单元格沿用 `colSpan = 当前可见列数` 和 `h-24 text-center text-muted-foreground`。
 
-`DataTableHead` 的 `sortDirection` 可选值为 `asc`、`desc` 或 `false`：分别映射为 `aria-sort="ascending"`、`aria-sort="descending"` 和 `aria-sort="none"`。省略该属性时不输出 `aria-sort`，适用于不参与排序的列头。排序列应由调用方同时把同一列的排序状态传给 `DataTableHead` 和 `DataTableColumnHeader`，确保表头语义与可见图标一致。
+排序语义由 `TanStackDataTable` 统一映射到基础 `TableHead` 的 `aria-sort`：
+
+- 可排序列为 `asc` → `aria-sort="ascending"`；
+- 可排序列为 `desc` → `aria-sort="descending"`；
+- 可排序列未激活 → `aria-sort="none"`；
+- 不可排序列不输出 `aria-sort`。
 
 ## 6. DataTable 功能组件
 
@@ -141,7 +128,7 @@ DataTable 结构组合层
 
 图标状态：未排序使用双向尖括号，升序使用向上尖括号，降序使用向下尖括号。
 
-组件只发出排序意图，不比较行数据、不维护排序状态。调用方负责计算并传回 `sortDirection`；并将对应方向传入外层 `DataTableHead` 的 `sortDirection`，使 `<th>` 正确暴露 `aria-sort`。
+组件只发出排序意图，不比较行数据、不维护排序状态。`TanStackDataTable` 将同一列的排序状态同时传给 `DataTableColumnHeader` 和外层基础 `TableHead` 的 `aria-sort`，确保表头语义与可见图标一致。
 
 ### 6.2 `DataTableViewOptions`
 
@@ -292,13 +279,6 @@ DataTable 组件由 `src/components/ui/data-table/index.ts` 统一导出：
 
 ```tsx
 import {
-  DataTable,
-  DataTableHeader,
-  DataTableHeaderRow,
-  DataTableHead,
-  DataTableBody,
-  DataTableRow,
-  DataTableCell,
   DataTableColumnHeader,
   DataTableViewOptions,
   DataTableBulkActions,
@@ -319,7 +299,6 @@ src/components/ui/
 ├── table-toolbar.tsx
 └── data-table/
     ├── index.ts
-    ├── data-table.tsx
     ├── data-table-column-header.tsx
     ├── data-table-view-options.tsx
     ├── data-table-bulk-actions.tsx
@@ -335,69 +314,28 @@ src/components/ui/
 
 ## 9. 典型组合方式
 
-下面仅展示职责组合，数据、列和状态由页面提供：
+搜索筛选工具栏由业务页面组合 `TableToolbar` 与自己的搜索/筛选控件；表格主体统一使用 `TanStackDataTable`：
 
 ```tsx
 <TableToolbar>
   <TableToolbarGroup>
-    <TableSearch aria-label={t('users.search.label')} placeholder={t('users.search.placeholder')} />
+    <TableSearch
+      aria-label={t('users.search.label')}
+      placeholder={t('users.search.placeholder')}
+    />
     <TableFilters aria-label={t('users.filters.label')}>
       {/* 页面自己的筛选控件 */}
     </TableFilters>
   </TableToolbarGroup>
   <TableToolbarActions>
-    <DataTableViewOptions
-      columns={columnOptions}
-      onColumnVisibilityChange={handleColumnVisibilityChange}
-    />
+    <Button type="button" onClick={onCreate}>
+      {t('admin.users.actions.create')}
+    </Button>
   </TableToolbarActions>
 </TableToolbar>
-
-<DataTable>
-  <DataTableHeader>
-    <DataTableHeaderRow>
-      <DataTableHead>
-        <DataTableColumnHeader
-          title={t('users.columns.name')}
-          sortDirection={sorting.name}
-          onSort={handleNameSort}
-        />
-      </DataTableHead>
-    </DataTableHeaderRow>
-  </DataTableHeader>
-  <DataTableBody>
-    {rows.map((row) => (
-      <DataTableRow key={row.id}>
-        <DataTableCell>{row.name}</DataTableCell>
-        <DataTableCell>
-          <DataTableRowActions label={t('users.rowActions', { name: row.name })}>
-            {/* 页面自己的菜单项 */}
-          </DataTableRowActions>
-        </DataTableCell>
-      </DataTableRow>
-    ))}
-  </DataTableBody>
-</DataTable>
-
-<DataTablePagination
-  currentPage={page}
-  totalPages={totalPages}
-  onPageChange={setPage}
-  summary={t('users.pagination.summary', { page, totalPages })}
-/>
-
-<DataTableBulkActions
-  selectedCount={selectedIds.length}
-  onClearSelection={clearSelection}
-  entityName={t('users.entityName')}
->
-  {/* 页面自己的批量操作 */}
-</DataTableBulkActions>
 ```
 
-示例中的 `t`、`rows`、列状态和事件处理都是调用页面的实现，不属于 DataTable 内部 API。
-
-新统一入口 `TanStackDataTable` 的组合方式（服务端分页、选择、列显隐由组件内部统一维护）：
+`TanStackDataTable` 的组合方式（服务端分页、选择、列显隐、排序由组件或受控 props 统一维护）：
 
 ```tsx
 <TanStackDataTable
@@ -447,40 +385,38 @@ src/components/ui/
 
 - 基础表格结构、横向滚动容器与统一视觉。
 - 响应式搜索 / 筛选工具栏布局。
-- 旧 `DataTable` 组合入口：结构组合组件、排序菜单外观、受控列显隐菜单、批量操作栏、行操作容器、分页 UI 和国际化默认文案。
-- 新 `TanStackDataTable` 入口：基于 TanStack Table V9 的完整列定义渲染、稳定行 ID、当前页行选择、列显隐、受控服务端分页和受控服务端排序。
-- 新入口只注册 Core、Row Selection、Column Visibility、Row Pagination、Row Sorting；不注册客户端排序/筛选/分页 row model。
-- 新旧入口并存：旧 `DataTable` 及功能组件 props/children API 保持不变，未迁移页面无需修改。
+- `TanStackDataTable`：基于 TanStack Table V9 的完整列定义渲染、稳定行 ID、当前页行选择、列显隐、受控服务端分页和受控服务端排序。
+- 共享表格 UI：`DataTableColumnHeader`、`DataTableViewOptions`、`DataTableBulkActions`、`DataTableRowActions`、`DataTablePagination` 和国际化默认文案。
+- 只注册 Core、Row Selection、Column Visibility、Row Pagination、Row Sorting；不注册客户端排序/筛选/分页 row model。
+- 旧 children 组合式 `DataTable` API 已移除；表格结构由 `TanStackDataTable` 直接使用基础 Table 原语渲染。
 - 所有组件内部的按钮显式设置 `type="button"`，避免被放入表单时意外提交。
 
 ### 不属于当前实现
 
-- 旧 `DataTable` 结构组合层和功能组件没有接入 TanStack Table 或其他表格数据引擎；只有新 `TanStackDataTable` 使用 TanStack Table V9。
 - `TanStackDataTable` 只支持受控服务端排序，不提供客户端排序、列筛选 feature、跨页选择、分组、聚合、虚拟滚动或列拖拽/列固定。
 - 不实现搜索过滤、筛选状态管理或服务端查询；搜索与筛选状态仍归 Router Search Params 和 TanStack Query。
 - 不实现跨页全选策略；选择范围仅限当前页，并由 `resetKey` 在查询条件变化时清空。
 - 不请求 API、不管理 Query Cache、不执行真实业务动作。
 - 分页摘要由调用方通过 `renderSummary` 提供，组件不计算总记录数或每页数量。
-- 旧 `DataTablePagination` 仍只是分页 UI；服务端分页由 `TanStackDataTable` 的受控适配层负责。
+- `DataTablePagination` 仍只是分页 UI；服务端分页由 `TanStackDataTable` 的受控适配层负责。
 
-不得将旧组件的“排序菜单”描述成已实现数据排序引擎，也不得将“分页 UI”描述成已经完成后端分页。
+不得将“排序菜单”描述成已实现数据排序引擎，也不得将“分页 UI”描述成已经完成后端分页。
 
 ## 11. 测试覆盖与后续维护
 
 当前工作区包含：
 
-| 测试文件                                   | 覆盖内容                                                                                                                  |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| `src/components/ui/table.test.tsx`         | 基础 Table 结构、属性和样式                                                                                               |
-| `src/components/ui/table-toolbar.test.tsx` | 工具栏组合、搜索输入事件与样式扩展                                                                                        |
-| `src/components/ui/checkbox.test.tsx`      | Checkbox 半选语义、状态切换和禁用状态                                                                                     |
-| `data-table.test.tsx`                      | `DataTableHead` 的 `aria-sort` 映射                                                                                       |
-| `data-table-column-header.test.tsx`        | 排序方向、重置回调、不可排序状态和按钮类型                                                                                |
-| `data-table-view-options.test.tsx`         | 移动端入口可见性、列显隐回调和不可隐藏列                                                                                  |
-| `data-table-bulk-actions.test.tsx`         | 无障碍播报、隐藏状态、键盘焦点导航、Escape 与下拉菜单冲突保护                                                             |
-| `data-table-pagination.test.tsx`           | 中间页窗口、首页 / 末页导航、页码钳制和禁用边界                                                                           |
-| `data-table-row-actions.test.tsx`          | 可访问触发名称、按钮类型与调用方菜单插槽                                                                                  |
-| `tanstack-data-table.test.tsx`             | TanStackDataTable 渲染、列显隐、选择/半选、Shift 范围禁用、稳定行 ID、`resetKey` 清空、服务端分页、受控排序和批量操作插槽 |
+| 测试文件                                   | 覆盖内容                                                                                                                                |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/components/ui/table.test.tsx`         | 基础 Table 结构、属性和样式                                                                                                             |
+| `src/components/ui/table-toolbar.test.tsx` | 工具栏组合、搜索输入事件与样式扩展                                                                                                      |
+| `src/components/ui/checkbox.test.tsx`      | Checkbox 半选语义、状态切换和禁用状态                                                                                                   |
+| `data-table-column-header.test.tsx`        | 排序方向、重置回调、不可排序状态和按钮类型                                                                                              |
+| `data-table-view-options.test.tsx`         | 移动端入口可见性、列显隐回调和不可隐藏列                                                                                                |
+| `data-table-bulk-actions.test.tsx`         | 无障碍播报、隐藏状态、键盘焦点导航、Escape 与下拉菜单冲突保护                                                                           |
+| `data-table-pagination.test.tsx`           | 中间页窗口、首页 / 末页导航、页码钳制和禁用边界                                                                                         |
+| `data-table-row-actions.test.tsx`          | 可访问触发名称、按钮类型与调用方菜单插槽                                                                                                |
+| `tanstack-data-table.test.tsx`             | TanStackDataTable 渲染、列显隐、选择/半选、Shift 范围禁用、稳定行 ID、`resetKey` 清空、服务端分页、受控排序、`aria-sort` 和批量操作插槽 |
 
 以上测试验证关键组件行为与交互边界；新增更复杂的选择策略、列拖拽或服务端数据能力时，仍应单独设计测试，不应把未实现的功能视为已覆盖。
 
@@ -490,5 +426,5 @@ src/components/ui/
 - `src/routeTree.gen.ts` 由 TanStack Router 自动生成；新增 / 删除路由后应通过生成流程更新，禁止手工编辑。
 - Checkbox 与 Select 依赖分别由 `@radix-ui/react-checkbox`、`@radix-ui/react-select` 提供；版本以 `package.json` / `pnpm-lock.yaml` 为准。
 - `TanStackDataTable` 依赖 `@tanstack/react-table` V9；版本以 `package.json` / `pnpm-lock.yaml` 为准。
-- 用户管理与会话管理表格已迁移到 `TanStackDataTable`；尚未迁移页面继续使用旧 `DataTable` 组合 API。
+- 用户管理与会话管理表格已迁移到 `TanStackDataTable`；旧 children 组合式 `DataTable` API 已移除，共享表格 UI 组件继续保留。
 - 表格组件的当前文案资源位于 `locales/en.json` 与 `locales/zh-CN.json` 的 `dataTable` 命名空间。
