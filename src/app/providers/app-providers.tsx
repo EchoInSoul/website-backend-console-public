@@ -13,14 +13,7 @@ type AppProvidersProps = {
 function AppToaster() {
   const { resolvedTheme } = useTheme()
 
-  return (
-    <Toaster
-      theme={resolvedTheme}
-      position="top-right"
-      expand
-      visibleToasts={5}
-    />
-  )
+  return <Toaster theme={resolvedTheme} expand visibleToasts={5} />
 }
 
 export function AppProviders({ children }: AppProvidersProps) {
