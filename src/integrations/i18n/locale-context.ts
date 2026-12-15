@@ -1,5 +1,5 @@
 import { createContext } from 'react'
-import type { Locale } from './i18n'
+import type { Locale } from './locale-config'
 
 export type LocaleContextType = {
   locale: Locale

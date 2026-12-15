@@ -20,6 +20,7 @@ import {
 } from '#/integrations/api/generated/user/user'
 import { authKeys } from '#/integrations/auth/auth-keys'
 import { clearSessionEstablished } from '#/integrations/auth/session-notice'
+import { initI18n } from '#/integrations/i18n/i18n'
 import { LocaleProvider } from '#/integrations/i18n/locale-provider'
 import { ProfileSettingsPage } from './profile-settings-page'
 import type {
@@ -230,10 +231,11 @@ describe('ProfileSettingsPage', () => {
   const originalLocale = window.localStorage.getItem('console-locale')
   const originalResolvedOptions = Intl.DateTimeFormat.prototype.resolvedOptions
 
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks()
     clearSessionEstablished()
     window.localStorage.setItem('console-locale', 'zh-CN')
+    await initI18n('zh-CN')
     axiosInstance.defaults.baseURL = 'https://api.example.com'
     stubImage('load')
     stubResizeObserver()

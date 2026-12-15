@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
 import { currentUserQueryOptions } from '#/features/auth'
 import { getCurrentUser } from '#/integrations/api/generated/user/user'
+import { initI18n } from '#/integrations/i18n/i18n'
 import { LocaleProvider } from '#/integrations/i18n/locale-provider'
 import { AccountSecurityPage } from './account-security-page'
 import type { User, UserResponse } from '#/integrations/api/generated/model'
@@ -80,10 +81,11 @@ function renderPage() {
 describe('AccountSecurityPage', () => {
   const originalLocale = window.localStorage.getItem('console-locale')
 
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.clearAllMocks()
     stubResizeObserver()
     window.localStorage.setItem('console-locale', 'zh-CN')
+    await initI18n('zh-CN')
     vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
   })
 

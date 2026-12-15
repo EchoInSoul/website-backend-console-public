@@ -14,7 +14,7 @@ import {
   clearSessionEstablished,
   clearSessionExpiredNotice,
 } from '#/integrations/auth/session-notice'
-import { i18n } from '#/integrations/i18n/i18n'
+import { i18n, initI18n } from '#/integrations/i18n/i18n'
 import { LocaleProvider } from '#/integrations/i18n/locale-provider'
 import { ThemeProvider } from '#/integrations/theme/theme-provider'
 import type { AxiosAdapter, AxiosResponse } from 'axios'
@@ -270,6 +270,7 @@ export async function renderRouterTestApp(
   initialPath = '/account/profile',
   options: RouterTestOptions = {},
 ) {
+  await initI18n('zh-CN')
   const { routeTree } = await import('#/routeTree.gen')
   const queryClient = new QueryClient({
     defaultOptions: {
