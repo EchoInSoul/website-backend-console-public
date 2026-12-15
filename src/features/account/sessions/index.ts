@@ -10,5 +10,3 @@ export type {
   SessionsListSortOrder,
 } from './api/sessions-queries'
 export { formatRelativeSessionTime } from './lib/format-relative-session-time'
-export { AccountSessionsPage } from './pages/account-sessions-page'
-export type { AccountSessionsPageProps } from './pages/account-sessions-page'

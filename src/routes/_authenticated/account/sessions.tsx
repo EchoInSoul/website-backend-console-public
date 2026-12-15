@@ -6,10 +6,10 @@ import {
   useLocation,
 } from '@tanstack/react-router'
 import {
-  AccountSessionsPage,
   DEFAULT_SESSIONS_SEARCH,
   SESSIONS_MAX_PAGE,
 } from '#/features/account/sessions'
+import { AccountSessionsPage } from '#/features/account/sessions/pages'
 import type { SessionsListSearch } from '#/features/account/sessions'
 
 function parsePage(value: unknown): number {

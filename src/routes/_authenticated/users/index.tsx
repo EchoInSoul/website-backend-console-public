@@ -5,11 +5,8 @@ import {
   stripSearchParams,
   useLocation,
 } from '@tanstack/react-router'
-import {
-  DEFAULT_USERS_SEARCH,
-  USERS_MAX_PAGE,
-  UsersPage,
-} from '#/features/admin/users'
+import { DEFAULT_USERS_SEARCH, USERS_MAX_PAGE } from '#/features/admin/users'
+import { UsersPage } from '#/features/admin/users/pages'
 import { ListAdminUsersStatus } from '#/integrations/api/generated/model'
 import type { UsersListSearch, UsersListStatus } from '#/features/admin/users'
 
