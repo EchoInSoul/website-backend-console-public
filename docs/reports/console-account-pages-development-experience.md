@@ -20,7 +20,7 @@
 
 > 2026-12-15 更新：个人资料页顶部 Header 已接入真实当前用户与当前用户会话数据；下方资料编辑表单、账户安全页和会话管理页仍保持 UI 占位。接入边界见 [Account / Profile Header 真实数据接入计划](../plans/account-profile-real-data-integration-plan.md)。
 >
-> 2026-12-15 追加：个人资料页昵称改为常驻输入框并接入脏保存；设置页标题、描述与底部间距收口到 Settings 组件；经验见 2.12、2.13。
+> 2026-12-15 追加：个人资料页昵称改为「文本展示 + 铅笔按钮 + 通用弹窗」编辑，此前常驻输入框与脏保存实现已移除；设置页标题、描述与底部间距收口到 Settings 组件；经验见 2.12、2.13。
 
 本文记录本轮实施中形成的做法和踩过的边界，后续同类页面可以直接沿用。
 
@@ -163,14 +163,12 @@ Profile 页曾采用“h1 sr-only + 左侧同名文本块”的组合，这在 P
 - 标题相关的全局默认（字重、select-none）变更只影响实际使用该组件的页面；改动前先查全仓调用方，确认没有第三方页面被误改。
 - `hasSlotContent` 当前按 prop 是否有值判断，不是按实际渲染结果判断。若将来传入"渲染为 null 的组件"作插槽，会被视为有内容。当前三个账户页不触发，保持与 `SettingsPageHeaderLeft/Right` 同类判断一致即可。
 
-### 2.13 昵称常驻输入框、脏保存与校验反馈
+### 2.13 昵称编辑器：文本展示 + 铅笔按钮 + 通用弹窗（2026-12-15 最终形态）
 
-- 昵称行改为常驻输入框，使用 `react-hook-form` + `zodResolver` + `useUnsavedChanges`；输入即 dirty，底部显示保存按钮，保存成功后 hook 重置 baseline 自动隐藏。
-- 保存条 `UnsavedChangesBar` 简化为仅保存按钮；保留 `disabled` / `saving` 防重复；出入场用常驻挂载 + `data-state`（200ms 后卸载），避免 `if (!visible) return null` 导致没有出场动画。
-- 无 `user` 时输入框、保存条、保存函数三处都要 `!user` 守卫，并给空输入框补「加载中… / 暂不可用」placeholder，避免误以为可操作。
-- 外部数据回填不能只做一次：记录上次同步的 `user.id` + `nickname`，仅在表单干净时 `reset`；否则用户/昵称变化不会同步，或覆盖正在输入的内容。
-- 校验错误（本地 zod 与服务器 `VALIDATION_ERROR`）通过 `toast.info` 提示，不在输入框下方渲染内联错误；保存失败抛错以保持 dirty，不静默重置。
-- 全局 toast 位置在 `AppProviders` 的 `Toaster` 设置；当前为 `position="top-right"`。
+- 昵称行右侧只展示当前昵称文本 + 铅笔图标按钮（`Button` ghost + `Pencil`，项目 `Tooltip` 与 `aria-label` 均为「编辑昵称」，悬浮有 hover 背景）；无用户时显示「加载中… / 暂不可用」占位且不渲染编辑按钮。
+- 点击铅笔打开项目通用 `DialogFrame` 弹窗（标题「编辑昵称」），输入框默认当前昵称；表单用 `react-hook-form` + `zodResolver` + `Form/Input`，本地与服务器校验错误都用内联 `FormMessage`；保存复用 `useUpdateNicknameMutation` + `useProfileWriteLock`，成功后 toast 并关闭，取消/关闭不提交。
+- 之前尝试过的常驻输入框 / `useUnsavedChanges` 脏保存 / `UnsavedChangesBar` 悬浮保存条方案已全部移除：Hook、组件、测试、`form.unsavedChanges` 文案一并删除；历史计划文档标记为已作废保留。
+- 全局 toast 位置在 `AppProviders` 的 `Toaster` 设置；当前使用 Sonner 默认位置（右下角，未配置 `position`）。
 
 ### 2.14 清理与汇报/提交的注意事项
 

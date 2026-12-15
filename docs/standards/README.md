@@ -49,7 +49,6 @@ Stage 5.2 / 5.3 均以执行时的实际工作区为准；本规范不保证捕�
 | [命名与导入](naming-and-imports.md)                     | 文件与符号命名、`#/` 别名、类型导入、导入排序、Feature 公开入口                                                                           |
 | [React 组件](react-components.md)                       | 页面/业务/基础组件边界、Props、组合、受控组件、表单、列表、异步状态                                                                       |
 | [表单基础 UI 组件](form-ui-components.md)               | Field、Input、Textarea、Select、Checkbox 的职责、原生属性、ARIA 关联与 Form 适配边界                                                      |
-| [未保存更改与悬浮保存栏](unsaved-changes.md)            | `useUnsavedChanges` Hook、`UnsavedChangesBar`、保存/放弃契约、RHF 基准更新与测试要求                                                      |
 | [表格与 DataTable UI 组件](data-table-ui-components.md) | Table、TableToolbar、DataTable 功能组件、受控状态边界、分页 / 批量操作与国际化约定                                                        |
 | [Settings UI 组件 API](settings-ui-components.md)       | SettingsPageHeader 及其 Left / Right / RightItem 二层内容组件，以及 SettingsGroup、SettingsCard、SettingsRow 的布局、折叠、主题与测试要求 |
 | [Hooks](hooks.md)                                       | Rules of Hooks、抽取标准、Effect、Query 归属、Feature 边界                                                                                |

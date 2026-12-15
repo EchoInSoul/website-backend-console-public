@@ -32,7 +32,6 @@
 | [命名规范](standards/naming-conventions.md)                           | 文件、目录、组件、Hook、变量、类型、常量、路由及测试命名。                              |
 | [代码组织与测试规范](standards/code-organization.md)                  | 组件、Hook、类型、Schema、API、状态、样式、测试和质量门禁规则。                         |
 | [表单基础 UI 组件](standards/form-ui-components.md)                   | Field、Input、Textarea、Select、Checkbox 的通用 API、可访问性和 Form 职责边界。         |
-| [未保存更改与悬浮保存栏规范](standards/unsaved-changes.md)            | RHF Dirty State Hook、悬浮保存栏 API、保存/放弃契约、状态边界与测试要求。               |
 | [表格与 DataTable UI 组件](standards/data-table-ui-components.md)     | Table、工具栏、DataTable 功能组件、受控状态、分页、批量操作和国际化边界。               |
 | [API 契约规范](standards/api-contract-conventions.md)                 | OpenAPI operationId、Schema、安全、错误、分页、Settings、媒体与生成规范。               |
 | [Git 分支与提交信息规范](standards/git-workflow.md)                   | `main` / `development` 双分支管理、开发与合并流程，以及英文提交前缀和具体中文描述约定。 |
@@ -52,7 +51,7 @@
 | [Console 管理员登录准入与全局访问控制计划](plans/console-admin-login-access-control-plan.md)          | 后台专用管理员登录、根路由准入、运行期角色撤销及注册回归边界。 |
 | [Console 管理员用户管理真实业务接入计划](plans/admin-users-real-logic-integration-plan.md)            | 用户列表、详情 Sheet、创建、资料编辑、密码重置与状态管理接入。 |
 | [Console 通用表单 UI 组件计划](plans/console-form-ui-components-plan.md)                              | Field 与基础控件的设计范围、实施阶段、Form 兼容性及验收边界。  |
-| [Console 未保存更改与悬浮保存栏计划](plans/console-unsaved-changes-and-floating-save-bar-plan.md)     | RHF 脏状态 Hook、悬浮栏及测试；首版不接入业务页。              |
+| [Console 未保存更改与悬浮保存栏计划](plans/console-unsaved-changes-and-floating-save-bar-plan.md)     | 已作废（2026-12-15）：相关实现已移除，仅保留作历史记录。       |
 | [Stage 2 实施计划](plans/stage-2-routing-and-project-standards.md)                                    | 文件路由与项目架构规范化的任务、边界、验收标准与交付物。       |
 | [Stage 2 实施记录](plans/stage-2-implementation-record.md)                                            | 基线检查、执行结果、验证记录与未解决问题。                     |
 | [Stage 1 实施计划](plans/Stage-1-Engineering-Foundation-Standardization-Implementation-Plan.md)       | 工程基础规范化阶段计划。                                       |
@@ -126,7 +125,7 @@ Stage 5.5.3 Architecture Guard 已实施：`import/no-restricted-paths` 已接�
 - Console 管理员用户管理真实业务接入（2026-12-15）：完成 `/users` 列表、详情 Sheet、创建、普通用户资料编辑/密码重置/状态管理与共享密码规则提取；首版不开放角色变更、删除、头像上传和最后管理员保护，未修改 Backend。`pnpm check:full` 通过。详见 [实施记录](reports/admin-users-real-logic-integration-implementation-record.md)。
 - Console 管理员登录准入与全局访问控制实施（2026-12-15）：完成 Backend 管理员专用登录、Console 登录/路由准入、运行期角色撤销与注册回归保护；两端自动化门禁通过，真实浏览器联调待确认。详见 [实施记录](reports/console-admin-login-access-control-implementation-record.md)。
 - Console 管理员登录准入与全局访问控制计划（2026-12-15）：新增后台专用管理员登录与全局管理员路由准入计划；v1.3 修正 Query Cache 事件模型、补充公开路由缓存类型约定并恢复计划索引。计划已实施。详见 [实施计划](plans/console-admin-login-access-control-plan.md)。
-- 未保存更改与悬浮保存栏（2026-12-14）：按已批准计划交付 `useUnsavedChanges` Hook、`UnsavedChangesBar`、中英文文案与单元/组件测试；首版不接入业务页面。详见 [实施计划](plans/console-unsaved-changes-and-floating-save-bar-plan.md) 与 [组件规范](standards/unsaved-changes.md)。
+- 未保存更改与悬浮保存栏（2026-12-14）：按已批准计划交付 `useUnsavedChanges` Hook、`UnsavedChangesBar`、中英文文案与单元/组件测试；首版不接入业务页面。该实现已于 2026-12-15 随昵称编辑器重做移除，历史计划保留作记录（已作废）。
 - Console 账户页面开发经验（2026-12-14）：新增账户模块 UI 占位、组件复用、嵌套 Feature 目录、i18n、无障碍与验证流程的经验总结，并补入报告索引。详见 [Console 账户页面开发经验](reports/console-account-pages-development-experience.md)。
 - 通用表单与数据表格 UI（2026-12-14）：整理 Field、Input、Textarea、Select、Checkbox、Table、TableToolbar 与 DataTable 组件的职责、组合方式、国际化和调用方边界；移除用户管理表格演示路由；新增 [表单基础 UI 组件规范](standards/form-ui-components.md) 与 [表格和 DataTable UI 组件规范](standards/data-table-ui-components.md)。本轮 `pnpm check` 通过（41 个测试文件 / 291 个用例），相关代码变更的 `pnpm build` 已通过。
 - 生产预览登录态排查（2026-12-13）：为 Vite Preview 增加 SPA Shell 路径回退，完成格式、类型、构建和 HTTP 路由验证；真实浏览器登录后刷新待最终验收。详见 [排查报告](reports/production-spa-shell-auth-refresh-investigation.md)。
