@@ -19,6 +19,8 @@
 三个页面当前都只做 UI 占位：使用静态示例数据、本地状态和 Toast 提示，不调用后端接口，不修改真实账户数据。
 
 > 2026-12-15 更新：个人资料页顶部 Header 已接入真实当前用户与当前用户会话数据；下方资料编辑表单、账户安全页和会话管理页仍保持 UI 占位。接入边界见 [Account / Profile Header 真实数据接入计划](../plans/account-profile-real-data-integration-plan.md)。
+>
+> 2026-12-15 追加：个人资料页昵称改为常驻输入框并接入脏保存；设置页标题、描述与底部间距收口到 Settings 组件；经验见 2.12、2.13。
 
 本文记录本轮实施中形成的做法和踩过的边界，后续同类页面可以直接沿用。
 
@@ -144,6 +146,39 @@ Profile 页曾采用“h1 sr-only + 左侧同名文本块”的组合，这在 P
 - 用户私有 Query 清理由 `src/integrations/auth/user-private-queries.ts` 统一登记，登出成功和 `AuthSessionBridge` 认证失效回调入口顶部都执行 `clearUserPrivateQueries()`。
 - 头像 URL 先 `trim()`，再通过 `resolveStorageUrl()` 解析到 API origin；无头像或加载失败时使用 `AvatarFallback`。
 - 相对时间展示使用独立的 `formatRelativeSessionTime()`，不修改会话表格的 `formatSessionTimestamp()`。
+
+### 2.12 设置页标题、描述与间距由组件统一接管
+
+2026-12-15 收口 `SettingsPageHeader` / `SettingsGroup` 的职责，页面不再用零散的工具类拼间距或覆盖标题样式：
+
+- `SettingsPageHeader` 根据左右插槽是否实际有内容自动设置底部间距：有左/右插槽用 `mb-14`（56px），都没有用 `mb-8`（32px）。页面不再在下方 `SettingsGroup` 上写 `mt-14` / `mt-8`，也不在页面容器上用 `gap-*` 兼职 Header 留白。
+- `SettingsPageHeader` 同时负责标题和副标题：`title` 渲染 h1，`description` 渲染 `text-sm text-muted-foreground` 的副标题；`titleSrOnly` 显式隐藏 h1（保留无障碍语义），替代 `[&>h1]:sr-only` 这类 CSS 选择器 hack。
+- 左右插槽容器按实际内容分别渲染（只传 right 时不再生成空 left 容器；只有 right 时布局右对齐），不会让空插槽撑出多余节点。
+- `SettingsGroup` 统一负责分组标题的视觉（`text-lg font-medium text-foreground select-none`）和描述；页面只传纯文本 `title`，不再传 `<span className="...">` 覆盖字号/字重/不可选中。
+- `SettingsCardTitle`、`SettingsRowTitle`、`SettingsGroup` h2、`SettingsPageHeader` h1 都在组件层默认 `select-none`；Description 类组件保持可选中的默认行为。
+
+经验：
+
+- 布局职责放到组件后，页面只关心内容与插槽；以后新增设置页只需传 title/description/slots，间距和标题样式自动一致。
+- 标题相关的全局默认（字重、select-none）变更只影响实际使用该组件的页面；改动前先查全仓调用方，确认没有第三方页面被误改。
+- `hasSlotContent` 当前按 prop 是否有值判断，不是按实际渲染结果判断。若将来传入"渲染为 null 的组件"作插槽，会被视为有内容。当前三个账户页不触发，保持与 `SettingsPageHeaderLeft/Right` 同类判断一致即可。
+
+### 2.13 昵称常驻输入框、脏保存与校验反馈
+
+- 昵称行改为常驻输入框，使用 `react-hook-form` + `zodResolver` + `useUnsavedChanges`；输入即 dirty，底部显示保存按钮，保存成功后 hook 重置 baseline 自动隐藏。
+- 保存条 `UnsavedChangesBar` 简化为仅保存按钮；保留 `disabled` / `saving` 防重复；出入场用常驻挂载 + `data-state`（200ms 后卸载），避免 `if (!visible) return null` 导致没有出场动画。
+- 无 `user` 时输入框、保存条、保存函数三处都要 `!user` 守卫，并给空输入框补「加载中… / 暂不可用」placeholder，避免误以为可操作。
+- 外部数据回填不能只做一次：记录上次同步的 `user.id` + `nickname`，仅在表单干净时 `reset`；否则用户/昵称变化不会同步，或覆盖正在输入的内容。
+- 校验错误（本地 zod 与服务器 `VALIDATION_ERROR`）通过 `toast.info` 提示，不在输入框下方渲染内联错误；保存失败抛错以保持 dirty，不静默重置。
+- 全局 toast 位置在 `AppProviders` 的 `Toaster` 设置；当前为 `position="top-right"`。
+
+### 2.14 清理与汇报/提交的注意事项
+
+- 清理 i18n 孤键时，用完整 key 路径 grep 确认（不能只搜 `edit` / `save` 这类通用名），中英文同步删除，保留仍在用的键。
+- `select-none` 这类通用视觉默认加到共享 Title 组件（`SettingsCardTitle` / `SettingsRowTitle` / `SettingsGroup` h2 / `SettingsPageHeader` h1），Description 仍可选中；页面不再用 span 覆盖字号字重。
+- 汇报间距/视觉变化必须写明对比基准（HEAD 或上一轮工作区中间态）。示例：账户安全页相对 HEAD 是 80px（`mt-14` + 空 layout 的 `gap-6`）→ 32px（Header `mb-8`）；个人资料页 56px 维持不变；会话管理页统一 32px，同时 h1 从 `font-bold` 收敛为 `font-semibold`、描述统一 `text-sm`。
+- 提交信息写清相对 HEAD 的变化；测试断言若绑定类名/DOM 子节点，组件职责调整时同步更新。
+- 汇报文件数前先 `git status --short` 核对。
 
 ## 3. 推荐实施顺序
 
