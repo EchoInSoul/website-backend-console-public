@@ -250,7 +250,7 @@ describe('ConsolePage router integration', () => {
     expect(screen.getByText('账户凭据')).toBeInTheDocument()
     expect(screen.getByText('更改邮箱地址。')).toBeInTheDocument()
     expect(screen.getByText('更改登录密码。')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '更改邮箱' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '编辑邮箱' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '更改密码' })).toBeInTheDocument()
 
     await waitForSettledPanel('secondary')

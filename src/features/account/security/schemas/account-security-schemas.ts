@@ -1,23 +1,36 @@
 import { z } from 'zod'
+import type { TFunction } from 'i18next'
 
-export const changeEmailSchema = z.object({
-  email: z.email('请输入有效的邮箱地址。'),
-})
-
-export type ChangeEmailFormValues = z.infer<typeof changeEmailSchema>
-
-export const changePasswordSchema = z
-  .object({
-    currentPassword: z.string().min(1, '请输入当前密码。'),
-    newPassword: z
-      .string()
-      .min(1, '请输入新密码。')
-      .min(8, '新密码至少需要 8 个字符。'),
-    confirmPassword: z.string().min(1, '请再次输入新密码。'),
+export function createChangeEmailSchema(t: TFunction) {
+  return z.object({
+    email: z.email(t('account.security.validation.emailInvalid')),
   })
-  .refine((values) => values.newPassword === values.confirmPassword, {
-    message: '两次输入的新密码不一致。',
-    path: ['confirmPassword'],
-  })
+}
 
-export type ChangePasswordFormValues = z.infer<typeof changePasswordSchema>
+export type ChangeEmailFormValues = z.infer<
+  ReturnType<typeof createChangeEmailSchema>
+>
+
+export function createChangePasswordSchema(t: TFunction) {
+  return z
+    .object({
+      currentPassword: z
+        .string()
+        .min(1, t('account.security.validation.currentPasswordRequired')),
+      newPassword: z
+        .string()
+        .min(1, t('account.security.validation.newPasswordRequired'))
+        .min(8, t('account.security.validation.newPasswordTooShort')),
+      confirmPassword: z
+        .string()
+        .min(1, t('account.security.validation.confirmPasswordRequired')),
+    })
+    .refine((values) => values.newPassword === values.confirmPassword, {
+      message: t('account.security.validation.passwordMismatch'),
+      path: ['confirmPassword'],
+    })
+}
+
+export type ChangePasswordFormValues = z.infer<
+  ReturnType<typeof createChangePasswordSchema>
+>

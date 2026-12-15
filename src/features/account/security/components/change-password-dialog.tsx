@@ -1,6 +1,7 @@
-import { useId } from 'react'
+import { useId, useMemo } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { DialogFrame } from '#/components/shared/dialogs/dialog-frame'
 import { Button } from '#/components/ui/button'
@@ -13,10 +14,8 @@ import {
   FormMessage,
 } from '#/components/ui/form'
 import { Input } from '#/components/ui/input'
-import { changePasswordSchema } from '../schemas/account-security-schemas'
+import { createChangePasswordSchema } from '../schemas/account-security-schemas'
 import type { ChangePasswordFormValues } from '../schemas/account-security-schemas'
-
-const DEMO_NOTICE = '当前为 UI 演示，尚未接入保存接口。'
 
 type ChangePasswordDialogProps = {
   open: boolean
@@ -27,9 +26,11 @@ export function ChangePasswordDialog({
   open,
   onOpenChange,
 }: ChangePasswordDialogProps) {
+  const { t } = useTranslation()
   const formId = useId()
+  const formSchema = useMemo(() => createChangePasswordSchema(t), [t])
   const form = useForm<ChangePasswordFormValues>({
-    resolver: zodResolver(changePasswordSchema),
+    resolver: zodResolver(formSchema),
     defaultValues: {
       currentPassword: '',
       newPassword: '',
@@ -46,15 +47,15 @@ export function ChangePasswordDialog({
   }
 
   function handleSubmit() {
-    toast.info(DEMO_NOTICE)
+    toast.info(t('account.security.demoNotice'))
   }
 
   return (
     <DialogFrame
       open={open}
       onOpenChange={handleOpenChange}
-      title="更改密码"
-      description="设置新的账户登录密码。"
+      title={t('account.security.passwordDialog.title')}
+      description={t('account.security.passwordDialog.description')}
       footer={
         <>
           <Button
@@ -62,10 +63,10 @@ export function ChangePasswordDialog({
             variant="outline"
             onClick={() => handleOpenChange(false)}
           >
-            取消
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form={formId}>
-            保存更改
+            {t('account.security.actions.saveChanges')}
           </Button>
         </>
       }
@@ -82,7 +83,9 @@ export function ChangePasswordDialog({
             name="currentPassword"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>当前密码</FormLabel>
+                <FormLabel>
+                  {t('account.security.passwordDialog.currentPasswordLabel')}
+                </FormLabel>
                 <FormControl>
                   <Input
                     type="password"
@@ -100,7 +103,9 @@ export function ChangePasswordDialog({
             name="newPassword"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>新密码</FormLabel>
+                <FormLabel>
+                  {t('account.security.passwordDialog.newPasswordLabel')}
+                </FormLabel>
                 <FormControl>
                   <Input
                     type="password"
@@ -118,7 +123,9 @@ export function ChangePasswordDialog({
             name="confirmPassword"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>确认新密码</FormLabel>
+                <FormLabel>
+                  {t('account.security.passwordDialog.confirmPasswordLabel')}
+                </FormLabel>
                 <FormControl>
                   <Input
                     type="password"

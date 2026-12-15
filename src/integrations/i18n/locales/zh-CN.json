@@ -314,6 +314,44 @@
         "requestFailed": "请求失败，请稍后重试。"
       }
     },
+    "security": {
+      "title": "账户安全",
+      "groupTitle": "账户凭据",
+      "loading": "加载中…",
+      "unavailable": "暂不可用",
+      "fields": {
+        "email": "邮箱地址",
+        "emailDescription": "更改邮箱地址。",
+        "password": "登录密码",
+        "passwordDescription": "更改登录密码。"
+      },
+      "actions": {
+        "editEmail": "编辑邮箱",
+        "changePassword": "更改密码",
+        "saveChanges": "保存更改"
+      },
+      "emailDialog": {
+        "title": "更改邮箱",
+        "description": "更新当前账户绑定的邮箱地址。",
+        "newEmailLabel": "新邮箱地址"
+      },
+      "passwordDialog": {
+        "title": "更改密码",
+        "description": "设置新的账户登录密码。",
+        "currentPasswordLabel": "当前密码",
+        "newPasswordLabel": "新密码",
+        "confirmPasswordLabel": "确认新密码"
+      },
+      "validation": {
+        "emailInvalid": "请输入有效的邮箱地址。",
+        "currentPasswordRequired": "请输入当前密码。",
+        "newPasswordRequired": "请输入新密码。",
+        "newPasswordTooShort": "新密码至少需要 8 个字符。",
+        "confirmPasswordRequired": "请再次输入新密码。",
+        "passwordMismatch": "两次输入的新密码不一致。"
+      },
+      "demoNotice": "当前为 UI 演示，尚未接入保存接口。"
+    },
     "sessions": {
       "title": "会话管理",
       "description": "查看并管理已登录此账户的设备。",

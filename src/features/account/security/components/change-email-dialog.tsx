@@ -1,6 +1,7 @@
-import { useId } from 'react'
+import { useId, useMemo } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { DialogFrame } from '#/components/shared/dialogs/dialog-frame'
 import { Button } from '#/components/ui/button'
@@ -13,10 +14,8 @@ import {
   FormMessage,
 } from '#/components/ui/form'
 import { Input } from '#/components/ui/input'
-import { changeEmailSchema } from '../schemas/account-security-schemas'
+import { createChangeEmailSchema } from '../schemas/account-security-schemas'
 import type { ChangeEmailFormValues } from '../schemas/account-security-schemas'
-
-const DEMO_NOTICE = '当前为 UI 演示，尚未接入保存接口。'
 
 type ChangeEmailDialogProps = {
   open: boolean
@@ -27,9 +26,11 @@ export function ChangeEmailDialog({
   open,
   onOpenChange,
 }: ChangeEmailDialogProps) {
+  const { t } = useTranslation()
   const formId = useId()
+  const formSchema = useMemo(() => createChangeEmailSchema(t), [t])
   const form = useForm<ChangeEmailFormValues>({
-    resolver: zodResolver(changeEmailSchema),
+    resolver: zodResolver(formSchema),
     defaultValues: { email: '' },
   })
 
@@ -42,15 +43,15 @@ export function ChangeEmailDialog({
   }
 
   function handleSubmit() {
-    toast.info(DEMO_NOTICE)
+    toast.info(t('account.security.demoNotice'))
   }
 
   return (
     <DialogFrame
       open={open}
       onOpenChange={handleOpenChange}
-      title="更改邮箱"
-      description="更新当前账户绑定的邮箱地址。"
+      title={t('account.security.emailDialog.title')}
+      description={t('account.security.emailDialog.description')}
       footer={
         <>
           <Button
@@ -58,10 +59,10 @@ export function ChangeEmailDialog({
             variant="outline"
             onClick={() => handleOpenChange(false)}
           >
-            取消
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form={formId}>
-            保存更改
+            {t('account.security.actions.saveChanges')}
           </Button>
         </>
       }
@@ -78,7 +79,9 @@ export function ChangeEmailDialog({
             name="email"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>新邮箱地址</FormLabel>
+                <FormLabel>
+                  {t('account.security.emailDialog.newEmailLabel')}
+                </FormLabel>
                 <FormControl>
                   <Input type="email" autoComplete="email" {...field} />
                 </FormControl>

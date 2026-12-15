@@ -314,6 +314,44 @@
         "requestFailed": "Request failed. Please try again."
       }
     },
+    "security": {
+      "title": "Account security",
+      "groupTitle": "Account credentials",
+      "loading": "Loading…",
+      "unavailable": "Unavailable",
+      "fields": {
+        "email": "Email address",
+        "emailDescription": "Change your email address.",
+        "password": "Login password",
+        "passwordDescription": "Change your login password."
+      },
+      "actions": {
+        "editEmail": "Edit email",
+        "changePassword": "Change password",
+        "saveChanges": "Save changes"
+      },
+      "emailDialog": {
+        "title": "Change email",
+        "description": "Update the email address bound to the current account.",
+        "newEmailLabel": "New email address"
+      },
+      "passwordDialog": {
+        "title": "Change password",
+        "description": "Set a new login password for your account.",
+        "currentPasswordLabel": "Current password",
+        "newPasswordLabel": "New password",
+        "confirmPasswordLabel": "Confirm new password"
+      },
+      "validation": {
+        "emailInvalid": "Please enter a valid email address.",
+        "currentPasswordRequired": "Please enter your current password.",
+        "newPasswordRequired": "Please enter a new password.",
+        "newPasswordTooShort": "New password must be at least 8 characters.",
+        "confirmPasswordRequired": "Please enter the new password again.",
+        "passwordMismatch": "The two passwords do not match."
+      },
+      "demoNotice": "This is a UI demo; the save API is not connected yet."
+    },
     "sessions": {
       "title": "Session management",
       "description": "View and manage devices signed in to this account.",
