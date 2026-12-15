@@ -5,4 +5,6 @@
  * OpenAPI spec version: 1.0.0
  */
 
-export interface SiteSettings {[key: string]: unknown}
+export type UploadCurrentUserAvatarBody = {
+  file: Blob | File;
+};

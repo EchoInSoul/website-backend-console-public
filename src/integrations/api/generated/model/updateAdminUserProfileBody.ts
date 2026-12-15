@@ -13,6 +13,4 @@ export type UpdateAdminUserProfileBody = {
      * @maxLength 20
      */
   nickname?: string;
-  /** @nullable */
-  avatarMediaId?: string | null;
-} & ({ email: string; } | { nickname: string; } | { avatarMediaId: string | null; });
+} & ({ email: string; } | { nickname: string; });

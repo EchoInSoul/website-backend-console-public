@@ -5,7 +5,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type {
-  SiteSettings,
+  Settings,
   UpdateAdminSettingsTargetBody
 } from '../model';
 
@@ -17,32 +17,32 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
   export const getPublicSettings = (
 
- options?: SecondParameter<typeof customInstance<SiteSettings>>,) => {
-      return customInstance<SiteSettings>(
+ options?: SecondParameter<typeof customInstance<Settings>>,) => {
+      return customInstance<Settings>(
       {url: `/api/v1/settings/public`, method: 'GET'
     },
       options);
     }
   export const getPublicSettingsGroup = (
     group: string,
- options?: SecondParameter<typeof customInstance<SiteSettings>>,) => {
-      return customInstance<SiteSettings>(
+ options?: SecondParameter<typeof customInstance<Settings>>,) => {
+      return customInstance<Settings>(
       {url: `/api/v1/settings/public/${group}`, method: 'GET'
     },
       options);
     }
   export const getAdminSettings = (
 
- options?: SecondParameter<typeof customInstance<SiteSettings>>,) => {
-      return customInstance<SiteSettings>(
+ options?: SecondParameter<typeof customInstance<Settings>>,) => {
+      return customInstance<Settings>(
       {url: `/api/v1/admin/settings`, method: 'GET'
     },
       options);
     }
   export const getAdminSettingsTarget = (
     target: string,
- options?: SecondParameter<typeof customInstance<SiteSettings>>,) => {
-      return customInstance<SiteSettings>(
+ options?: SecondParameter<typeof customInstance<Settings>>,) => {
+      return customInstance<Settings>(
       {url: `/api/v1/admin/settings/${target}`, method: 'GET'
     },
       options);
@@ -50,8 +50,8 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
   export const updateAdminSettingsTarget = (
     target: string,
     updateAdminSettingsTargetBody: UpdateAdminSettingsTargetBody,
- options?: SecondParameter<typeof customInstance<SiteSettings>>,) => {
-      return customInstance<SiteSettings>(
+ options?: SecondParameter<typeof customInstance<Settings>>,) => {
+      return customInstance<Settings>(
       {url: `/api/v1/admin/settings/${target}`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
       data: updateAdminSettingsTargetBody

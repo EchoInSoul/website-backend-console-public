@@ -13,6 +13,7 @@ import type {
   RegisterUserBody,
   SessionListResponse,
   UpdateCurrentUserBody,
+  UploadCurrentUserAvatarBody,
   UserResponse
 } from '../model';
 
@@ -86,6 +87,26 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
     },
       options);
     }
+  export const uploadCurrentUserAvatar = (
+    uploadCurrentUserAvatarBody: UploadCurrentUserAvatarBody,
+ options?: SecondParameter<typeof customInstance<UserResponse>>,) => {const formData = new FormData();
+formData.append(`file`, uploadCurrentUserAvatarBody.file);
+
+      return customInstance<UserResponse>(
+      {url: `/api/v1/user/me/avatar`, method: 'POST',
+      headers: {'Content-Type': 'multipart/form-data', },
+       data: formData
+    },
+      options);
+    }
+  export const deleteCurrentUserAvatar = (
+
+ options?: SecondParameter<typeof customInstance<void>>,) => {
+      return customInstance<void>(
+      {url: `/api/v1/user/me/avatar`, method: 'DELETE'
+    },
+      options);
+    }
   export const listCurrentUserSessions = (
     params?: ListCurrentUserSessionsParams,
  options?: SecondParameter<typeof customInstance<SessionListResponse>>,) => {
@@ -110,5 +131,7 @@ export type GetCurrentUserResult = NonNullable<Awaited<ReturnType<typeof getCurr
 export type UpdateCurrentUserResult = NonNullable<Awaited<ReturnType<typeof updateCurrentUser>>>
 export type GetCsrfTokenResult = NonNullable<Awaited<ReturnType<typeof getCsrfToken>>>
 export type ChangeCurrentUserPasswordResult = NonNullable<Awaited<ReturnType<typeof changeCurrentUserPassword>>>
+export type UploadCurrentUserAvatarResult = NonNullable<Awaited<ReturnType<typeof uploadCurrentUserAvatar>>>
+export type DeleteCurrentUserAvatarResult = NonNullable<Awaited<ReturnType<typeof deleteCurrentUserAvatar>>>
 export type ListCurrentUserSessionsResult = NonNullable<Awaited<ReturnType<typeof listCurrentUserSessions>>>
 export type DeleteCurrentUserSessionResult = NonNullable<Awaited<ReturnType<typeof deleteCurrentUserSession>>>

@@ -11,6 +11,4 @@ export type UpdateCurrentUserBody = {
      * @maxLength 20
      */
   nickname?: string;
-  /** @nullable */
-  avatarMediaId?: string | null;
 };

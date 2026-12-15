@@ -24,6 +24,7 @@ import type {
   UpdateAdminUserProfileBody,
   UpdateAdminUserRoleBody,
   UpdateAdminUserStatusBody,
+  UploadAdminUserAvatarBody,
   UserDataResponse,
   UserListResponse
 } from '../model';
@@ -130,6 +131,27 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
     },
       options);
     }
+  export const uploadAdminUserAvatar = (
+    id: string,
+    uploadAdminUserAvatarBody: UploadAdminUserAvatarBody,
+ options?: SecondParameter<typeof customInstance<UserDataResponse>>,) => {const formData = new FormData();
+formData.append(`file`, uploadAdminUserAvatarBody.file);
+
+      return customInstance<UserDataResponse>(
+      {url: `/api/v1/admin/users/${id}/avatar`, method: 'POST',
+      headers: {'Content-Type': 'multipart/form-data', },
+       data: formData
+    },
+      options);
+    }
+  export const deleteAdminUserAvatar = (
+    id: string,
+ options?: SecondParameter<typeof customInstance<void>>,) => {
+      return customInstance<void>(
+      {url: `/api/v1/admin/users/${id}/avatar`, method: 'DELETE'
+    },
+      options);
+    }
   export const updateAdminUserStatus = (
     id: string,
     updateAdminUserStatusBody: UpdateAdminUserStatusBody,
@@ -209,6 +231,8 @@ export type ListAdminUsersResult = NonNullable<Awaited<ReturnType<typeof listAdm
 export type GetAdminUserResult = NonNullable<Awaited<ReturnType<typeof getAdminUser>>>
 export type UpdateAdminUserProfileResult = NonNullable<Awaited<ReturnType<typeof updateAdminUserProfile>>>
 export type DeleteAdminUserResult = NonNullable<Awaited<ReturnType<typeof deleteAdminUser>>>
+export type UploadAdminUserAvatarResult = NonNullable<Awaited<ReturnType<typeof uploadAdminUserAvatar>>>
+export type DeleteAdminUserAvatarResult = NonNullable<Awaited<ReturnType<typeof deleteAdminUserAvatar>>>
 export type UpdateAdminUserStatusResult = NonNullable<Awaited<ReturnType<typeof updateAdminUserStatus>>>
 export type UpdateAdminUserRoleResult = NonNullable<Awaited<ReturnType<typeof updateAdminUserRole>>>
 export type ResetAdminUserPasswordResult = NonNullable<Awaited<ReturnType<typeof resetAdminUserPassword>>>
