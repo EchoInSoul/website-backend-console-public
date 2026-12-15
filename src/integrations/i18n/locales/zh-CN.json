@@ -270,6 +270,10 @@
         "createdAt": "注册时间",
         "createdAtDescription": "账户创建的时间。"
       },
+      "username": {
+        "copy": "复制用户名",
+        "copied": "用户名已复制。"
+      },
       "nickname": {
         "missing": "请填写昵称。",
         "invalid": "昵称为 2-20 个字符",

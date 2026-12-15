@@ -4,6 +4,7 @@ import {
   AtSign,
   CalendarClock,
   ContactRound,
+  Copy,
   Info,
   Pencil,
   ShieldUser,
@@ -69,6 +70,7 @@ const AVATAR_MIME_TYPES = new Set([
   'image/webp',
 ])
 const AVATAR_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp'])
+const USERNAME_DISPLAY_LENGTH = 8
 
 type ProfileBasicInfoCardProps = {
   user: User | null
@@ -85,6 +87,12 @@ function isSupportedAvatarFile(file: File) {
   const extension = file.name.split('.').pop()?.toLowerCase()
 
   return extension ? AVATAR_EXTENSIONS.has(extension) : false
+}
+
+function formatDisplayUsername(username: string) {
+  return username.length > USERNAME_DISPLAY_LENGTH
+    ? `${username.slice(0, USERNAME_DISPLAY_LENGTH)}…`
+    : username
 }
 
 export function ProfileBasicInfoCard({
@@ -107,7 +115,9 @@ export function ProfileBasicInfoCard({
     ? t('account.profile.loading')
     : t('account.profile.unavailable')
   const displayNickname = user ? user.nickname : placeholder
-  const displayUsername = user ? user.username : placeholder
+  const displayUsername = user
+    ? formatDisplayUsername(user.username)
+    : placeholder
   const displayRole = user
     ? user.role === 'admin'
       ? t('account.profile.role.admin')
@@ -134,6 +144,19 @@ export function ProfileBasicInfoCard({
 
     if (!saved) {
       throw new Error('profile write locked')
+    }
+  }
+
+  async function handleCopyUsername() {
+    if (!user) {
+      return
+    }
+
+    try {
+      await navigator.clipboard.writeText(user.username)
+      toast.success(t('account.profile.username.copied'))
+    } catch {
+      // 浏览器不允许访问剪贴板时静默忽略
     }
   }
 
@@ -287,9 +310,30 @@ export function ProfileBasicInfoCard({
                 </SettingsRowDescription>
               </SettingsRowContent>
               <SettingsRowActions>
-                <span className="text-xs whitespace-nowrap text-muted-foreground sm:text-right sm:text-sm">
-                  {displayUsername}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs whitespace-nowrap text-muted-foreground sm:text-right sm:text-sm">
+                    {displayUsername}
+                  </span>
+                  {user ? (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="size-8"
+                          aria-label={t('account.profile.username.copy')}
+                          onClick={() => void handleCopyUsername()}
+                        >
+                          <Copy aria-hidden="true" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        {t('account.profile.username.copy')}
+                      </TooltipContent>
+                    </Tooltip>
+                  ) : null}
+                </div>
               </SettingsRowActions>
             </SettingsRow>
 

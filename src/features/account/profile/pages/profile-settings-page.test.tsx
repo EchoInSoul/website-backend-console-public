@@ -266,7 +266,7 @@ describe('ProfileSettingsPage', () => {
       expect(within(card).getByText('张三')).toBeInTheDocument(),
     )
 
-    expect(within(card).getByText('zhang_san')).toBeInTheDocument()
+    expect(within(card).getByText('zhang_sa…')).toBeInTheDocument()
     expect(within(card).getByText('管理员')).toBeInTheDocument()
     expect(within(card).getByText('2023年11月3日 16:26')).toBeInTheDocument()
     expect(
@@ -295,6 +295,46 @@ describe('ProfileSettingsPage', () => {
     expect(within(card).queryByText('user_placeholder')).not.toBeInTheDocument()
     expect(within(card).queryByText('示例角色')).not.toBeInTheDocument()
     expect(within(card).queryByText('2026-01-01 09:00')).not.toBeInTheDocument()
+  })
+
+  it('truncates the username and copies the full username to the clipboard', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    const clipboardDescriptor = Object.getOwnPropertyDescriptor(
+      navigator,
+      'clipboard',
+    )
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    const { card } = renderPage()
+    const userEventInstance = userEvent.setup()
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    })
+
+    try {
+      await waitFor(() =>
+        expect(within(card).getByText('zhang_sa…')).toBeInTheDocument(),
+      )
+
+      expect(within(card).queryByText('zhang_san')).not.toBeInTheDocument()
+      expect(
+        within(card).getByRole('button', { name: '复制用户名' }),
+      ).toBeInTheDocument()
+
+      await userEventInstance.click(
+        within(card).getByRole('button', { name: '复制用户名' }),
+      )
+
+      await waitFor(() => expect(writeText).toHaveBeenCalledWith('zhang_san'))
+      expect(toast.success).toHaveBeenCalledWith('用户名已复制。')
+    } finally {
+      if (clipboardDescriptor) {
+        Object.defineProperty(navigator, 'clipboard', clipboardDescriptor)
+      } else {
+        Reflect.deleteProperty(navigator, 'clipboard')
+      }
+    }
   })
 
   it('renders the current user and session summary in the header', async () => {
@@ -1265,7 +1305,7 @@ describe('ProfileSettingsPage', () => {
     const { header, card } = renderPage()
 
     await waitFor(() =>
-      expect(within(card).getByText('zhang_san')).toBeInTheDocument(),
+      expect(within(card).getByText('zhang_sa…')).toBeInTheDocument(),
     )
     await within(header).findByText('23 valid sessions')
 

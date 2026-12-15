@@ -270,6 +270,10 @@
         "createdAt": "Registration time",
         "createdAtDescription": "When the account was created."
       },
+      "username": {
+        "copy": "Copy username",
+        "copied": "Username copied."
+      },
       "nickname": {
         "missing": "Please enter your nickname.",
         "invalid": "Nickname must be 2-20 characters.",

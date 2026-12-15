@@ -202,7 +202,7 @@ describe('ConsolePage router integration', () => {
       within(card as HTMLElement).getByText('Test User'),
     ).toBeInTheDocument()
     expect(
-      within(card as HTMLElement).getByText('test_user'),
+      within(card as HTMLElement).getByText('test_use…'),
     ).toBeInTheDocument()
     expect(within(card as HTMLElement).getByText('管理员')).toBeInTheDocument()
     expect(
