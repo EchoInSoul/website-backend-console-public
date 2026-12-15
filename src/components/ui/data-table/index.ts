@@ -19,3 +19,14 @@ export type {
 export { DataTableViewOptions } from './data-table-view-options'
 export type { DataTableViewOption } from './data-table-view-options'
 export { DataTableBulkActions } from './data-table-bulk-actions'
+export { TanStackDataTable } from './tanstack-data-table'
+export type {
+  TanStackDataTableBulkActionsArgs,
+  TanStackDataTableColumn,
+  TanStackDataTableColumnOptions,
+  TanStackDataTableColumnVisibilityProps,
+  TanStackDataTablePageInfo,
+  TanStackDataTablePaginationProps,
+  TanStackDataTableProps,
+  TanStackDataTableSelectionProps,
+} from './tanstack-data-table-types'

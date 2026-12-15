@@ -1,0 +1,354 @@
+import { useCallback, useMemo, useState } from 'react'
+import { useTable } from '@tanstack/react-table'
+import { Checkbox } from '#/components/ui/checkbox'
+import {
+  TableToolbar,
+  TableToolbarActions,
+} from '#/components/ui/table-toolbar'
+import { cn } from '#/lib/utils'
+import {
+  DataTable,
+  DataTableBody,
+  DataTableCell,
+  DataTableHead,
+  DataTableHeader,
+  DataTableHeaderRow,
+  DataTableRow,
+} from './data-table'
+import { DataTableBulkActions } from './data-table-bulk-actions'
+import { DataTablePagination } from './data-table-pagination'
+import { tanstackDataTableFeatures } from './tanstack-data-table-features'
+import type {
+  ColumnDef,
+  ColumnVisibilityState,
+  PaginationState,
+  RowData,
+  RowSelectionState,
+  Updater,
+} from '@tanstack/react-table'
+import type {
+  TanStackDataTableColumn,
+  TanStackDataTableProps,
+  TanStackDataTableSelectionProps,
+} from './tanstack-data-table-types'
+
+const SELECTION_COLUMN_ID = '__select'
+const EMPTY_ROW_SELECTION: RowSelectionState = {}
+
+type TanStackDataTableFeatureSet = typeof tanstackDataTableFeatures
+
+function applyUpdater<TValue>(
+  updater: Updater<TValue>,
+  previous: TValue,
+): TValue {
+  return typeof updater === 'function'
+    ? (updater as (old: TValue) => TValue)(previous)
+    : updater
+}
+
+function getColumnLabel<TData>(column: TanStackDataTableColumn<TData>) {
+  if (column.label) {
+    return column.label
+  }
+
+  return typeof column.header === 'string' ? column.header : column.id
+}
+
+function createSelectionColumn<TData extends RowData>(
+  selection: TanStackDataTableSelectionProps<TData>,
+): ColumnDef<TanStackDataTableFeatureSet, TData> {
+  return {
+    id: SELECTION_COLUMN_ID,
+    enableHiding: false,
+    header: ({ table }) => {
+      const allSelected = table.getIsAllPageRowsSelected()
+      const someSelected = table.getIsSomePageRowsSelected()
+      const hasSelectableRow = table
+        .getRowModel()
+        .rows.some((row) => row.getCanSelect())
+
+      return (
+        <Checkbox
+          checked={allSelected ? true : someSelected ? 'indeterminate' : false}
+          onCheckedChange={(checked) =>
+            table.toggleAllPageRowsSelected(checked === true)
+          }
+          aria-label={selection.selectAllLabel}
+          disabled={!hasSelectableRow}
+        />
+      )
+    },
+    cell: ({ row }) => (
+      <Checkbox
+        checked={row.getIsSelected()}
+        onCheckedChange={(checked) => row.toggleSelected(checked === true)}
+        aria-label={selection.selectRowLabel(row.original)}
+        disabled={!row.getCanSelect()}
+      />
+    ),
+  }
+}
+
+function createTableColumns<TData extends RowData>({
+  columns,
+  selection,
+}: {
+  readonly columns: readonly TanStackDataTableColumn<TData>[]
+  readonly selection?: TanStackDataTableSelectionProps<TData>
+}): ColumnDef<TanStackDataTableFeatureSet, TData>[] {
+  const tableColumns: ColumnDef<TanStackDataTableFeatureSet, TData>[] =
+    columns.map((column) => ({
+      id: column.id,
+      header: () => column.header,
+      cell: ({ row }) => column.cell(row.original),
+      enableHiding: column.enableHiding ?? true,
+    }))
+
+  if (selection?.enabled) {
+    return [createSelectionColumn(selection), ...tableColumns]
+  }
+
+  return tableColumns
+}
+
+export function TanStackDataTable<TData extends RowData>({
+  data,
+  columns,
+  getRowId,
+  emptyText,
+  pagination,
+  selection,
+  columnVisibility,
+  renderColumnOptions,
+  tableClassName,
+  className,
+}: TanStackDataTableProps<TData>) {
+  const [visibilityState, setVisibilityState] = useState<ColumnVisibilityState>(
+    () => ({
+      ...columnVisibility?.initial,
+    }),
+  )
+  const activeResetKey = selection?.resetKey ?? ''
+  const [selectionStore, setSelectionStore] = useState<{
+    readonly key: string
+    readonly value: RowSelectionState
+  }>(() => ({ key: activeResetKey, value: {} }))
+  const effectiveRowSelection =
+    selection?.enabled && selectionStore.key === activeResetKey
+      ? selectionStore.value
+      : EMPTY_ROW_SELECTION
+  const page = pagination?.page ?? 1
+  const pageSize = pagination?.pageSize ?? 20
+  const paginationState = useMemo<PaginationState>(
+    () => ({ pageIndex: Math.max(0, page - 1), pageSize }),
+    [page, pageSize],
+  )
+  const tableColumns = useMemo(
+    () => createTableColumns({ columns, selection }),
+    [columns, selection],
+  )
+  const table = useTable({
+    features: tanstackDataTableFeatures,
+    data,
+    columns: tableColumns,
+    getRowId,
+    state: {
+      rowSelection: effectiveRowSelection,
+      columnVisibility: visibilityState,
+      pagination: paginationState,
+    },
+    onRowSelectionChange: (updater) => {
+      if (!selection?.enabled) {
+        return
+      }
+
+      setSelectionStore((previous) => {
+        const base =
+          previous.key === selection.resetKey
+            ? previous.value
+            : EMPTY_ROW_SELECTION
+
+        return {
+          key: selection.resetKey,
+          value: applyUpdater(updater, base),
+        }
+      })
+    },
+    onColumnVisibilityChange: (updater) => {
+      setVisibilityState((previous) => applyUpdater(updater, previous))
+    },
+    onPaginationChange: (updater) => {
+      if (!pagination) {
+        return
+      }
+
+      const next = applyUpdater(updater, paginationState)
+      const nextPage = next.pageIndex + 1
+
+      if (nextPage >= 1 && nextPage !== pagination.page) {
+        pagination.onPageChange(nextPage)
+      }
+    },
+    enableRowSelection: selection?.enabled
+      ? (row) => selection.canSelectRow(row.original)
+      : false,
+    enableMultiRowSelection: true,
+    enableRowRangeSelection: false,
+    manualPagination: true,
+    autoResetPageIndex: false,
+    pageCount: pagination?.pageCount ?? 0,
+  })
+
+  const columnStyles = useMemo(
+    () =>
+      new Map(
+        columns.map((column) => [
+          column.id,
+          {
+            headClassName: column.headClassName,
+            cellClassName: column.cellClassName,
+          },
+        ]),
+      ),
+    [columns],
+  )
+  const columnLabels = useMemo(() => {
+    const labels = new Map(
+      columns.map((column) => [column.id, getColumnLabel(column)]),
+    )
+
+    if (selection?.enabled) {
+      labels.set(SELECTION_COLUMN_ID, selection.selectAllLabel)
+    }
+
+    return labels
+  }, [columns, selection])
+  const clearSelection = useCallback(() => {
+    if (!selection?.enabled) {
+      return
+    }
+
+    setSelectionStore({ key: selection.resetKey, value: {} })
+  }, [selection])
+  const selectedRowIds = new Set(Object.keys(effectiveRowSelection))
+  const selectedRows = selection?.enabled
+    ? data.filter(
+        (row, index) =>
+          selectedRowIds.has(getRowId(row, index)) &&
+          selection.canSelectRow(row),
+      )
+    : []
+  const visibleColumns = table.getVisibleLeafColumns()
+  const visibleColumnCount = visibleColumns.length
+  const rows = table.getRowModel().rows
+  const columnVisibilityOptions = table.getAllLeafColumns().map((column) => ({
+    id: column.id,
+    label: columnLabels.get(column.id) ?? column.id,
+    visible: column.getIsVisible(),
+    canHide: column.getCanHide(),
+  }))
+
+  return (
+    <div className="flex flex-col gap-4">
+      {renderColumnOptions ? (
+        <TableToolbar>
+          <TableToolbarActions className="ms-auto">
+            {renderColumnOptions({
+              columns: columnVisibilityOptions,
+              onColumnVisibilityChange: (columnId, visible) => {
+                table.getColumn(columnId)?.toggleVisibility(visible)
+              },
+            })}
+          </TableToolbarActions>
+        </TableToolbar>
+      ) : null}
+
+      <DataTable className={className} tableClassName={tableClassName}>
+        <DataTableHeader>
+          {table.getHeaderGroups().map((headerGroup) => (
+            <DataTableHeaderRow key={headerGroup.id}>
+              {headerGroup.headers.map((header) => {
+                const columnStyle = columnStyles.get(header.column.id)
+
+                return (
+                  <DataTableHead
+                    key={header.id}
+                    colSpan={header.colSpan}
+                    className={cn(
+                      header.column.id === SELECTION_COLUMN_ID && 'w-10',
+                      columnStyle?.headClassName,
+                    )}
+                  >
+                    {header.isPlaceholder ? null : (
+                      <table.FlexRender header={header} />
+                    )}
+                  </DataTableHead>
+                )
+              })}
+            </DataTableHeaderRow>
+          ))}
+        </DataTableHeader>
+        <DataTableBody>
+          {rows.length === 0 ? (
+            <DataTableRow>
+              <DataTableCell
+                colSpan={visibleColumnCount}
+                className="h-24 text-center text-muted-foreground"
+              >
+                {emptyText}
+              </DataTableCell>
+            </DataTableRow>
+          ) : (
+            rows.map((row) => (
+              <DataTableRow key={row.id}>
+                {row.getVisibleCells().map((cell) => {
+                  const columnStyle = columnStyles.get(cell.column.id)
+
+                  return (
+                    <DataTableCell
+                      key={cell.id}
+                      className={cn(
+                        cell.column.id === SELECTION_COLUMN_ID && 'w-10',
+                        columnStyle?.cellClassName,
+                      )}
+                    >
+                      <table.FlexRender cell={cell} />
+                    </DataTableCell>
+                  )
+                })}
+              </DataTableRow>
+            ))
+          )}
+        </DataTableBody>
+      </DataTable>
+
+      {pagination && pagination.total > 0 && data.length > 0 ? (
+        <DataTablePagination
+          className="mt-auto"
+          currentPage={pagination.page}
+          totalPages={pagination.pageCount}
+          onPageChange={pagination.onPageChange}
+          labels={pagination.labels}
+          summary={pagination.renderSummary?.({
+            page: pagination.page,
+            totalPages: pagination.pageCount,
+            total: pagination.total,
+          })}
+        />
+      ) : null}
+
+      {selection?.enabled && selectedRows.length > 0 ? (
+        <DataTableBulkActions
+          selectedCount={selectedRows.length}
+          onClearSelection={clearSelection}
+          entityName={selection.entityName}
+        >
+          {selection.renderBulkActions({
+            selectedRows,
+            clearSelection,
+          })}
+        </DataTableBulkActions>
+      ) : null}
+    </div>
+  )
+}
