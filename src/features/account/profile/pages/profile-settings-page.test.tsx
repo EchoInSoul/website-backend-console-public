@@ -267,6 +267,9 @@ describe('ProfileSettingsPage', () => {
     )
 
     expect(within(card).getByText('zhang_sa…')).toBeInTheDocument()
+    expect(card.querySelector('[data-slot="avatar"]')).toHaveClass(
+      'select-none',
+    )
     expect(within(card).getByText('管理员')).toBeInTheDocument()
     expect(within(card).getByText('2023年11月3日 16:26')).toBeInTheDocument()
     expect(
@@ -1010,6 +1013,61 @@ describe('ProfileSettingsPage', () => {
     expect(getCurrentUser).toHaveBeenCalledTimes(2)
   })
 
+  it('shows the avatar edit tooltip and menu with remove disabled when there is no avatar', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    const { card } = renderPage()
+    const userEventInstance = userEvent.setup()
+
+    await waitFor(() =>
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
+    )
+
+    expect(
+      within(card).queryByRole('button', { name: '更换头像' }),
+    ).not.toBeInTheDocument()
+    expect(
+      within(card).queryByRole('button', { name: '移除头像' }),
+    ).not.toBeInTheDocument()
+
+    const editButton = within(card).getByRole('button', { name: '编辑头像' })
+    await userEventInstance.hover(editButton)
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('编辑头像')
+
+    await userEventInstance.click(editButton)
+
+    expect(
+      await screen.findByRole('menuitem', { name: '更换头像' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: '移除头像' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
+  })
+
+  it('opens the avatar file picker from the change avatar menu item', async () => {
+    const clickSpy = vi
+      .spyOn(HTMLInputElement.prototype, 'click')
+      .mockImplementation(() => undefined)
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    const { card } = renderPage()
+    const userEventInstance = userEvent.setup()
+
+    await waitFor(() =>
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
+    )
+
+    await userEventInstance.click(
+      within(card).getByRole('button', { name: '编辑头像' }),
+    )
+    await userEventInstance.click(
+      await screen.findByRole('menuitem', { name: '更换头像' }),
+    )
+
+    expect(clickSpy).toHaveBeenCalledTimes(1)
+  })
+
   it('removes the avatar after confirmation and updates the cache', async () => {
     const updatedUser: User = { ...user, avatar: null }
     vi.mocked(getCurrentUser).mockResolvedValue(
@@ -1026,7 +1084,10 @@ describe('ProfileSettingsPage', () => {
       expect(within(card).getByText('张三')).toBeInTheDocument(),
     )
     await userEventInstance.click(
-      within(card).getByRole('button', { name: '移除头像' }),
+      within(card).getByRole('button', { name: '编辑头像' }),
+    )
+    await userEventInstance.click(
+      await screen.findByRole('menuitem', { name: '移除头像' }),
     )
 
     const dialog = await screen.findByRole('alertdialog')
@@ -1064,7 +1125,10 @@ describe('ProfileSettingsPage', () => {
       expect(within(card).getByText('张三')).toBeInTheDocument(),
     )
     await userEventInstance.click(
-      within(card).getByRole('button', { name: '移除头像' }),
+      within(card).getByRole('button', { name: '编辑头像' }),
+    )
+    await userEventInstance.click(
+      await screen.findByRole('menuitem', { name: '移除头像' }),
     )
 
     const dialog = await screen.findByRole('alertdialog')
@@ -1121,10 +1185,7 @@ describe('ProfileSettingsPage', () => {
     expect(within(dialog).getByRole('button', { name: '取消' })).toBeDisabled()
 
     expect(
-      within(card).getByRole('button', { name: '更换头像', hidden: true }),
-    ).toBeDisabled()
-    expect(
-      within(card).getByRole('button', { name: '移除头像', hidden: true }),
+      within(card).getByRole('button', { name: '编辑头像', hidden: true }),
     ).toBeDisabled()
     expect(getFileInput(card)).toBeDisabled()
 
@@ -1177,7 +1238,7 @@ describe('ProfileSettingsPage', () => {
       within(card).getByRole('button', { name: '编辑昵称', hidden: true }),
     ).toBeDisabled()
     expect(
-      within(card).getByRole('button', { name: '移除头像' }),
+      within(card).getByRole('button', { name: '编辑头像' }),
     ).toBeDisabled()
     expect(getFileInput(card)).toBeDisabled()
 
@@ -1194,7 +1255,7 @@ describe('ProfileSettingsPage', () => {
       within(card).getByRole('button', { name: '编辑昵称', hidden: true }),
     ).toBeDisabled()
     expect(
-      within(card).getByRole('button', { name: '移除头像' }),
+      within(card).getByRole('button', { name: '编辑头像' }),
     ).toBeDisabled()
     expect(getFileInput(card)).toBeDisabled()
 
@@ -1232,7 +1293,10 @@ describe('ProfileSettingsPage', () => {
       expect(within(card).getByText('张三')).toBeInTheDocument(),
     )
     await userEventInstance.click(
-      within(card).getByRole('button', { name: '移除头像' }),
+      within(card).getByRole('button', { name: '编辑头像' }),
+    )
+    await userEventInstance.click(
+      await screen.findByRole('menuitem', { name: '移除头像' }),
     )
 
     const dialog = await screen.findByRole('alertdialog')
@@ -1249,7 +1313,7 @@ describe('ProfileSettingsPage', () => {
       within(card).getByRole('button', { name: '编辑昵称', hidden: true }),
     ).toBeDisabled()
     expect(
-      within(card).getByRole('button', { name: '更换头像', hidden: true }),
+      within(card).getByRole('button', { name: '编辑头像', hidden: true }),
     ).toBeDisabled()
     expect(getFileInput(card)).toBeDisabled()
 

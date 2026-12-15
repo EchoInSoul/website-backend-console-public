@@ -283,10 +283,10 @@
         "saved": "Nickname saved."
       },
       "actions": {
+        "editAvatar": "Edit avatar",
         "changeAvatar": "Change avatar",
         "selectAvatarFile": "Select avatar file",
-        "removeAvatar": "Remove avatar",
-        "uploadingAvatar": "Uploading…"
+        "removeAvatar": "Remove avatar"
       },
       "avatar": {
         "saved": "Avatar updated.",

@@ -16,6 +16,12 @@ import { ConfirmDialog } from '#/components/shared/dialogs/confirm-dialog'
 import { Avatar, AvatarFallback, AvatarImage } from '#/components/ui/avatar'
 import { Button } from '#/components/ui/button'
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '#/components/ui/dropdown-menu'
+import {
   SettingsCard,
   SettingsCardContent,
   SettingsCardDescription,
@@ -33,7 +39,6 @@ import {
   SettingsRowMedia,
   SettingsRowTitle,
 } from '#/components/ui/settings'
-import { Spinner } from '#/components/ui/spinner'
 import {
   Tooltip,
   TooltipContent,
@@ -350,56 +355,70 @@ export function ProfileBasicInfoCard({
                 </SettingsRowDescription>
               </SettingsRowContent>
               <SettingsRowActions>
-                <div className="flex flex-wrap items-center justify-end gap-2">
-                  <Avatar aria-hidden="true" className="size-10">
-                    {avatarUrl ? (
-                      <AvatarImage src={avatarUrl} alt="" draggable={false} />
-                    ) : null}
-                    <AvatarFallback>
-                      <UserRound aria-hidden="true" className="size-5" />
-                    </AvatarFallback>
-                  </Avatar>
-                  {user ? (
-                    <>
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept="image/jpeg,image/png,image/gif,image/webp"
-                        className="sr-only"
-                        aria-label={t(
-                          'account.profile.actions.selectAvatarFile',
-                        )}
-                        disabled={writeLock.isLocked}
-                        onChange={(event) => void handleAvatarFileChange(event)}
-                      />
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={writeLock.isLocked}
-                        onClick={() => fileInputRef.current?.click()}
-                      >
-                        {changeAvatarMutation.isPending ? (
-                          <>
-                            <Spinner data-icon="inline-start" />
-                            {t('account.profile.actions.uploadingAvatar')}
-                          </>
-                        ) : (
-                          t('account.profile.actions.changeAvatar')
-                        )}
-                      </Button>
-                      {user.avatar ? (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          disabled={writeLock.isLocked}
-                          onClick={() => setRemoveDialogOpen(true)}
-                        >
-                          {t('account.profile.actions.removeAvatar')}
-                        </Button>
+                <div className="flex items-center justify-end gap-2">
+                  <span className="relative inline-flex shrink-0">
+                    <Avatar aria-hidden="true" className="size-10 select-none">
+                      {avatarUrl ? (
+                        <AvatarImage src={avatarUrl} alt="" draggable={false} />
                       ) : null}
-                    </>
+                      <AvatarFallback>
+                        <UserRound aria-hidden="true" className="size-5" />
+                      </AvatarFallback>
+                    </Avatar>
+                    {user ? (
+                      <DropdownMenu>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span className="absolute -right-1 -bottom-1 inline-flex">
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="icon"
+                                  className="size-6 rounded-full border-border bg-background p-0 text-foreground shadow-sm hover:bg-accent dark:border-border dark:bg-background dark:text-foreground dark:hover:bg-accent"
+                                  aria-label={t(
+                                    'account.profile.actions.editAvatar',
+                                  )}
+                                  disabled={writeLock.isLocked}
+                                >
+                                  <Pencil
+                                    aria-hidden="true"
+                                    className="size-3"
+                                  />
+                                </Button>
+                              </DropdownMenuTrigger>
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            {t('account.profile.actions.editAvatar')}
+                          </TooltipContent>
+                        </Tooltip>
+                        <DropdownMenuContent align="end" className="min-w-36">
+                          <DropdownMenuItem
+                            onSelect={() => fileInputRef.current?.click()}
+                          >
+                            {t('account.profile.actions.changeAvatar')}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            disabled={!user.avatar}
+                            onSelect={() => setRemoveDialogOpen(true)}
+                          >
+                            {t('account.profile.actions.removeAvatar')}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    ) : null}
+                  </span>
+                  {user ? (
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/gif,image/webp"
+                      className="sr-only"
+                      aria-label={t('account.profile.actions.selectAvatarFile')}
+                      disabled={writeLock.isLocked}
+                      onChange={(event) => void handleAvatarFileChange(event)}
+                    />
                   ) : null}
                 </div>
               </SettingsRowActions>

@@ -283,10 +283,10 @@
         "saved": "昵称已保存。"
       },
       "actions": {
+        "editAvatar": "编辑头像",
         "changeAvatar": "更换头像",
         "selectAvatarFile": "选择头像文件",
-        "removeAvatar": "移除头像",
-        "uploadingAvatar": "上传中…"
+        "removeAvatar": "移除头像"
       },
       "avatar": {
         "saved": "头像已更新。",
