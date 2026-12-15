@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   AtSign,
@@ -8,13 +9,15 @@ import {
   ShieldUser,
   UserRound,
 } from 'lucide-react'
+import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import { z } from 'zod'
 import { ConfirmDialog } from '#/components/shared/dialogs/confirm-dialog'
+import { UnsavedChangesBar } from '#/components/shared/unsaved-changes'
 import { Avatar, AvatarFallback, AvatarImage } from '#/components/ui/avatar'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
-import { Label } from '#/components/ui/label'
 import {
   SettingsCard,
   SettingsCardContent,
@@ -35,6 +38,7 @@ import {
 } from '#/components/ui/settings'
 import { Spinner } from '#/components/ui/spinner'
 import { currentUserQueryOptions } from '#/features/auth'
+import { useUnsavedChanges } from '#/hooks/use-unsaved-changes'
 import { normalizeApiError } from '#/integrations/api/api-error'
 import { resolveStorageUrl } from '#/integrations/api/storage-url'
 import { useLocale } from '#/integrations/i18n/use-locale'
@@ -68,6 +72,8 @@ const AVATAR_MIME_TYPES = new Set([
 ])
 const AVATAR_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp'])
 
+type NicknameFormValues = { nickname: string }
+
 type ProfileBasicInfoCardProps = {
   user: User | null
   isPending: boolean
@@ -93,13 +99,21 @@ export function ProfileBasicInfoCard({
   const { locale } = useLocale()
   const queryClient = useQueryClient()
   const nicknameSchema = useMemo(() => createProfileNicknameSchema(t), [t])
+  const nicknameFormSchema = useMemo(
+    () => z.object({ nickname: nicknameSchema }),
+    [nicknameSchema],
+  )
+  const form = useForm<NicknameFormValues>({
+    resolver: zodResolver(nicknameFormSchema),
+    defaultValues: { nickname: user?.nickname ?? '' },
+  })
+  const lastSyncedUserRef = useRef<{ id: string; nickname: string } | null>(
+    null,
+  )
   const writeLock = useProfileWriteLock()
   const nicknameMutation = useUpdateNicknameMutation()
   const changeAvatarMutation = useChangeAvatarMutation()
   const removeAvatarMutation = useRemoveAvatarMutation()
-  const [isEditingNickname, setIsEditingNickname] = useState(false)
-  const [nicknameDraft, setNicknameDraft] = useState('')
-  const [nicknameError, setNicknameError] = useState<string | null>(null)
   const [removeDialogOpen, setRemoveDialogOpen] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -107,7 +121,6 @@ export function ProfileBasicInfoCard({
   const placeholder = isPending
     ? t('account.profile.loading')
     : t('account.profile.unavailable')
-  const displayNickname = user ? user.nickname : placeholder
   const displayUsername = user ? user.username : placeholder
   const displayRole = user
     ? user.role === 'admin'
@@ -123,88 +136,69 @@ export function ProfileBasicInfoCard({
   const rawAvatarUrl = user?.avatar?.url.trim() || null
   const avatarUrl = rawAvatarUrl ? resolveStorageUrl(rawAvatarUrl) : null
 
-  const nicknameValidation = nicknameSchema.safeParse(nicknameDraft)
-  const nicknameValidationMessage = nicknameValidation.success
-    ? null
-    : (nicknameValidation.error.issues[0]?.message ??
-      t('account.profile.nickname.invalid'))
-  const nicknameFieldError = isEditingNickname
-    ? (nicknameError ?? nicknameValidationMessage)
-    : null
-  const canSaveNickname =
-    user !== null &&
-    isEditingNickname &&
-    !writeLock.isLocked &&
-    !nicknameMutation.isPending &&
-    nicknameValidation.success &&
-    nicknameValidation.data !== user.nickname
-
-  function handleEditNickname() {
+  async function saveNickname(values: NicknameFormValues) {
     if (!user || writeLock.isLocked) {
-      return
+      throw new Error('no current user or profile write locked')
     }
 
-    setNicknameDraft(user.nickname)
-    setNicknameError(null)
-    setIsEditingNickname(true)
-  }
-
-  function handleCancelNickname() {
-    if (nicknameMutation.isPending) {
-      return
-    }
-
-    setIsEditingNickname(false)
-    setNicknameError(null)
-  }
-
-  function handleNicknameChange(value: string) {
-    setNicknameDraft(value)
-    setNicknameError(null)
-  }
-
-  async function handleSaveNickname() {
-    if (!user || writeLock.isLocked || nicknameMutation.isPending) {
-      return
-    }
-
-    const parsed = nicknameSchema.safeParse(nicknameDraft)
-
-    if (!parsed.success) {
-      setNicknameError(
-        parsed.error.issues[0]?.message ??
-          t('account.profile.nickname.invalid'),
-      )
-      return
-    }
-
-    if (parsed.data === user.nickname) {
-      return
-    }
-
-    await writeLock.runExclusive(async () => {
-      setNicknameError(null)
-
+    const saved = await writeLock.runExclusive(async () => {
       try {
-        await nicknameMutation.mutateAsync(parsed.data)
-        setIsEditingNickname(false)
+        await nicknameMutation.mutateAsync(values.nickname)
         toast.success(t('account.profile.nickname.saved'))
+        return true
       } catch (error) {
         const apiError = normalizeApiError(error)
 
         if (isNicknameValidationError(apiError)) {
-          setNicknameError(t('account.profile.nickname.invalid'))
-          return
+          toast.info(t('account.profile.nickname.invalid'))
+        } else {
+          const messageKey = getRequestErrorMessageKey(apiError)
+
+          if (messageKey) {
+            toast.info(t(messageKey))
+          }
         }
 
-        const messageKey = getRequestErrorMessageKey(apiError)
-
-        if (messageKey) {
-          toast.info(t(messageKey))
-        }
+        return false
       }
     })
+
+    if (!saved) {
+      throw new Error('nickname save failed')
+    }
   }
+
+  const { isDirty, isSaving, onValid } = useUnsavedChanges({
+    form,
+    onSave: saveNickname,
+  })
+
+  function handleSaveNickname() {
+    void form
+      .handleSubmit(onValid, (errors) => {
+        const message = errors.nickname?.message
+
+        if (message) {
+          toast.info(message)
+        }
+      })()
+      .catch(() => undefined)
+  }
+
+  useEffect(() => {
+    const lastSynced = lastSyncedUserRef.current
+
+    if (
+      user &&
+      !isDirty &&
+      (!lastSynced ||
+        lastSynced.id !== user.id ||
+        lastSynced.nickname !== user.nickname)
+    ) {
+      form.reset({ nickname: user.nickname })
+      lastSyncedUserRef.current = { id: user.id, nickname: user.nickname }
+    }
+  }, [form, isDirty, user])
 
   async function handleAvatarFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0]
@@ -282,7 +276,7 @@ export function ProfileBasicInfoCard({
       <SettingsGroup
         className="mt-14"
         title={
-          <span className="text-lg font-medium">
+          <span className="text-lg font-medium select-none">
             {t('account.profile.title')}
           </span>
         }
@@ -312,85 +306,26 @@ export function ProfileBasicInfoCard({
                 <ContactRound aria-hidden="true" />
               </SettingsRowMedia>
               <SettingsRowContent>
-                {isEditingNickname ? (
-                  <Label
-                    htmlFor="profile-nickname"
-                    className="text-base font-normal leading-6 text-foreground"
-                  >
-                    {t('account.profile.fields.nickname')}
-                  </Label>
-                ) : (
-                  <SettingsRowTitle>
-                    {t('account.profile.fields.nickname')}
-                  </SettingsRowTitle>
-                )}
+                <SettingsRowTitle>
+                  {t('account.profile.fields.nickname')}
+                </SettingsRowTitle>
                 <SettingsRowDescription>
                   {t('account.profile.fields.nicknameDescription')}
                 </SettingsRowDescription>
               </SettingsRowContent>
               <SettingsRowActions>
-                {isEditingNickname ? (
-                  <div className="flex flex-col items-end gap-1">
-                    <div className="flex items-center gap-2">
-                      <Input
-                        id="profile-nickname"
-                        value={nicknameDraft}
-                        onChange={(event) =>
-                          handleNicknameChange(event.currentTarget.value)
-                        }
-                        disabled={writeLock.isLocked}
-                        aria-invalid={Boolean(nicknameFieldError)}
-                        className="w-32 sm:w-44"
-                      />
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={() => void handleSaveNickname()}
-                        disabled={!canSaveNickname}
-                      >
-                        {nicknameMutation.isPending ? (
-                          <>
-                            <Spinner data-icon="inline-start" />
-                            {t('account.profile.actions.saving')}
-                          </>
-                        ) : (
-                          t('account.profile.actions.save')
-                        )}
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        onClick={handleCancelNickname}
-                        disabled={nicknameMutation.isPending}
-                      >
-                        {t('common.cancel')}
-                      </Button>
-                    </div>
-                    {nicknameFieldError ? (
-                      <p role="alert" className="text-xs text-destructive">
-                        {nicknameFieldError}
-                      </p>
-                    ) : null}
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-3">
-                    <span className="text-xs whitespace-nowrap text-muted-foreground sm:text-right sm:text-sm">
-                      {displayNickname}
-                    </span>
-                    {user ? (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={handleEditNickname}
-                        disabled={writeLock.isLocked}
-                      >
-                        {t('account.profile.actions.edit')}
-                      </Button>
-                    ) : null}
-                  </div>
-                )}
+                <div className="flex flex-col items-end gap-1">
+                  <Input
+                    id="profile-nickname"
+                    aria-label={t('account.profile.fields.nickname')}
+                    {...form.register('nickname')}
+                    placeholder={user ? undefined : placeholder}
+                    disabled={
+                      !user || isPending || writeLock.isLocked || isSaving
+                    }
+                    className="w-32 sm:w-44"
+                  />
+                </div>
               </SettingsRowActions>
             </SettingsRow>
 
@@ -521,6 +456,13 @@ export function ProfileBasicInfoCard({
           </SettingsCardContent>
         </SettingsCard>
       </SettingsGroup>
+
+      <UnsavedChangesBar
+        visible={isDirty}
+        saving={isSaving}
+        disabled={!user || writeLock.isLocked}
+        onSave={handleSaveNickname}
+      />
 
       <ConfirmDialog
         open={removeDialogOpen}

@@ -251,12 +251,16 @@ describe('ProfileSettingsPage', () => {
     const { card } = renderPage()
 
     await waitFor(() =>
-      expect(within(card).getByText('张三')).toBeInTheDocument(),
+      expect(within(card).getByLabelText('昵称')).toHaveValue('张三'),
     )
 
     expect(within(card).getByText('zhang_san')).toBeInTheDocument()
     expect(within(card).getByText('管理员')).toBeInTheDocument()
     expect(within(card).getByText('2023年11月3日 16:26')).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { level: 2, name: '个人资料' })
+        .firstElementChild,
+    ).toHaveClass('select-none')
     expect(within(card).getByText('昵称')).toBeInTheDocument()
     expect(within(card).getByText('用户名')).toBeInTheDocument()
     expect(within(card).getByText('头像')).toBeInTheDocument()
@@ -264,7 +268,7 @@ describe('ProfileSettingsPage', () => {
     expect(within(card).getByText('注册时间')).toBeInTheDocument()
     expect(
       within(card).queryByRole('textbox', { name: '昵称' }),
-    ).not.toBeInTheDocument()
+    ).toBeInTheDocument()
     expect(within(card).queryByText('示例用户')).not.toBeInTheDocument()
     expect(within(card).queryByText('user_placeholder')).not.toBeInTheDocument()
     expect(within(card).queryByText('示例角色')).not.toBeInTheDocument()
@@ -280,8 +284,19 @@ describe('ProfileSettingsPage', () => {
       expect(within(header).getByText('张三')).toBeInTheDocument(),
     )
 
+    expect(header.querySelector('[data-slot="avatar"]')).toHaveClass(
+      'select-none',
+    )
+    expect(
+      header.querySelector('[data-slot="settings-page-header-left-heading"]'),
+    ).toHaveClass('select-none')
     expect(within(header).getByText('zhang@example.com')).toBeInTheDocument()
     expect(within(header).getByText('管理员')).toBeInTheDocument()
+    const headerTitles = header.querySelectorAll(
+      '[data-slot="settings-page-header-right-item-title"]',
+    )
+    expect(headerTitles).toHaveLength(2)
+    headerTitles.forEach((title) => expect(title).toHaveClass('select-none'))
     await waitFor(() =>
       expect(within(header).getByText('23 个有效会话')).toBeInTheDocument(),
     )
@@ -295,7 +310,7 @@ describe('ProfileSettingsPage', () => {
       { signal: expect.any(AbortSignal) },
     )
     expect(within(header).queryByText('示例角色')).not.toBeInTheDocument()
-    expect(within(card).getByText('张三')).toBeInTheDocument()
+    expect(within(card).getByLabelText('昵称')).toHaveValue('张三')
   })
 
   it('resolves a root-relative avatar URL against the API origin', async () => {
@@ -399,7 +414,12 @@ describe('ProfileSettingsPage', () => {
     const { header, card } = renderPage()
 
     expect(within(header).getAllByText('加载中…')).toHaveLength(3)
-    expect(within(card).getAllByText('加载中…')).toHaveLength(4)
+    expect(within(card).getAllByText('加载中…')).toHaveLength(3)
+    expect(within(card).getByLabelText('昵称')).toBeDisabled()
+    expect(within(card).getByLabelText('昵称')).toHaveAttribute(
+      'placeholder',
+      '加载中…',
+    )
     expect(listCurrentUserSessions).not.toHaveBeenCalled()
     expect(within(card).queryByText('示例用户')).not.toBeInTheDocument()
   })
@@ -415,7 +435,15 @@ describe('ProfileSettingsPage', () => {
     )
 
     expect(within(header).getAllByText('会话信息暂不可用')).toHaveLength(2)
-    expect(within(card).getAllByText('暂不可用')).toHaveLength(4)
+    expect(within(card).getAllByText('暂不可用')).toHaveLength(3)
+    expect(within(card).getByLabelText('昵称')).toBeDisabled()
+    expect(within(card).getByLabelText('昵称')).toHaveAttribute(
+      'placeholder',
+      '暂不可用',
+    )
+    expect(
+      screen.queryByRole('button', { name: '保存更改' }),
+    ).not.toBeInTheDocument()
     expect(listCurrentUserSessions).not.toHaveBeenCalled()
   })
 
@@ -429,8 +457,79 @@ describe('ProfileSettingsPage', () => {
       expect(within(header).getByText('未登录')).toBeInTheDocument(),
     )
     expect(within(header).getAllByText('会话信息暂不可用')).toHaveLength(2)
-    expect(within(card).getAllByText('暂不可用')).toHaveLength(4)
+    expect(within(card).getAllByText('暂不可用')).toHaveLength(3)
     expect(listCurrentUserSessions).not.toHaveBeenCalled()
+  })
+
+  it('does not allow typing or saving a nickname without a user', async () => {
+    vi.mocked(getCurrentUser).mockRejectedValue(
+      axiosError(401, 'AUTH_REQUIRED'),
+    )
+    const { card } = renderPage()
+    const userEventInstance = userEvent.setup()
+
+    await waitFor(() =>
+      expect(within(card).getByLabelText('昵称')).toBeDisabled(),
+    )
+
+    const input = within(card).getByLabelText('昵称')
+    await userEventInstance.type(input, '李四')
+
+    expect(input).toHaveValue('')
+    expect(
+      screen.queryByRole('button', { name: '保存更改' }),
+    ).not.toBeInTheDocument()
+    expect(updateCurrentUser).not.toHaveBeenCalled()
+  })
+
+  it('syncs the nickname from a clean user refetch', async () => {
+    vi.mocked(getCurrentUser)
+      .mockResolvedValueOnce(currentUserResponse())
+      .mockResolvedValueOnce(currentUserResponse({ ...user, nickname: '李四' }))
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    const { card, queryClient } = renderPage()
+
+    await waitFor(() =>
+      expect(within(card).getByLabelText('昵称')).toHaveValue('张三'),
+    )
+
+    await act(() =>
+      queryClient.invalidateQueries({ queryKey: authKeys.currentUser }),
+    )
+
+    await waitFor(() =>
+      expect(within(card).getByLabelText('昵称')).toHaveValue('李四'),
+    )
+    expect(
+      screen.queryByRole('button', { name: '保存更改' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('does not overwrite in-progress nickname edits when user data changes', async () => {
+    vi.mocked(getCurrentUser)
+      .mockResolvedValueOnce(currentUserResponse())
+      .mockResolvedValueOnce(currentUserResponse({ ...user, nickname: '李四' }))
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    const { header, card, queryClient } = renderPage()
+    const userEventInstance = userEvent.setup()
+
+    await waitFor(() =>
+      expect(within(card).getByLabelText('昵称')).toHaveValue('张三'),
+    )
+
+    const input = within(card).getByLabelText('昵称')
+    await userEventInstance.clear(input)
+    await userEventInstance.type(input, '王五临时')
+    expect(screen.getByRole('button', { name: '保存更改' })).toBeInTheDocument()
+
+    await act(() =>
+      queryClient.invalidateQueries({ queryKey: authKeys.currentUser }),
+    )
+
+    await waitFor(() =>
+      expect(within(header).getByText('李四')).toBeInTheDocument(),
+    )
+    expect(within(card).getByLabelText('昵称')).toHaveValue('王五临时')
   })
 
   it('does not start sessions when a later user refetch fails with cached data', async () => {
@@ -510,7 +609,7 @@ describe('ProfileSettingsPage', () => {
     expect(within(header).queryByText('2分钟前')).not.toBeInTheDocument()
   })
 
-  it('edits and saves the nickname, then updates the current-user cache and header', async () => {
+  it('edits and saves the nickname through the unsaved-changes bar', async () => {
     const updatedUser: User = { ...user, nickname: '李四' }
     vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
     vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
@@ -521,35 +620,37 @@ describe('ProfileSettingsPage', () => {
     const userEventInstance = userEvent.setup()
 
     await waitFor(() =>
-      expect(within(card).getByText('张三')).toBeInTheDocument(),
+      expect(within(card).getByLabelText('昵称')).toHaveValue('张三'),
     )
 
-    await userEventInstance.click(
-      within(card).getByRole('button', { name: '编辑' }),
-    )
     const input = within(card).getByLabelText('昵称')
     await userEventInstance.clear(input)
     await userEventInstance.type(input, '李四')
+
+    expect(screen.getByRole('button', { name: '保存更改' })).toBeInTheDocument()
+
     await userEventInstance.click(
-      within(card).getByRole('button', { name: '保存' }),
+      screen.getByRole('button', { name: '保存更改' }),
     )
 
     await waitFor(() =>
       expect(updateCurrentUser).toHaveBeenCalledWith({ nickname: '李四' }),
     )
     await waitFor(() =>
-      expect(within(card).getByText('李四')).toBeInTheDocument(),
+      expect(within(card).getByLabelText('昵称')).toHaveValue('李四'),
     )
 
     expect(within(header).getByText('李四')).toBeInTheDocument()
     expect(queryClient.getQueryData(authKeys.currentUser)).toEqual(updatedUser)
     expect(toast.success).toHaveBeenCalledWith('昵称已保存。')
-    expect(
-      within(card).queryByRole('textbox', { name: '昵称' }),
-    ).not.toBeInTheDocument()
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: '保存更改' }),
+      ).not.toBeInTheDocument(),
+    )
   })
 
-  it('maps a nickname VALIDATION_ERROR detail to the field without touching the cache', async () => {
+  it('shows a toast for a nickname VALIDATION_ERROR without touching the cache', async () => {
     vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
     vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
     vi.mocked(updateCurrentUser).mockRejectedValue(
@@ -561,24 +662,50 @@ describe('ProfileSettingsPage', () => {
     const userEventInstance = userEvent.setup()
 
     await waitFor(() =>
-      expect(within(card).getByText('张三')).toBeInTheDocument(),
-    )
-    await userEventInstance.click(
-      within(card).getByRole('button', { name: '编辑' }),
+      expect(within(card).getByLabelText('昵称')).toHaveValue('张三'),
     )
     const input = within(card).getByLabelText('昵称')
     await userEventInstance.clear(input)
     await userEventInstance.type(input, '李四')
     await userEventInstance.click(
-      within(card).getByRole('button', { name: '保存' }),
+      screen.getByRole('button', { name: '保存更改' }),
     )
 
+    await waitFor(() =>
+      expect(toast.info).toHaveBeenCalledWith('昵称为 2-20 个字符'),
+    )
     expect(
-      await within(card).findByText('昵称为 2-20 个字符'),
-    ).toBeInTheDocument()
+      within(card).queryByText('昵称为 2-20 个字符'),
+    ).not.toBeInTheDocument()
     expect(within(card).getByLabelText('昵称')).toHaveValue('李四')
+    expect(screen.getByRole('button', { name: '保存更改' })).toBeInTheDocument()
     expect(queryClient.getQueryData(authKeys.currentUser)).toEqual(user)
-    expect(toast.info).not.toHaveBeenCalled()
+  })
+
+  it('shows a toast for a locally invalid nickname without saving', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    const { card } = renderPage()
+    const userEventInstance = userEvent.setup()
+
+    await waitFor(() =>
+      expect(within(card).getByLabelText('昵称')).toHaveValue('张三'),
+    )
+    const input = within(card).getByLabelText('昵称')
+    await userEventInstance.clear(input)
+    await userEventInstance.type(input, 'A')
+    await userEventInstance.click(
+      screen.getByRole('button', { name: '保存更改' }),
+    )
+
+    await waitFor(() =>
+      expect(toast.info).toHaveBeenCalledWith('昵称为 2-20 个字符'),
+    )
+    expect(updateCurrentUser).not.toHaveBeenCalled()
+    expect(
+      within(card).queryByText('昵称为 2-20 个字符'),
+    ).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '保存更改' })).toBeInTheDocument()
   })
 
   it('uploads and binds an avatar with explicit public access and updates the cache', async () => {
@@ -596,7 +723,7 @@ describe('ProfileSettingsPage', () => {
     const { card, queryClient } = renderPage()
 
     await waitFor(() =>
-      expect(within(card).getByText('张三')).toBeInTheDocument(),
+      expect(within(card).getByLabelText('昵称')).toHaveValue('张三'),
     )
 
     fireEvent.change(getFileInput(card), { target: { files: [file] } })
@@ -629,7 +756,7 @@ describe('ProfileSettingsPage', () => {
     const { card } = renderPage()
 
     await waitFor(() =>
-      expect(within(card).getByText('张三')).toBeInTheDocument(),
+      expect(within(card).getByLabelText('昵称')).toHaveValue('张三'),
     )
 
     fireEvent.change(getFileInput(card), {
@@ -674,7 +801,7 @@ describe('ProfileSettingsPage', () => {
     const { card, queryClient } = renderPage()
 
     await waitFor(() =>
-      expect(within(card).getByText('张三')).toBeInTheDocument(),
+      expect(within(card).getByLabelText('昵称')).toHaveValue('张三'),
     )
 
     fireEvent.change(getFileInput(card), { target: { files: [file] } })
@@ -712,7 +839,7 @@ describe('ProfileSettingsPage', () => {
     const { card } = renderPage()
 
     await waitFor(() =>
-      expect(within(card).getByText('张三')).toBeInTheDocument(),
+      expect(within(card).getByLabelText('昵称')).toHaveValue('张三'),
     )
 
     fireEvent.change(getFileInput(card), { target: { files: [file] } })
@@ -738,7 +865,7 @@ describe('ProfileSettingsPage', () => {
     const userEventInstance = userEvent.setup()
 
     await waitFor(() =>
-      expect(within(card).getByText('张三')).toBeInTheDocument(),
+      expect(within(card).getByLabelText('昵称')).toHaveValue('张三'),
     )
     await userEventInstance.click(
       within(card).getByRole('button', { name: '移除头像' }),
@@ -776,7 +903,7 @@ describe('ProfileSettingsPage', () => {
     const userEventInstance = userEvent.setup()
 
     await waitFor(() =>
-      expect(within(card).getByText('张三')).toBeInTheDocument(),
+      expect(within(card).getByLabelText('昵称')).toHaveValue('张三'),
     )
     await userEventInstance.click(
       within(card).getByRole('button', { name: '移除头像' }),
@@ -815,19 +942,17 @@ describe('ProfileSettingsPage', () => {
     const userEventInstance = userEvent.setup()
 
     await waitFor(() =>
-      expect(within(card).getByText('张三')).toBeInTheDocument(),
-    )
-    await userEventInstance.click(
-      within(card).getByRole('button', { name: '编辑' }),
+      expect(within(card).getByLabelText('昵称')).toHaveValue('张三'),
     )
     const input = within(card).getByLabelText('昵称')
     await userEventInstance.clear(input)
     await userEventInstance.type(input, '李四')
     await userEventInstance.click(
-      within(card).getByRole('button', { name: '保存' }),
+      screen.getByRole('button', { name: '保存更改' }),
     )
 
     await waitFor(() => expect(updateCurrentUser).toHaveBeenCalledTimes(1))
+    expect(input).toBeDisabled()
 
     expect(
       within(card).getByRole('button', { name: '更换头像' }),
@@ -845,7 +970,7 @@ describe('ProfileSettingsPage', () => {
     })
 
     await waitFor(() =>
-      expect(within(card).getByRole('button', { name: '编辑' })).toBeEnabled(),
+      expect(within(card).getByLabelText('昵称')).toBeEnabled(),
     )
   })
 
@@ -874,13 +999,13 @@ describe('ProfileSettingsPage', () => {
     const { card } = renderPage()
 
     await waitFor(() =>
-      expect(within(card).getByText('张三')).toBeInTheDocument(),
+      expect(within(card).getByLabelText('昵称')).toHaveValue('张三'),
     )
 
     fireEvent.change(getFileInput(card), { target: { files: [file] } })
 
     await waitFor(() => expect(uploadMedia).toHaveBeenCalledTimes(1))
-    expect(within(card).getByRole('button', { name: '编辑' })).toBeDisabled()
+    expect(within(card).getByLabelText('昵称')).toBeDisabled()
     expect(
       within(card).getByRole('button', { name: '移除头像' }),
     ).toBeDisabled()
@@ -895,7 +1020,7 @@ describe('ProfileSettingsPage', () => {
       }),
     )
 
-    expect(within(card).getByRole('button', { name: '编辑' })).toBeDisabled()
+    expect(within(card).getByLabelText('昵称')).toBeDisabled()
     expect(
       within(card).getByRole('button', { name: '移除头像' }),
     ).toBeDisabled()
@@ -911,7 +1036,7 @@ describe('ProfileSettingsPage', () => {
       ),
     )
     await waitFor(() =>
-      expect(within(card).getByRole('button', { name: '编辑' })).toBeEnabled(),
+      expect(within(card).getByLabelText('昵称')).toBeEnabled(),
     )
   })
 
@@ -930,7 +1055,7 @@ describe('ProfileSettingsPage', () => {
     const userEventInstance = userEvent.setup()
 
     await waitFor(() =>
-      expect(within(card).getByText('张三')).toBeInTheDocument(),
+      expect(within(card).getByLabelText('昵称')).toHaveValue('张三'),
     )
     await userEventInstance.click(
       within(card).getByRole('button', { name: '移除头像' }),
@@ -946,9 +1071,7 @@ describe('ProfileSettingsPage', () => {
         avatarMediaId: null,
       }),
     )
-    expect(
-      within(card).getByRole('button', { name: '编辑', hidden: true }),
-    ).toBeDisabled()
+    expect(within(card).getByLabelText('昵称')).toBeDisabled()
     expect(
       within(card).getByRole('button', { name: '更换头像', hidden: true }),
     ).toBeDisabled()
@@ -959,7 +1082,7 @@ describe('ProfileSettingsPage', () => {
     })
 
     await waitFor(() =>
-      expect(within(card).getByRole('button', { name: '编辑' })).toBeEnabled(),
+      expect(within(card).getByLabelText('昵称')).toBeEnabled(),
     )
   })
 
@@ -982,7 +1105,7 @@ describe('ProfileSettingsPage', () => {
     const { card } = renderPage()
 
     await waitFor(() =>
-      expect(within(card).getByText('张三')).toBeInTheDocument(),
+      expect(within(card).getByLabelText('昵称')).toHaveValue('张三'),
     )
 
     fireEvent.change(getFileInput(card), { target: { files: [file] } })

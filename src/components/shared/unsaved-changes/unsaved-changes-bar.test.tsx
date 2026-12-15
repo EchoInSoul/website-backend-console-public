@@ -1,25 +1,10 @@
-import {
-  cleanup,
-  render,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { UnsavedChangesBar } from './unsaved-changes-bar'
 
 const messages: Record<string, string> = {
-  'form.unsavedChanges.message': '存在未保存的更改',
-  'form.unsavedChanges.discard': '放弃更改',
   'form.unsavedChanges.save': '保存更改',
-  'form.unsavedChanges.saving': '正在保存...',
-  'form.unsavedChanges.discardTitle': '放弃更改？',
-  'form.unsavedChanges.discardDescription':
-    '未保存的更改将会丢失，确定要放弃吗？',
-  'common.cancel': '取消',
-  'common.close': '关闭',
-  'common.confirm': '确认',
 }
 
 vi.mock('react-i18next', () => ({
@@ -35,12 +20,7 @@ describe('UnsavedChangesBar', () => {
 
   it('does not render when not visible', () => {
     render(
-      <UnsavedChangesBar
-        visible={false}
-        saving={false}
-        onSave={vi.fn()}
-        onDiscard={vi.fn()}
-      />,
+      <UnsavedChangesBar visible={false} saving={false} onSave={vi.fn()} />,
     )
 
     expect(
@@ -48,103 +28,84 @@ describe('UnsavedChangesBar', () => {
     ).toBeNull()
   })
 
-  it('shows the message and both actions when visible', () => {
-    render(
-      <UnsavedChangesBar
-        visible
-        saving={false}
-        onSave={vi.fn()}
-        onDiscard={vi.fn()}
-      />,
-    )
+  it('renders only the save button when visible', () => {
+    render(<UnsavedChangesBar visible saving={false} onSave={vi.fn()} />)
 
-    expect(screen.getByText('存在未保存的更改')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '保存更改' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '放弃更改' })).toBeInTheDocument()
+    expect(screen.queryByText('存在未保存的更改')).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: '放弃更改' }),
+    ).not.toBeInTheDocument()
   })
 
   it('calls onSave from the save button', async () => {
     const user = userEvent.setup()
     const onSave = vi.fn()
 
-    render(
-      <UnsavedChangesBar
-        visible
-        saving={false}
-        onSave={onSave}
-        onDiscard={vi.fn()}
-      />,
-    )
+    render(<UnsavedChangesBar visible saving={false} onSave={onSave} />)
 
     await user.click(screen.getByRole('button', { name: '保存更改' }))
 
     expect(onSave).toHaveBeenCalledTimes(1)
   })
 
-  it('requires confirmation before discarding', async () => {
-    const user = userEvent.setup()
-    const onDiscard = vi.fn()
+  it('keeps the save label and disables the button while saving', () => {
+    render(<UnsavedChangesBar visible saving onSave={vi.fn()} />)
 
+    expect(screen.getByRole('button', { name: '保存更改' })).toBeDisabled()
+    expect(screen.queryByText('正在保存...')).not.toBeInTheDocument()
+  })
+
+  it('disables the save button when disabled', () => {
     render(
-      <UnsavedChangesBar
-        visible
-        saving={false}
-        onSave={vi.fn()}
-        onDiscard={onDiscard}
-      />,
+      <UnsavedChangesBar visible saving={false} disabled onSave={vi.fn()} />,
     )
 
-    await user.click(screen.getByRole('button', { name: '放弃更改' }))
+    expect(screen.getByRole('button', { name: '保存更改' })).toBeDisabled()
+  })
 
-    const dialog = await screen.findByRole('alertdialog')
+  it('plays enter and exit states around visibility changes', async () => {
+    const { rerender } = render(
+      <UnsavedChangesBar visible={false} saving={false} onSave={vi.fn()} />,
+    )
 
     expect(
-      within(dialog).getByRole('heading', { name: '放弃更改？' }),
-    ).toBeInTheDocument()
-    expect(onDiscard).not.toHaveBeenCalled()
+      document.querySelector('[data-slot="unsaved-changes-bar"]'),
+    ).toBeNull()
 
-    await user.click(within(dialog).getByRole('button', { name: '取消' }))
+    rerender(<UnsavedChangesBar visible saving={false} onSave={vi.fn()} />)
 
     await waitFor(() => {
-      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+      expect(
+        document.querySelector<HTMLElement>(
+          '[data-slot="unsaved-changes-bar"]',
+        ),
+      ).toHaveAttribute('data-state', 'open')
     })
-    expect(onDiscard).not.toHaveBeenCalled()
 
-    await user.click(screen.getByRole('button', { name: '放弃更改' }))
-
-    const nextDialog = await screen.findByRole('alertdialog')
-
-    await user.click(
-      within(nextDialog).getByRole('button', { name: '放弃更改' }),
+    rerender(
+      <UnsavedChangesBar visible={false} saving={false} onSave={vi.fn()} />,
     )
 
-    expect(onDiscard).toHaveBeenCalledTimes(1)
+    await waitFor(() => {
+      expect(
+        document.querySelector<HTMLElement>(
+          '[data-slot="unsaved-changes-bar"]',
+        ),
+      ).toHaveAttribute('data-state', 'closed')
+    })
+
+    await waitFor(() => {
+      expect(
+        document.querySelector('[data-slot="unsaved-changes-bar"]'),
+      ).toBeNull()
+    })
   })
 
-  it('disables both actions while saving', () => {
-    render(
-      <UnsavedChangesBar visible saving onSave={vi.fn()} onDiscard={vi.fn()} />,
-    )
-
-    expect(screen.getByText('正在保存...')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '正在保存...' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: '放弃更改' })).toBeDisabled()
-  })
-
-  it('keeps both actions keyboard focusable', async () => {
+  it('keeps the save button keyboard focusable', async () => {
     const user = userEvent.setup()
 
-    render(
-      <UnsavedChangesBar
-        visible
-        saving={false}
-        onSave={vi.fn()}
-        onDiscard={vi.fn()}
-      />,
-    )
-
-    await user.tab()
-    expect(screen.getByRole('button', { name: '放弃更改' })).toHaveFocus()
+    render(<UnsavedChangesBar visible saving={false} onSave={vi.fn()} />)
 
     await user.tab()
     expect(screen.getByRole('button', { name: '保存更改' })).toHaveFocus()

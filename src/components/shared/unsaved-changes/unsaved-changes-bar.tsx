@@ -1,86 +1,70 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ConfirmDialog } from '#/components/shared/dialogs/confirm-dialog'
 import { Button } from '#/components/ui/button'
-import { Spinner } from '#/components/ui/spinner'
 import { cn } from '#/lib/utils'
+
+const EXIT_DURATION_MS = 200
 
 type UnsavedChangesBarProps = {
   visible: boolean
   saving: boolean
   onSave: () => void | Promise<void>
-  onDiscard: () => void
   className?: string
+  disabled?: boolean
 }
 
 export function UnsavedChangesBar({
   visible,
   saving,
   onSave,
-  onDiscard,
   className,
+  disabled = false,
 }: UnsavedChangesBarProps) {
   const { t } = useTranslation()
-  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [mounted, setMounted] = useState(visible)
+  const [open, setOpen] = useState(visible)
 
-  if (!visible && !confirmOpen) {
+  useEffect(() => {
+    if (visible) {
+      queueMicrotask(() => {
+        setMounted(true)
+        setOpen(true)
+      })
+      return
+    }
+
+    queueMicrotask(() => setOpen(false))
+    const timer = setTimeout(() => setMounted(false), EXIT_DURATION_MS)
+
+    return () => clearTimeout(timer)
+  }, [visible])
+
+  if (!mounted) {
     return null
   }
 
   return (
-    <>
-      <div
-        data-slot="unsaved-changes-bar"
-        className={cn(
-          'fixed inset-x-4 bottom-4 z-40 flex flex-col gap-3 rounded-lg border bg-popover p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-lg sm:inset-x-auto sm:right-6 sm:bottom-6 sm:flex-row sm:items-center',
-          className,
-        )}
-      >
-        <span aria-live="polite" className="text-sm text-foreground">
-          {t('form.unsavedChanges.message')}
-        </span>
-        <div className="flex gap-2 sm:ms-auto">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={saving}
-            onClick={() => setConfirmOpen(true)}
-          >
-            {t('form.unsavedChanges.discard')}
-          </Button>
-          <Button
-            type="button"
-            disabled={saving}
-            onClick={() => {
-              void Promise.resolve()
-                .then(onSave)
-                .catch(() => undefined)
-            }}
-          >
-            {saving ? (
-              <>
-                <Spinner aria-hidden="true" />
-                {t('form.unsavedChanges.saving')}
-              </>
-            ) : (
-              t('form.unsavedChanges.save')
-            )}
-          </Button>
-        </div>
-      </div>
-
-      <ConfirmDialog
-        open={confirmOpen}
-        onOpenChange={setConfirmOpen}
-        title={t('form.unsavedChanges.discardTitle')}
-        description={t('form.unsavedChanges.discardDescription')}
-        confirmText={t('form.unsavedChanges.discard')}
-        destructive
-        onConfirm={() => {
-          setConfirmOpen(false)
-          onDiscard()
+    <div
+      data-slot="unsaved-changes-bar"
+      data-state={open ? 'open' : 'closed'}
+      className={cn(
+        'fixed inset-x-4 bottom-4 z-40 flex justify-end rounded-lg border bg-popover p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-lg duration-200 sm:inset-x-auto sm:right-6 sm:bottom-6',
+        'data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-2',
+        'data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-bottom-2',
+        className,
+      )}
+    >
+      <Button
+        type="button"
+        disabled={saving || disabled}
+        onClick={() => {
+          void Promise.resolve()
+            .then(onSave)
+            .catch(() => undefined)
         }}
-      />
-    </>
+      >
+        {t('form.unsavedChanges.save')}
+      </Button>
+    </div>
   )
 }

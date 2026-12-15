@@ -198,9 +198,9 @@ describe('ConsolePage router integration', () => {
     expect(
       within(header as HTMLElement).getByText('最近活动'),
     ).toBeInTheDocument()
-    expect(
-      within(card as HTMLElement).getByText('Test User'),
-    ).toBeInTheDocument()
+    expect(within(card as HTMLElement).getByLabelText('昵称')).toHaveValue(
+      'Test User',
+    )
     expect(
       within(card as HTMLElement).getByText('test_user'),
     ).toBeInTheDocument()
@@ -208,9 +208,7 @@ describe('ConsolePage router integration', () => {
     expect(
       within(card as HTMLElement).getByText('2023年11月15日 06:13'),
     ).toBeInTheDocument()
-    expect(
-      screen.queryByRole('textbox', { name: '昵称' }),
-    ).not.toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: '昵称' })).toBeInTheDocument()
     expect(within(card as HTMLElement).getByText('昵称')).toBeInTheDocument()
     expect(within(card as HTMLElement).getByText('用户名')).toBeInTheDocument()
     expect(within(card as HTMLElement).getByText('头像')).toBeInTheDocument()
