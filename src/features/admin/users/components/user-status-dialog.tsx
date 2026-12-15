@@ -9,7 +9,7 @@ import { getUsersErrorMessageKey } from '../lib/user-errors'
 import type { User, UserStatus } from '#/integrations/api/generated/model'
 
 type UserStatusDialogProps = {
-  readonly user: User
+  readonly user: User | null
   readonly nextStatus: UserStatus
   readonly open: boolean
   readonly onOpenChange: (open: boolean) => void
@@ -35,7 +35,9 @@ export function UserStatusDialog({
   const { t } = useTranslation()
   const mutation = useUpdateAdminUserStatusMutation()
   const submittingRef = useRef(false)
-  const displayName = getUserDisplayName(user)
+  const visibleUser = user
+  const visibleStatus = nextStatus
+  const displayName = visibleUser ? getUserDisplayName(visibleUser) : ''
 
   function handleOpenChange(nextOpen: boolean) {
     if (!nextOpen && (mutation.isPending || submittingRef.current)) {
@@ -47,8 +49,9 @@ export function UserStatusDialog({
 
   async function handleConfirm() {
     if (
-      user.role !== 'user' ||
-      user.status === nextStatus ||
+      !visibleUser ||
+      visibleUser.role !== 'user' ||
+      visibleUser.status === visibleStatus ||
       submittingRef.current ||
       mutation.isPending
     ) {
@@ -59,12 +62,12 @@ export function UserStatusDialog({
 
     try {
       await mutation.mutateAsync({
-        userId: user.id,
-        status: nextStatus,
+        userId: visibleUser.id,
+        status: visibleStatus,
       })
       toast.success(
         t('admin.users.statusDialog.success', {
-          status: t(getStatusLabelKey(nextStatus)),
+          status: t(getStatusLabelKey(visibleStatus)),
         }),
       )
       onOpenChange(false)
@@ -80,14 +83,10 @@ export function UserStatusDialog({
     }
   }
 
-  if (user.role !== 'user') {
-    return null
-  }
-
   const descriptionKey =
-    nextStatus === 'active'
+    visibleStatus === 'active'
       ? 'admin.users.statusDialog.descriptionActive'
-      : nextStatus === 'banned'
+      : visibleStatus === 'banned'
         ? 'admin.users.statusDialog.descriptionBanned'
         : 'admin.users.statusDialog.descriptionDisabled'
 
@@ -97,8 +96,8 @@ export function UserStatusDialog({
       onOpenChange={handleOpenChange}
       title={t('admin.users.statusDialog.title')}
       description={t(descriptionKey, { name: displayName })}
-      confirmText={t(getStatusActionLabelKey(nextStatus))}
-      destructive={nextStatus !== 'active'}
+      confirmText={t(getStatusActionLabelKey(visibleStatus))}
+      destructive={visibleStatus !== 'active'}
       loading={mutation.isPending}
       onConfirm={handleConfirm}
     />

@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -32,7 +32,7 @@ import type { EditAdminUserFormValues } from '../schemas/user-schemas'
 import type { User } from '#/integrations/api/generated/model'
 
 type UserEditDialogProps = {
-  readonly user: User
+  readonly user: User | null
   readonly open: boolean
   readonly onOpenChange: (open: boolean) => void
 }
@@ -46,15 +46,34 @@ export function UserEditDialog({
   const formId = useId()
   const mutation = useUpdateAdminUserProfileMutation()
   const submittingRef = useRef(false)
+  const wasOpenRef = useRef(false)
+  const lastUserIdRef = useRef<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const formSchema = useMemo(() => createEditAdminUserSchema(t), [t])
   const form = useForm<EditAdminUserFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      nickname: user.nickname,
-      email: user.email,
+      nickname: '',
+      email: '',
     },
   })
+
+  const visibleUser = user
+
+  useEffect(() => {
+    const userId = user?.id ?? null
+    const shouldReset =
+      open && user && (!wasOpenRef.current || lastUserIdRef.current !== userId)
+
+    if (shouldReset) {
+      form.reset({ nickname: user.nickname, email: user.email })
+      setFormError(null)
+    }
+
+    wasOpenRef.current = open
+    lastUserIdRef.current = userId
+  }, [open, user, form])
+
   const watchedEmail = useWatch({ control: form.control, name: 'email' })
   const watchedNickname = useWatch({
     control: form.control,
@@ -64,13 +83,15 @@ export function UserEditDialog({
     email: watchedEmail,
     nickname: watchedNickname,
   }
-  const patch = buildAdminUserProfilePatch(watchedValues, user)
-  const emailWillChange = hasActualEmailChange(watchedValues.email, user.email)
-  const displayName = getUserDisplayName(user)
+  const patch = visibleUser
+    ? buildAdminUserProfilePatch(watchedValues, visibleUser)
+    : null
+  const emailWillChange = visibleUser
+    ? hasActualEmailChange(watchedValues.email, visibleUser.email)
+    : false
+  const displayName = visibleUser ? getUserDisplayName(visibleUser) : ''
 
   function resetAndClose() {
-    form.reset()
-    setFormError(null)
     onOpenChange(false)
   }
 
@@ -79,33 +100,28 @@ export function UserEditDialog({
       return
     }
 
-    if (!nextOpen) {
-      form.reset()
-      setFormError(null)
-    }
-
     onOpenChange(nextOpen)
   }
 
   async function onSubmit(values: EditAdminUserFormValues) {
-    if (submittingRef.current || mutation.isPending) {
+    if (!visibleUser || submittingRef.current || mutation.isPending) {
       return
     }
 
-    const nextPatch = buildAdminUserProfilePatch(values, user)
+    const nextPatch = buildAdminUserProfilePatch(values, visibleUser)
 
     if (!nextPatch) {
       return
     }
 
-    const emailChanged = hasActualEmailChange(values.email, user.email)
+    const emailChanged = hasActualEmailChange(values.email, visibleUser.email)
 
     submittingRef.current = true
     setFormError(null)
 
     try {
       await mutation.mutateAsync({
-        userId: user.id,
+        userId: visibleUser.id,
         body: nextPatch,
       })
       toast.success(

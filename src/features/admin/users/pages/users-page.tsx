@@ -208,11 +208,14 @@ export function UsersPage({
   const [createOpen, setCreateOpen] = useState(false)
   const [detailUserId, setDetailUserId] = useState<string | null>(null)
   const [editTarget, setEditTarget] = useState<User | null>(null)
+  const [editOpen, setEditOpen] = useState(false)
   const [passwordTarget, setPasswordTarget] = useState<User | null>(null)
+  const [passwordOpen, setPasswordOpen] = useState(false)
   const [statusTarget, setStatusTarget] = useState<{
     readonly user: User
     readonly status: UserStatus
   } | null>(null)
+  const [statusOpen, setStatusOpen] = useState(false)
 
   const listSearch: UsersListSearch = {
     page,
@@ -285,16 +288,19 @@ export function UsersPage({
         onEditUser={(user) => {
           if (user.role === 'user') {
             setEditTarget(user)
+            setEditOpen(true)
           }
         }}
         onResetPassword={(user) => {
           if (user.role === 'user') {
             setPasswordTarget(user)
+            setPasswordOpen(true)
           }
         }}
         onChangeStatus={(user, nextStatus) => {
           if (user.role === 'user' && user.status !== nextStatus) {
             setStatusTarget({ user, status: nextStatus })
+            setStatusOpen(true)
           }
         }}
         onPageChange={onPageChange}
@@ -331,40 +337,22 @@ export function UsersPage({
           }
         }}
       />
-      {editTarget ? (
-        <UserEditDialog
-          user={editTarget}
-          open
-          onOpenChange={(open) => {
-            if (!open) {
-              setEditTarget(null)
-            }
-          }}
-        />
-      ) : null}
-      {passwordTarget ? (
-        <UserPasswordDialog
-          user={passwordTarget}
-          open
-          onOpenChange={(open) => {
-            if (!open) {
-              setPasswordTarget(null)
-            }
-          }}
-        />
-      ) : null}
-      {statusTarget ? (
-        <UserStatusDialog
-          user={statusTarget.user}
-          nextStatus={statusTarget.status}
-          open
-          onOpenChange={(open) => {
-            if (!open) {
-              setStatusTarget(null)
-            }
-          }}
-        />
-      ) : null}
+      <UserEditDialog
+        user={editTarget}
+        open={editOpen}
+        onOpenChange={setEditOpen}
+      />
+      <UserPasswordDialog
+        user={passwordTarget}
+        open={passwordOpen}
+        onOpenChange={setPasswordOpen}
+      />
+      <UserStatusDialog
+        user={statusTarget?.user ?? null}
+        nextStatus={statusTarget?.status ?? 'active'}
+        open={statusOpen}
+        onOpenChange={setStatusOpen}
+      />
     </div>
   )
 }

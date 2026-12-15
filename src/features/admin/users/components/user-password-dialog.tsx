@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -28,7 +28,7 @@ import type { ResetAdminUserPasswordFormValues } from '../schemas/user-schemas'
 import type { User } from '#/integrations/api/generated/model'
 
 type UserPasswordDialogProps = {
-  readonly user: User
+  readonly user: User | null
   readonly open: boolean
   readonly onOpenChange: (open: boolean) => void
 }
@@ -42,6 +42,7 @@ export function UserPasswordDialog({
   const formId = useId()
   const mutation = useResetAdminUserPasswordMutation()
   const submittingRef = useRef(false)
+  const wasOpenRef = useRef(false)
   const [formError, setFormError] = useState<string | null>(null)
   const formSchema = useMemo(() => createResetAdminUserPasswordSchema(t), [t])
   const form = useForm<ResetAdminUserPasswordFormValues>({
@@ -51,11 +52,20 @@ export function UserPasswordDialog({
       confirmPassword: '',
     },
   })
-  const displayName = getUserDisplayName(user)
+
+  const visibleUser = user
+  const displayName = visibleUser ? getUserDisplayName(visibleUser) : ''
+
+  useEffect(() => {
+    if (open && !wasOpenRef.current) {
+      form.reset({ newPassword: '', confirmPassword: '' })
+      setFormError(null)
+    }
+
+    wasOpenRef.current = open
+  }, [open, form])
 
   function resetAndClose() {
-    form.reset()
-    setFormError(null)
     onOpenChange(false)
   }
 
@@ -64,16 +74,11 @@ export function UserPasswordDialog({
       return
     }
 
-    if (!nextOpen) {
-      form.reset()
-      setFormError(null)
-    }
-
     onOpenChange(nextOpen)
   }
 
   async function onSubmit(values: ResetAdminUserPasswordFormValues) {
-    if (submittingRef.current || mutation.isPending) {
+    if (!visibleUser || submittingRef.current || mutation.isPending) {
       return
     }
 
@@ -82,7 +87,7 @@ export function UserPasswordDialog({
 
     try {
       await mutation.mutateAsync({
-        userId: user.id,
+        userId: visibleUser.id,
         newPassword: values.newPassword,
       })
       toast.success(t('admin.users.password.success'))
