@@ -79,6 +79,7 @@ describe('profile error mapping', () => {
         503,
         'account.profile.errors.serviceUnavailable',
       ],
+      ['RATE_LIMITED', 429, 'account.profile.errors.rateLimited'],
     ] as const
 
     for (const [code, status, expected] of cases) {
@@ -157,6 +158,11 @@ describe('profile error mapping', () => {
     expect(getRequestErrorMessageKey(apiError({ status: 400 }))).toBe(
       'account.profile.errors.requestFailed',
     )
+    expect(
+      getRequestErrorMessageKey(
+        apiError({ code: 'RATE_LIMITED', status: 429 }),
+      ),
+    ).toBe('account.profile.errors.rateLimited')
     expect(getRequestErrorMessageKey(apiError({ code: 'AUTH_REQUIRED' }))).toBe(
       null,
     )

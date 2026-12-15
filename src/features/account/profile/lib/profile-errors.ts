@@ -19,6 +19,7 @@ const AVATAR_ERROR_KEYS: Readonly<Record<string, string>> = {
   MEDIA_UNAVAILABLE: 'account.profile.errors.serviceUnavailable',
   MEDIA_STORAGE_WRITE_FAILED: 'account.profile.errors.serviceUnavailable',
   DATABASE_UNAVAILABLE: 'account.profile.errors.serviceUnavailable',
+  RATE_LIMITED: 'account.profile.errors.rateLimited',
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -74,6 +75,10 @@ export function getRequestErrorMessageKey(apiError: ApiError): string | null {
 
   if (apiError.code === 'CSRF_TOKEN_INVALID') {
     return 'account.profile.errors.csrfFailed'
+  }
+
+  if (apiError.code === 'RATE_LIMITED') {
+    return 'account.profile.errors.rateLimited'
   }
 
   if (apiError.code === 'DATABASE_UNAVAILABLE' || apiError.status === 503) {

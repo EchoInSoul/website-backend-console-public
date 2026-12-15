@@ -176,6 +176,7 @@
         "mediaImageInvalid": "The image cannot be read or its dimensions are not supported.",
         "mediaRequestIncomplete": "The upload request is incomplete. Please try again.",
         "serviceUnavailable": "Service temporarily unavailable. Please try again later.",
+        "rateLimited": "Too many requests. Please try again later.",
         "csrfFailed": "Security verification failed. Please refresh the page and try again.",
         "requestFailed": "Request failed. Please try again."
       }

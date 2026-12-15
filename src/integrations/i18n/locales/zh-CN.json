@@ -176,6 +176,7 @@
         "mediaImageInvalid": "图片无法读取或尺寸不受支持，请重新导出或选择图片。",
         "mediaRequestIncomplete": "上传请求不完整，请重试。",
         "serviceUnavailable": "服务暂不可用，请稍后重试。",
+        "rateLimited": "请求过于频繁，请稍后再试。",
         "csrfFailed": "安全校验失败，请刷新页面后重试。",
         "requestFailed": "请求失败，请稍后重试。"
       }
