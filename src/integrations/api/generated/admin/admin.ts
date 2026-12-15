@@ -6,6 +6,12 @@
  */
 import type {
   AdminSessionListResponse,
+  BulkDeleteAdminSessionsBody,
+  BulkDeleteAdminUsersBody,
+  BulkDeletedUsersResponse,
+  BulkUpdateAdminUserRoleBody,
+  BulkUpdateAdminUserStatusBody,
+  BulkUpdatedUsersResponse,
   CreateAdminUserBody,
   DeletedSessionsResponse,
   ListAdminSessionsParams,
@@ -35,6 +41,46 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
       {url: `/api/v1/admin/auth/login`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: loginAdminBody
+    },
+      options);
+    }
+  export const bulkUpdateAdminUserStatus = (
+    bulkUpdateAdminUserStatusBody: BulkUpdateAdminUserStatusBody,
+ options?: SecondParameter<typeof customInstance<BulkUpdatedUsersResponse>>,) => {
+      return customInstance<BulkUpdatedUsersResponse>(
+      {url: `/api/v1/admin/users/bulk/status`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: bulkUpdateAdminUserStatusBody
+    },
+      options);
+    }
+  export const bulkUpdateAdminUserRole = (
+    bulkUpdateAdminUserRoleBody: BulkUpdateAdminUserRoleBody,
+ options?: SecondParameter<typeof customInstance<BulkUpdatedUsersResponse>>,) => {
+      return customInstance<BulkUpdatedUsersResponse>(
+      {url: `/api/v1/admin/users/bulk/role`, method: 'PATCH',
+      headers: {'Content-Type': 'application/json', },
+      data: bulkUpdateAdminUserRoleBody
+    },
+      options);
+    }
+  export const bulkDeleteAdminUsers = (
+    bulkDeleteAdminUsersBody: BulkDeleteAdminUsersBody,
+ options?: SecondParameter<typeof customInstance<BulkDeletedUsersResponse>>,) => {
+      return customInstance<BulkDeletedUsersResponse>(
+      {url: `/api/v1/admin/users/bulk/delete`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: bulkDeleteAdminUsersBody
+    },
+      options);
+    }
+  export const bulkDeleteAdminSessions = (
+    bulkDeleteAdminSessionsBody: BulkDeleteAdminSessionsBody,
+ options?: SecondParameter<typeof customInstance<DeletedSessionsResponse>>,) => {
+      return customInstance<DeletedSessionsResponse>(
+      {url: `/api/v1/admin/sessions/bulk-delete`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: bulkDeleteAdminSessionsBody
     },
       options);
     }
@@ -154,6 +200,10 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
       options);
     }
   export type LoginAdminResult = NonNullable<Awaited<ReturnType<typeof loginAdmin>>>
+export type BulkUpdateAdminUserStatusResult = NonNullable<Awaited<ReturnType<typeof bulkUpdateAdminUserStatus>>>
+export type BulkUpdateAdminUserRoleResult = NonNullable<Awaited<ReturnType<typeof bulkUpdateAdminUserRole>>>
+export type BulkDeleteAdminUsersResult = NonNullable<Awaited<ReturnType<typeof bulkDeleteAdminUsers>>>
+export type BulkDeleteAdminSessionsResult = NonNullable<Awaited<ReturnType<typeof bulkDeleteAdminSessions>>>
 export type CreateAdminUserResult = NonNullable<Awaited<ReturnType<typeof createAdminUser>>>
 export type ListAdminUsersResult = NonNullable<Awaited<ReturnType<typeof listAdminUsers>>>
 export type GetAdminUserResult = NonNullable<Awaited<ReturnType<typeof getAdminUser>>>
