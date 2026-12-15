@@ -1,5 +1,6 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { PublicLayout } from '#/app/layouts/public-layout'
+import { currentUserQueryOptions, getSessionStatus } from '#/features/auth'
 import {
   clearSessionExpiredNotice,
   hasEstablishedSession,
@@ -9,8 +10,6 @@ import type { AuthUser } from '#/features/auth'
 
 export const Route = createFileRoute('/_public')({
   beforeLoad: async ({ context }) => {
-    const { getSessionStatus, currentUserQueryOptions } =
-      await import('#/features/auth')
     const sessionStatus = await getSessionStatus(context.queryClient)
 
     if (sessionStatus === 'authenticated') {
