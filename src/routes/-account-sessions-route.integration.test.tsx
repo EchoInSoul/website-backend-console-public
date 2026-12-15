@@ -35,7 +35,10 @@ const session: Session = {
   location: null,
 }
 
-function createSessionAdapter(requests: SessionListRequestParams[]) {
+function createSessionAdapter(
+  requests: SessionListRequestParams[],
+  options: { readonly includeItemsForPage?: number } = {},
+) {
   return (base: AxiosAdapter): AxiosAdapter =>
     async (config) => {
       if ((config.url ?? '').endsWith('/api/v1/user/me/sessions')) {
@@ -49,7 +52,10 @@ function createSessionAdapter(requests: SessionListRequestParams[]) {
           config,
           data: {
             data: {
-              items: page <= totalPages ? [session] : [],
+              items:
+                page <= totalPages || page === options.includeItemsForPage
+                  ? [session]
+                  : [],
               total,
               page,
               pageSize: 20,
@@ -91,7 +97,7 @@ describe('Account sessions route integration', () => {
     const requests: SessionListRequestParams[] = []
 
     app = await renderRouterTestApp(
-      '/account/sessions?page=999&sortBy=invalid&sortOrder=sideways',
+      '/account/sessions?page=0&sortBy=invalid&sortOrder=sideways',
       { role: 'admin', wrapAdapter: createSessionAdapter(requests) },
     )
 
@@ -105,9 +111,32 @@ describe('Account sessions route integration', () => {
       // Invalid values normalize to the defaults, which the search
       // middleware then strips from the serialized URL.
       expect(app?.router.state.location.search).toEqual({})
-      expect(app?.router.state.location.searchStr).not.toContain('999')
+      expect(app?.router.state.location.searchStr).not.toContain('page=0')
       expect(app?.router.state.location.searchStr).not.toContain('invalid')
     })
+  })
+
+  it('preserves valid page numbers without a frontend upper bound', async () => {
+    const requests: SessionListRequestParams[] = []
+
+    app = await renderRouterTestApp('/account/sessions?page=999', {
+      role: 'admin',
+      wrapAdapter: createSessionAdapter(requests, {
+        includeItemsForPage: 999,
+      }),
+    })
+
+    expect(await screen.findByText('MacBook Pro')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(requests.at(-1)).toEqual({
+        page: 999,
+        sortBy: 'createdAt',
+        sortOrder: 'desc',
+      }),
+    )
+    await waitFor(() =>
+      expect(app?.router.state.location.search).toEqual({ page: 999 }),
+    )
   })
 
   it('keeps URL, table state and requests consistent across pagination, sorting and history', async () => {

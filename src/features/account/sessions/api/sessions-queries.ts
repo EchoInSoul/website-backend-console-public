@@ -4,7 +4,6 @@ import { listCurrentUserSessions } from '#/integrations/api/generated/user/user'
 import type { ListCurrentUserSessionsParams } from '#/integrations/api/generated/model'
 
 export const SESSIONS_PAGE_SIZE = 20
-export const SESSIONS_MAX_PAGE = 501
 
 export type SessionsListSortBy = NonNullable<
   ListCurrentUserSessionsParams['sortBy']

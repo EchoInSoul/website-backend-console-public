@@ -10,7 +10,6 @@ import type {
 } from '#/integrations/api/generated/model'
 
 export const USERS_PAGE_SIZE = 20
-export const USERS_MAX_PAGE = 501
 
 export type UsersListStatus = NonNullable<ListAdminUsersParams['status']>
 

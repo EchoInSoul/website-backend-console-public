@@ -118,7 +118,7 @@ describe('Users route integration', () => {
     const requests: ListParams[] = []
 
     app = await renderRouterTestApp(
-      '/users?page=999&search=%20%20&status=invalid&pageSize=50&unknown=1',
+      '/users?page=0&search=%20%20&status=invalid&pageSize=50&unknown=1',
       {
         role: 'admin',
         wrapAdapter: createUsersAdapter(requests),
@@ -134,9 +134,30 @@ describe('Users route integration', () => {
     )
     await waitFor(() => {
       expect(app?.router.state.location.search).toEqual({})
+      expect(app?.router.state.location.searchStr).not.toContain('page=0')
       expect(app?.router.state.location.searchStr).not.toContain('pageSize')
       expect(app?.router.state.location.searchStr).not.toContain('unknown')
     })
+  })
+
+  it('preserves valid page numbers without a frontend upper bound', async () => {
+    const requests: ListParams[] = []
+
+    app = await renderRouterTestApp('/users?page=999', {
+      role: 'admin',
+      wrapAdapter: createUsersAdapter(requests),
+    })
+
+    expect(await screen.findByText('neo@example.com')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(requests.at(-1)).toEqual({
+        page: 999,
+        pageSize: 20,
+      }),
+    )
+    await waitFor(() =>
+      expect(app?.router.state.location.search).toEqual({ page: 999 }),
+    )
   })
 
   it('rejects search values exceeding the backend string length limit', async () => {

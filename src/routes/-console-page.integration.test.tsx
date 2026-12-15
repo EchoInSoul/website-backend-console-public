@@ -11,7 +11,6 @@ vi.mock('#/routes/-empty-route-page', () => ({
 
 vi.mock('#/features/admin/users', () => ({
   DEFAULT_USERS_SEARCH: { page: 1 },
-  USERS_MAX_PAGE: 501,
 }))
 
 vi.mock('#/features/admin/users/pages', () => ({

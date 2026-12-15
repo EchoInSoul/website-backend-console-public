@@ -1,6 +1,5 @@
 export {
   DEFAULT_SESSIONS_SEARCH,
-  SESSIONS_MAX_PAGE,
   currentUserSessionsSummaryQueryOptions,
   useCurrentUserSessionsSummary,
 } from './api/sessions-queries'
