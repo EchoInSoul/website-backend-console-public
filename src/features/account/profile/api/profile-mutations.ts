@@ -1,6 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { currentUserQueryOptions } from '#/features/auth'
-import { updateCurrentUserProfile, uploadAvatarMedia } from './profile-api'
+import {
+  deleteCurrentUserAvatar,
+  updateCurrentUserProfile,
+  uploadCurrentUserAvatar,
+} from './profile-api'
 import type { User } from '#/integrations/api/generated/model'
 
 function useSetCurrentUser() {
@@ -24,20 +28,21 @@ export function useChangeAvatarMutation() {
   const setCurrentUser = useSetCurrentUser()
 
   return useMutation({
-    mutationFn: async (file: File) => {
-      const mediaId = await uploadAvatarMedia(file)
-
-      return updateCurrentUserProfile({ avatarMediaId: mediaId })
-    },
+    mutationFn: (file: File) => uploadCurrentUserAvatar(file),
     onSuccess: setCurrentUser,
   })
 }
 
 export function useRemoveAvatarMutation() {
-  const setCurrentUser = useSetCurrentUser()
+  const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: () => updateCurrentUserProfile({ avatarMediaId: null }),
-    onSuccess: setCurrentUser,
+    mutationFn: () => deleteCurrentUserAvatar(),
+    onSuccess: () => {
+      queryClient.setQueryData<User | null>(
+        currentUserQueryOptions.queryKey,
+        (current) => (current ? { ...current, avatar: null } : current),
+      )
+    },
   })
 }

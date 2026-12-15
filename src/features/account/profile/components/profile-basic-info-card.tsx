@@ -49,6 +49,10 @@ import { normalizeApiError } from '#/integrations/api/api-error'
 import { resolveStorageUrl } from '#/integrations/api/storage-url'
 import { useLocale } from '#/integrations/i18n/use-locale'
 import {
+  isAvatarFileWithinLimit,
+  isSupportedAvatarFile,
+} from '#/lib/validation/avatar-file'
+import {
   useChangeAvatarMutation,
   useRemoveAvatarMutation,
   useUpdateNicknameMutation,
@@ -63,35 +67,11 @@ import { EditNicknameDialog } from './edit-nickname-dialog'
 import type { ChangeEvent } from 'react'
 import type { User } from '#/integrations/api/generated/model'
 
-const AVATAR_MAX_BYTES = 2 * 1024 * 1024
-const AVATAR_MIME_TYPES = new Set([
-  'image/jpeg',
-  'image/jpg',
-  'image/pjpeg',
-  'image/png',
-  'image/apng',
-  'image/x-png',
-  'image/gif',
-  'image/webp',
-])
-const AVATAR_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'gif', 'webp'])
 const USERNAME_DISPLAY_LENGTH = 8
 
 type ProfileBasicInfoCardProps = {
   user: User | null
   isPending: boolean
-}
-
-function isSupportedAvatarFile(file: File) {
-  const mimeType = file.type.toLowerCase()
-
-  if (mimeType) {
-    return AVATAR_MIME_TYPES.has(mimeType)
-  }
-
-  const extension = file.name.split('.').pop()?.toLowerCase()
-
-  return extension ? AVATAR_EXTENSIONS.has(extension) : false
 }
 
 function formatDisplayUsername(username: string) {
@@ -178,7 +158,7 @@ export function ProfileBasicInfoCard({
       return
     }
 
-    if (file.size > AVATAR_MAX_BYTES) {
+    if (!isAvatarFileWithinLimit(file)) {
       toast.info(t('account.profile.avatar.tooLarge'))
       return
     }

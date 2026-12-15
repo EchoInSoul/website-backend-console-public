@@ -127,7 +127,7 @@ describe('profile error mapping', () => {
         apiError({
           status: 400,
           code: 'VALIDATION_ERROR',
-          details: [{ field: 'avatarMediaId', message: 'bad' }],
+          details: [{ field: 'email', message: 'bad' }],
         }),
       ),
     ).toBe(false)

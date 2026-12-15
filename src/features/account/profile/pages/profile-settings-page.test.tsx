@@ -12,11 +12,12 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
 import { axiosInstance } from '#/integrations/api/axios-instance'
-import { uploadMedia } from '#/integrations/api/generated/media/media'
 import {
+  deleteCurrentUserAvatar,
   getCurrentUser,
   listCurrentUserSessions,
   updateCurrentUser,
+  uploadCurrentUserAvatar,
 } from '#/integrations/api/generated/user/user'
 import { authKeys } from '#/integrations/auth/auth-keys'
 import { clearSessionEstablished } from '#/integrations/auth/session-notice'
@@ -24,8 +25,6 @@ import { initI18n } from '#/integrations/i18n/i18n'
 import { LocaleProvider } from '#/integrations/i18n/locale-provider'
 import { ProfileSettingsPage } from './profile-settings-page'
 import type {
-  MediaDetail,
-  MediaDetailResponse,
   Session,
   SessionListResponse,
   User,
@@ -33,13 +32,11 @@ import type {
 } from '#/integrations/api/generated/model'
 
 vi.mock('#/integrations/api/generated/user/user', () => ({
+  deleteCurrentUserAvatar: vi.fn(),
   getCurrentUser: vi.fn(),
   listCurrentUserSessions: vi.fn(),
   updateCurrentUser: vi.fn(),
-}))
-
-vi.mock('#/integrations/api/generated/media/media', () => ({
-  uploadMedia: vi.fn(),
+  uploadCurrentUserAvatar: vi.fn(),
 }))
 
 vi.mock('sonner', () => ({
@@ -86,24 +83,6 @@ const session: Session = {
   browser: 'Chrome',
   os: 'macOS',
   location: null,
-}
-
-const mediaDetail: MediaDetail = {
-  id: 'media-1',
-  originalName: 'avatar.png',
-  mimeType: 'image/png',
-  mediaType: 'image',
-  size: 6,
-  access: 'public',
-  width: 1,
-  height: 1,
-  createdAt: NOW_SECONDS,
-  url: '/storage/avatars/avatar.png',
-  fileName: 'avatar.png',
-  extension: 'png',
-  provider: 'local',
-  storageKey: 'uploads/2026/12/avatar.png',
-  updatedAt: NOW_SECONDS,
 }
 
 type ImageMode = 'load' | 'error'
@@ -158,10 +137,6 @@ function currentUserResponse(currentUser: User = user): UserResponse {
 
 function updateUserResponse(currentUser: User): UserResponse {
   return { data: { user: currentUser } }
-}
-
-function mediaUploadResponse(): MediaDetailResponse {
-  return { data: mediaDetail }
 }
 
 function createQueryClient() {
@@ -846,8 +821,8 @@ describe('ProfileSettingsPage', () => {
       currentUserResponse(userWithAvatar),
     )
     vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
-    vi.mocked(uploadMedia).mockReturnValue(
-      new Promise<MediaDetailResponse>(() => {}),
+    vi.mocked(uploadCurrentUserAvatar).mockReturnValue(
+      new Promise<UserResponse>(() => {}),
     )
     const { card } = renderPage()
     const userEventInstance = userEvent.setup()
@@ -857,7 +832,9 @@ describe('ProfileSettingsPage', () => {
     )
 
     fireEvent.change(getFileInput(card), { target: { files: [file] } })
-    await waitFor(() => expect(uploadMedia).toHaveBeenCalledTimes(1))
+    await waitFor(() =>
+      expect(uploadCurrentUserAvatar).toHaveBeenCalledTimes(1),
+    )
 
     const editButton = within(card).getByRole('button', { name: '编辑昵称' })
     expect(editButton).toBeDisabled()
@@ -871,16 +848,15 @@ describe('ProfileSettingsPage', () => {
     expect(await screen.findByRole('tooltip')).toHaveTextContent('编辑昵称')
   })
 
-  it('uploads and binds an avatar with explicit public access and updates the cache', async () => {
+  it('uploads an avatar directly and updates the cache', async () => {
     const file = new File(['avatar'], 'avatar.png', { type: 'image/png' })
     const updatedUser: User = {
       ...user,
-      avatar: { mediaId: 'media-1', url: mediaDetail.url },
+      avatar: { mediaId: 'media-1', url: '/storage/avatars/avatar.png' },
     }
     vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
     vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
-    vi.mocked(uploadMedia).mockResolvedValue(mediaUploadResponse())
-    vi.mocked(updateCurrentUser).mockResolvedValue(
+    vi.mocked(uploadCurrentUserAvatar).mockResolvedValue(
       updateUserResponse(updatedUser),
     )
     const { card, queryClient } = renderPage()
@@ -892,13 +868,9 @@ describe('ProfileSettingsPage', () => {
     fireEvent.change(getFileInput(card), { target: { files: [file] } })
 
     await waitFor(() =>
-      expect(uploadMedia).toHaveBeenCalledWith({ file, access: 'public' }),
+      expect(uploadCurrentUserAvatar).toHaveBeenCalledWith({ file }),
     )
-    await waitFor(() =>
-      expect(updateCurrentUser).toHaveBeenCalledWith({
-        avatarMediaId: 'media-1',
-      }),
-    )
+    expect(updateCurrentUser).not.toHaveBeenCalled()
     await waitFor(() =>
       expect(
         card.querySelector('[data-slot="avatar-image"]'),
@@ -933,7 +905,7 @@ describe('ProfileSettingsPage', () => {
         '请选择 JPEG、PNG、GIF 或 WebP 图片。',
       ),
     )
-    expect(uploadMedia).not.toHaveBeenCalled()
+    expect(uploadCurrentUserAvatar).not.toHaveBeenCalled()
 
     const oversized = new File(
       [new Uint8Array(2 * 1024 * 1024 + 1)],
@@ -948,17 +920,16 @@ describe('ProfileSettingsPage', () => {
     await waitFor(() =>
       expect(toast.info).toHaveBeenCalledWith('图片大小不能超过 2 MiB。'),
     )
-    expect(uploadMedia).not.toHaveBeenCalled()
+    expect(uploadCurrentUserAvatar).not.toHaveBeenCalled()
   })
 
-  it('keeps the old avatar and cache when binding fails after a successful upload', async () => {
+  it('keeps the old avatar and cache when avatar upload fails', async () => {
     const file = new File(['avatar'], 'avatar.png', { type: 'image/png' })
     vi.mocked(getCurrentUser).mockResolvedValue(
       currentUserResponse(userWithAvatar),
     )
     vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
-    vi.mocked(uploadMedia).mockResolvedValue(mediaUploadResponse())
-    vi.mocked(updateCurrentUser).mockRejectedValue(
+    vi.mocked(uploadCurrentUserAvatar).mockRejectedValue(
       axiosError(400, 'AVATAR_INVALID'),
     )
     const { card, queryClient } = renderPage()
@@ -970,9 +941,7 @@ describe('ProfileSettingsPage', () => {
     fireEvent.change(getFileInput(card), { target: { files: [file] } })
 
     await waitFor(() =>
-      expect(updateCurrentUser).toHaveBeenCalledWith({
-        avatarMediaId: 'media-1',
-      }),
+      expect(uploadCurrentUserAvatar).toHaveBeenCalledWith({ file }),
     )
     await waitFor(() =>
       expect(toast.info).toHaveBeenCalledWith(
@@ -995,8 +964,7 @@ describe('ProfileSettingsPage', () => {
       .mockResolvedValueOnce(currentUserResponse(userWithAvatar))
       .mockResolvedValueOnce(currentUserResponse(userWithAvatar))
     vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
-    vi.mocked(uploadMedia).mockResolvedValue(mediaUploadResponse())
-    vi.mocked(updateCurrentUser).mockRejectedValue(
+    vi.mocked(uploadCurrentUserAvatar).mockRejectedValue(
       axiosError(409, 'AVATAR_CONFLICT'),
     )
     const { card } = renderPage()
@@ -1076,9 +1044,7 @@ describe('ProfileSettingsPage', () => {
       currentUserResponse(userWithAvatar),
     )
     vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
-    vi.mocked(updateCurrentUser).mockResolvedValue(
-      updateUserResponse(updatedUser),
-    )
+    vi.mocked(deleteCurrentUserAvatar).mockResolvedValue(undefined)
     const { card, queryClient } = renderPage()
     const userEventInstance = userEvent.setup()
 
@@ -1097,11 +1063,7 @@ describe('ProfileSettingsPage', () => {
       within(dialog).getByRole('button', { name: '移除头像' }),
     )
 
-    await waitFor(() =>
-      expect(updateCurrentUser).toHaveBeenCalledWith({
-        avatarMediaId: null,
-      }),
-    )
+    await waitFor(() => expect(deleteCurrentUserAvatar).toHaveBeenCalledWith())
     await waitFor(() =>
       expect(
         card.querySelector('[data-slot="avatar-image"]'),
@@ -1117,7 +1079,7 @@ describe('ProfileSettingsPage', () => {
       currentUserResponse(userWithAvatar),
     )
     vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
-    vi.mocked(updateCurrentUser).mockRejectedValue(
+    vi.mocked(deleteCurrentUserAvatar).mockRejectedValue(
       axiosError(503, 'DATABASE_UNAVAILABLE'),
     )
     const { card, queryClient } = renderPage()
@@ -1192,7 +1154,7 @@ describe('ProfileSettingsPage', () => {
     expect(getFileInput(card)).toBeDisabled()
 
     fireEvent.change(getFileInput(card), { target: { files: [file] } })
-    expect(uploadMedia).not.toHaveBeenCalled()
+    expect(uploadCurrentUserAvatar).not.toHaveBeenCalled()
 
     await act(async () => {
       resolveUpdate(updateUserResponse({ ...userWithAvatar, nickname: '李四' }))
@@ -1205,26 +1167,20 @@ describe('ProfileSettingsPage', () => {
     expect(within(card).getByRole('button', { name: '编辑昵称' })).toBeEnabled()
   })
 
-  it('keeps the profile write lock across avatar upload and binding', async () => {
-    let resolveUpload!: (response: MediaDetailResponse) => void
-    let resolveUpdate!: (response: UserResponse) => void
+  it('keeps the profile write lock across avatar upload', async () => {
+    let resolveUpload!: (response: UserResponse) => void
     const file = new File(['avatar'], 'avatar.png', { type: 'image/png' })
     const updatedUser: User = {
       ...userWithAvatar,
-      avatar: { mediaId: 'media-1', url: mediaDetail.url },
+      avatar: { mediaId: 'media-1', url: '/storage/avatars/avatar.png' },
     }
     vi.mocked(getCurrentUser).mockResolvedValue(
       currentUserResponse(userWithAvatar),
     )
     vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
-    vi.mocked(uploadMedia).mockReturnValue(
-      new Promise<MediaDetailResponse>((resolve) => {
-        resolveUpload = resolve
-      }),
-    )
-    vi.mocked(updateCurrentUser).mockReturnValue(
+    vi.mocked(uploadCurrentUserAvatar).mockReturnValue(
       new Promise<UserResponse>((resolve) => {
-        resolveUpdate = resolve
+        resolveUpload = resolve
       }),
     )
     const { card } = renderPage()
@@ -1235,24 +1191,9 @@ describe('ProfileSettingsPage', () => {
 
     fireEvent.change(getFileInput(card), { target: { files: [file] } })
 
-    await waitFor(() => expect(uploadMedia).toHaveBeenCalledTimes(1))
-    expect(
-      within(card).getByRole('button', { name: '编辑昵称', hidden: true }),
-    ).toBeDisabled()
-    expect(
-      within(card).getByRole('button', { name: '编辑头像' }),
-    ).toBeDisabled()
-    expect(getFileInput(card)).toBeDisabled()
-
-    await act(async () => {
-      resolveUpload(mediaUploadResponse())
-    })
     await waitFor(() =>
-      expect(updateCurrentUser).toHaveBeenCalledWith({
-        avatarMediaId: 'media-1',
-      }),
+      expect(uploadCurrentUserAvatar).toHaveBeenCalledTimes(1),
     )
-
     expect(
       within(card).getByRole('button', { name: '编辑昵称', hidden: true }),
     ).toBeDisabled()
@@ -1262,7 +1203,7 @@ describe('ProfileSettingsPage', () => {
     expect(getFileInput(card)).toBeDisabled()
 
     await act(async () => {
-      resolveUpdate(updateUserResponse(updatedUser))
+      resolveUpload(updateUserResponse(updatedUser))
     })
     await waitFor(() =>
       expect(card.querySelector('[data-slot="avatar-image"]')).toHaveAttribute(
@@ -1278,14 +1219,14 @@ describe('ProfileSettingsPage', () => {
   })
 
   it('locks other profile writes while avatar removal is pending', async () => {
-    let resolveUpdate!: (response: UserResponse) => void
+    let resolveDelete!: () => void
     vi.mocked(getCurrentUser).mockResolvedValue(
       currentUserResponse(userWithAvatar),
     )
     vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
-    vi.mocked(updateCurrentUser).mockReturnValue(
-      new Promise<UserResponse>((resolve) => {
-        resolveUpdate = resolve
+    vi.mocked(deleteCurrentUserAvatar).mockReturnValue(
+      new Promise<void>((resolve) => {
+        resolveDelete = resolve
       }),
     )
     const { card } = renderPage()
@@ -1306,11 +1247,7 @@ describe('ProfileSettingsPage', () => {
       within(dialog).getByRole('button', { name: '移除头像' }),
     )
 
-    await waitFor(() =>
-      expect(updateCurrentUser).toHaveBeenCalledWith({
-        avatarMediaId: null,
-      }),
-    )
+    await waitFor(() => expect(deleteCurrentUserAvatar).toHaveBeenCalledWith())
     expect(
       within(card).getByRole('button', { name: '编辑昵称', hidden: true }),
     ).toBeDisabled()
@@ -1320,7 +1257,7 @@ describe('ProfileSettingsPage', () => {
     expect(getFileInput(card)).toBeDisabled()
 
     await act(async () => {
-      resolveUpdate(updateUserResponse({ ...userWithAvatar, avatar: null }))
+      resolveDelete()
     })
 
     await waitFor(() =>
@@ -1338,12 +1275,11 @@ describe('ProfileSettingsPage', () => {
     )
     const updatedUser: User = {
       ...user,
-      avatar: { mediaId: 'media-1', url: mediaDetail.url },
+      avatar: { mediaId: 'media-1', url: '/storage/avatars/avatar.png' },
     }
     vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
     vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
-    vi.mocked(uploadMedia).mockResolvedValue(mediaUploadResponse())
-    vi.mocked(updateCurrentUser).mockResolvedValue(
+    vi.mocked(uploadCurrentUserAvatar).mockResolvedValue(
       updateUserResponse(updatedUser),
     )
     const { card } = renderPage()
@@ -1355,12 +1291,7 @@ describe('ProfileSettingsPage', () => {
     fireEvent.change(getFileInput(card), { target: { files: [file] } })
 
     await waitFor(() =>
-      expect(uploadMedia).toHaveBeenCalledWith({ file, access: 'public' }),
-    )
-    await waitFor(() =>
-      expect(updateCurrentUser).toHaveBeenCalledWith({
-        avatarMediaId: 'media-1',
-      }),
+      expect(uploadCurrentUserAvatar).toHaveBeenCalledWith({ file }),
     )
   })
 

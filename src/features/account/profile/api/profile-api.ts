@@ -1,5 +1,8 @@
-import { uploadMedia } from '#/integrations/api/generated/media/media'
-import { updateCurrentUser } from '#/integrations/api/generated/user/user'
+import {
+  deleteCurrentUserAvatar as deleteCurrentUserAvatarRequest,
+  updateCurrentUser,
+  uploadCurrentUserAvatar as uploadCurrentUserAvatarRequest,
+} from '#/integrations/api/generated/user/user'
 import type {
   UpdateCurrentUserBody,
   User,
@@ -13,8 +16,12 @@ export async function updateCurrentUserProfile(
   return response.data.user
 }
 
-export async function uploadAvatarMedia(file: File): Promise<string> {
-  const response = await uploadMedia({ file, access: 'public' })
+export async function uploadCurrentUserAvatar(file: File): Promise<User> {
+  const response = await uploadCurrentUserAvatarRequest({ file })
 
-  return response.data.id
+  return response.data.user
+}
+
+export async function deleteCurrentUserAvatar(): Promise<void> {
+  await deleteCurrentUserAvatarRequest()
 }

@@ -1,19 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { uploadMedia } from '#/integrations/api/generated/media/media'
-import { updateCurrentUser } from '#/integrations/api/generated/user/user'
-import { updateCurrentUserProfile, uploadAvatarMedia } from './profile-api'
-import type {
-  MediaDetailResponse,
-  User,
-  UserResponse,
-} from '#/integrations/api/generated/model'
-
-vi.mock('#/integrations/api/generated/media/media', () => ({
-  uploadMedia: vi.fn(),
-}))
+import {
+  deleteCurrentUserAvatar,
+  updateCurrentUser,
+  uploadCurrentUserAvatar,
+} from '#/integrations/api/generated/user/user'
+import {
+  deleteCurrentUserAvatar as deleteCurrentUserAvatarRequest,
+  updateCurrentUserProfile,
+  uploadCurrentUserAvatar as uploadCurrentUserAvatarFile,
+} from './profile-api'
+import type { User, UserResponse } from '#/integrations/api/generated/model'
 
 vi.mock('#/integrations/api/generated/user/user', () => ({
+  deleteCurrentUserAvatar: vi.fn(),
   updateCurrentUser: vi.fn(),
+  uploadCurrentUserAvatar: vi.fn(),
 }))
 
 const user: User = {
@@ -44,13 +45,27 @@ describe('profile API wrappers', () => {
     expect(updateCurrentUser).toHaveBeenCalledWith({ nickname: '李四' })
   })
 
-  it('uploads a public media file and unwraps MediaDetailResponse.data.id', async () => {
+  it('uploads the avatar file through the dedicated endpoint and unwraps the user', async () => {
     const file = new File(['avatar'], 'avatar.png', { type: 'image/png' })
-    vi.mocked(uploadMedia).mockResolvedValue({
-      data: { id: 'media-1' },
-    } as MediaDetailResponse)
+    const updatedUser: User = {
+      ...user,
+      avatar: { mediaId: 'media-1', url: '/storage/avatars/avatar.png' },
+    }
+    vi.mocked(uploadCurrentUserAvatar).mockResolvedValue({
+      data: { user: updatedUser },
+    } satisfies UserResponse)
 
-    await expect(uploadAvatarMedia(file)).resolves.toBe('media-1')
-    expect(uploadMedia).toHaveBeenCalledWith({ file, access: 'public' })
+    await expect(uploadCurrentUserAvatarFile(file)).resolves.toEqual(
+      updatedUser,
+    )
+    expect(uploadCurrentUserAvatar).toHaveBeenCalledWith({ file })
+    expect(deleteCurrentUserAvatar).not.toHaveBeenCalled()
+  })
+
+  it('deletes the current avatar through the dedicated endpoint', async () => {
+    vi.mocked(deleteCurrentUserAvatar).mockResolvedValue(undefined)
+
+    await expect(deleteCurrentUserAvatarRequest()).resolves.toBeUndefined()
+    expect(deleteCurrentUserAvatar).toHaveBeenCalledWith()
   })
 })
