@@ -73,7 +73,7 @@ const mediaDetailKey = ['media', 'detail', mediaId] as const
 - 表格状态归属：
   - 页码、搜索关键字、状态筛选、排序等影响 URL 与后端请求的表格状态 MUST 由 Router Search Params 管理，服务端数据和请求状态 MUST 归 TanStack Query。
   - `TanStackDataTable` 实例内部唯一维护列显隐和当前页行选择等纯展示状态；业务页面 MUST NOT 复制第二份 visibility 或 selection state，也 MUST NOT 把它们放进全局 Store。
-  - 旧 `DataTable` 组合组件不保存表格数据状态，继续由调用页面按现有受控回调管理。
+  - `DataTablePagination`、`DataTableBulkActions`、`DataTableColumnHeader`、`DataTableViewOptions`、`DataTableRowActions` 等共享表格 UI 组件不保存表格数据状态；旧 children 组合式 `DataTable` API 已移除。
   - `resetKey` 变化时 MUST 清空内部行选择，选择范围仅限当前页，不跨页保留。
 - SHOULD：表单使用 `react-hook-form` + `zod` 校验；校验规则与后端契约一致。
 - MUST：表单错误、提交中、成功和失败状态明确。

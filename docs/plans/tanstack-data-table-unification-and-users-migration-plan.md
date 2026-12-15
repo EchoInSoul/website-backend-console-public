@@ -9,6 +9,8 @@
 > 当前基线分支：`development`
 >
 > 状态：已实施完成；阶段 0 → E 已完成并通过验证。
+>
+> 后续说明（2026-12-16）：本计划完成后，SessionsTable 也已迁移到 `TanStackDataTable` 并接入服务端排序；旧 children 组合式 `DataTable` API 已移除，见 [旧 DataTable children API 收敛与移除计划](legacy-data-table-removal-plan.md)。下文关于“Sessions 不迁移”“旧 DataTable 保持兼容”的描述保留为当时计划边界，最终状态以当前代码和后续计划为准。
 
 ---
 
@@ -693,9 +695,9 @@ V9 与 V8 的关键区别：
 - 如果新 TanStackDataTable 核心验证失败，先回退新入口或用户表格迁移，不修改旧 DataTable API，也不修改后端接口来迁就前端。
 - 不删除旧 UI 组件，直到确认没有其他页面依赖且用户批准清理。
 
-## 14. 最终验收标准
+## 14. 当时的最终验收标准（历史记录）
 
-只有全部满足以下条件，才算本次迁移完成：
+以下为计划当时确定的验收清单，保留原始状态；后续 Sessions 迁移与旧 DataTable 移除见 [旧 DataTable children API 收敛与移除计划](legacy-data-table-removal-plan.md)。
 
 - [ ] 项目安装并使用 TanStack Table V9 稳定版。
 - [ ] 新增独立 `TanStackDataTable` 入口，旧 `DataTable` children API 和所有既有子组件 API 保持兼容。

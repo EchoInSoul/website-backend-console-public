@@ -232,8 +232,8 @@ Stage 2 只做评估与方案记录，不修改 `eslint.config.js`，也不新�
 已启用：
 
 - `import/no-restricted-paths`，按解析后的目标路径检查：
-  - Route -> Feature 内部文件（只允许根 `index.ts`）。
-  - Feature A -> Feature B 内部文件（允许自身目录和其他 Feature 根入口）。
+  - Route -> Feature 内部文件（只允许 `features/*/index.ts`、`features/account/*/index.ts`、`features/admin/*/index.ts`，以及 `features/*/pages/index.ts`、`features/*/*/pages/index.ts` 页面入口）。
+  - Feature A -> Feature B 内部文件（允许自身目录和其他 Feature 的 `features/*/index.ts`、`features/account/*/index.ts`、`features/admin/*/index.ts`；`pages/index.ts` 仅允许 Route 导入）。
   - 基础层 / Integrations -> Feature 的反向依赖。
   - Feature -> app / routes。
   - Feature -> `integrations/theme`；Feature -> i18n 仅允许 `use-locale`。
@@ -241,7 +241,7 @@ Stage 2 只做评估与方案记录，不修改 `eslint.config.js`，也不新�
 - `import/no-cycle` 继续检查循环依赖。
 - 规则集中在 `eslint.architecture.js`，由 `eslint.config.js` 加载；Feature zone 从 `src/features/*` 动态生成。
 - `pnpm lint` / `pnpm check` 是架构门禁，没有单独的 `check:architecture` 命令。
-- `src/test/architecture.test.ts` 和 `tests/architecture/fixtures/` 提供正向/反向样例。
+- `src/test/architecture.test.ts` 和 `tests/architecture/fixtures/` 提供正向/反向样例；包含 Route 导入顶层/嵌套 Feature `pages/index.ts` 的正向样例，以及 Feature 导入其他 Feature 顶层/嵌套页面入口、Route 深层导入页面内部文件的反向样例。
 
 仍依赖人工审查：
 

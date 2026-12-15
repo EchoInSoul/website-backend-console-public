@@ -2,7 +2,7 @@
 
 > 日期：2026-12-14
 >
-> 状态：经验总结，供后续账户模块 UI 占位、组件复用和目录调整参考
+> 状态：经验总结（保留历史实现记录）；当前实现状态见顶部 2026-12-16 更新
 >
 > 适用范围：`src/features/account/` 下的个人资料、账户安全、会话管理页面，以及对应的 `/account/*` 路由
 
@@ -16,17 +16,21 @@
 | 账户安全 | `/account/security` | `src/features/account/security` |
 | 会话管理 | `/account/sessions` | `src/features/account/sessions` |
 
-三个页面当前都只做 UI 占位：使用静态示例数据、本地状态和 Toast 提示，不调用后端接口，不修改真实账户数据。
+三个页面在 2026-12-14 初次实现时都只做 UI 占位：使用静态示例数据、本地状态和 Toast 提示，不调用后端接口，不修改真实账户数据。
 
 > 2026-12-15 更新：个人资料页顶部 Header 已接入真实当前用户与当前用户会话数据；下方资料编辑表单、账户安全页和会话管理页仍保持 UI 占位。接入边界见 [Account / Profile Header 真实数据接入计划](../plans/account-profile-real-data-integration-plan.md)。
 >
 > 2026-12-15 追加：个人资料页昵称改为「文本展示 + 铅笔按钮 + 通用弹窗」编辑，此前常驻输入框与脏保存实现已移除；设置页标题、描述与底部间距收口到 Settings 组件；经验见 2.12、2.13。
+>
+> 2026-12-16 更新：个人资料页已接入真实资料/头像/昵称接口；会话管理页已接入真实会话列表、单会话撤销和批量撤销接口；账户安全页的邮箱/密码修改仍为 UI 演示（未接后端保存接口）。表格已统一迁移到 `TanStackDataTable`（TanStack Table V9），旧 children 组合式 `DataTable` API 已移除。
 
 本文记录本轮实施中形成的做法和踩过的边界，后续同类页面可以直接沿用。
 
 ## 2. 核心经验
 
 ### 2.1 先确认范围：UI 占位不等于接通接口
+
+> 本节保留 2026-12-14 当时的实现背景与经验；账户页当前真实接口接入状态见顶部 2026-12-16 更新。
 
 用户多次强调“只做 UI”。这类页面的正确边界是：
 
@@ -47,7 +51,7 @@
 1. **设置类页面**：使用 `#/components/ui/settings` 公共入口导出的 `SettingsPageHeader`、`SettingsGroup`、`SettingsCard`、`SettingsCardContent`、`SettingsRow` 系列。不要自己写设置列表、分隔线和响应式布局。
 2. **表单类弹窗**：复用 `DialogFrame`，内部组合 `Form`、`FormField`、`FormItem`、`FormLabel`、`FormControl`、`Input`、`Button`；校验用 `react-hook-form` + `zod`。
 3. **危险操作确认**：复用 `ConfirmDialog`，不要为确认动作再写 AlertDialog 或 Dialog。
-4. **数据列表**：复用 `DataTable` 组件族和 `TableToolbar`，调用方只提供列、数据、状态和回调。
+4. **数据列表**：复用 `TanStackDataTable` 和 `TableToolbar`，调用方只提供列定义、业务数据和业务回调；旧 `DataTable` children 组合 API 已移除。
 5. **反馈**：使用全局已挂载的 `sonner` Toast。
 
 反面做法：在 `SettingsRow` 内嵌表单、使用 ConfirmDialog 承载编辑表单、复制一份 Dialog 基础组件、把业务组件放进 `components/ui`。
@@ -56,13 +60,13 @@
 
 会话管理 UI 参照了同级目录 `shadcn-admin` 的会话页。移植时需要做映射：
 
-| 参照项目                | Console 当前项目               |
-| ----------------------- | ------------------------------ |
-| Radix 图标              | Lucide 图标                    |
-| `LongText` + `Popover`  | `truncate` + `title`           |
-| `Badge` 计数            | 纯文字                         |
-| TanStack Table `column` | 当前 `DataTable*` 的受控 props |
-| `useLocaleText()`       | `useTranslation()`             |
+| 参照项目                | Console 当前项目                               |
+| ----------------------- | ---------------------------------------------- |
+| Radix 图标              | Lucide 图标                                    |
+| `LongText` + `Popover`  | `truncate` + `title`                           |
+| `Badge` 计数            | 纯文字                                         |
+| TanStack Table `column` | `TanStackDataTable` 项目列定义与单元格渲染函数 |
+| `useLocaleText()`       | `useTranslation()`                             |
 
 目标是把布局、层级和交互方式搬过来，同时遵守当前项目的组件 API 和目录规范。
 
@@ -184,7 +188,7 @@ Profile 页曾采用“h1 sr-only + 左侧同名文本块”的组合，这在 P
 
 1. 读需求和现有页面，确认只做 UI 还是接接口。
 2. 查后端契约，记录“能做/不能做”，但不擅自接入。
-3. 选定现有组件：Settings / Form / DataTable / DialogFrame / ConfirmDialog / Toast。
+3. 选定现有组件：Settings / Form / TanStackDataTable / DialogFrame / ConfirmDialog / Toast。
 4. 路由保持薄声明，页面放入对应 Feature 分组。
 5. 补 i18n（成对）、导航类型、测试。
 6. 运行 `pnpm check`，必要时运行 `pnpm build`。

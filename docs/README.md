@@ -2,7 +2,7 @@
 
 > 文档集：Console 前端工程规范与阶段计划
 >
-> 状态：维护中（Stage 5.5.3 Architecture Guard 已实施，等待最终确认）
+> 状态：维护中（Stage 5.5.3 Architecture Guard 已实施；2026-12-16 完成 TanStackDataTable 统一迁移、路由按需拆分与文档同步）
 >
 > 适用范围：本项目 `src/` 下的前端应用代码
 
@@ -39,23 +39,25 @@
 
 ### 3.2 阶段计划与记录
 
-| 文档                                                                                                  | 说明                                                           |
-| ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| [Stage 5 实施计划](plans/stage-5-code-standards-and-local-quality.md)                                 | 代码规范与本地质量体系的任务、边界、调整意见与验收标准。       |
-| [Stage 3 实施计划](plans/stage-3-openapi-and-api-integration-plan.md)                                 | OpenAPI 契约审查与 API 集成任务、门禁与验收标准。              |
-| [Stage 3 实施记录](plans/stage-3-implementation-record.md)                                            | 快照基线、文档拆分、契约确认状态与验证记录。                   |
-| [CSRF Interceptor Hardening 计划](plans/csrf-interceptor-hardening-plan.md)                           | CSRF 401 语义、目标限制、请求体重放与 Session generation       |
-| [Console Sidebar 防误选与防原生拖拽计划](plans/console-sidebar-selection-and-drag-prevention-plan.md) | 后台侧边栏 Select None、原生拖拽控制、测试与验收范围。         |
-| [Auth Data Layer Hardening 计划](plans/auth-data-layer-hardening-plan.md)                             | Token 单一数据源、Session 状态、认证失效与登出语义             |
-| [Auth 服务可用性与访问控制计划](plans/auth-service-availability-and-access-control-plan.md)           | 健康检查、公开页横幅、受保护路由重定向与登录状态验证           |
-| [Console 管理员登录准入与全局访问控制计划](plans/console-admin-login-access-control-plan.md)          | 后台专用管理员登录、根路由准入、运行期角色撤销及注册回归边界。 |
-| [Console 管理员用户管理真实业务接入计划](plans/admin-users-real-logic-integration-plan.md)            | 用户列表、详情 Sheet、创建、资料编辑、密码重置与状态管理接入。 |
-| [Console 通用表单 UI 组件计划](plans/console-form-ui-components-plan.md)                              | Field 与基础控件的设计范围、实施阶段、Form 兼容性及验收边界。  |
-| [Console 未保存更改与悬浮保存栏计划](plans/console-unsaved-changes-and-floating-save-bar-plan.md)     | 已作废（2026-12-15）：相关实现已移除，仅保留作历史记录。       |
-| [Stage 2 实施计划](plans/stage-2-routing-and-project-standards.md)                                    | 文件路由与项目架构规范化的任务、边界、验收标准与交付物。       |
-| [Stage 2 实施记录](plans/stage-2-implementation-record.md)                                            | 基线检查、执行结果、验证记录与未解决问题。                     |
-| [Stage 1 实施计划](plans/Stage-1-Engineering-Foundation-Standardization-Implementation-Plan.md)       | 工程基础规范化阶段计划。                                       |
-| [Stage 1 实施记录](plans/Stage-1-Implementation-Record.md)                                            | Stage 1 执行、验证与验收记录。                                 |
+| 文档                                                                                                           | 说明                                                           |
+| -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| [Stage 5 实施计划](plans/stage-5-code-standards-and-local-quality.md)                                          | 代码规范与本地质量体系的任务、边界、调整意见与验收标准。       |
+| [Stage 3 实施计划](plans/stage-3-openapi-and-api-integration-plan.md)                                          | OpenAPI 契约审查与 API 集成任务、门禁与验收标准。              |
+| [Stage 3 实施记录](plans/stage-3-implementation-record.md)                                                     | 快照基线、文档拆分、契约确认状态与验证记录。                   |
+| [CSRF Interceptor Hardening 计划](plans/csrf-interceptor-hardening-plan.md)                                    | CSRF 401 语义、目标限制、请求体重放与 Session generation       |
+| [Console Sidebar 防误选与防原生拖拽计划](plans/console-sidebar-selection-and-drag-prevention-plan.md)          | 后台侧边栏 Select None、原生拖拽控制、测试与验收范围。         |
+| [Auth Data Layer Hardening 计划](plans/auth-data-layer-hardening-plan.md)                                      | Token 单一数据源、Session 状态、认证失效与登出语义             |
+| [Auth 服务可用性与访问控制计划](plans/auth-service-availability-and-access-control-plan.md)                    | 健康检查、公开页横幅、受保护路由重定向与登录状态验证           |
+| [Console 管理员登录准入与全局访问控制计划](plans/console-admin-login-access-control-plan.md)                   | 后台专用管理员登录、根路由准入、运行期角色撤销及注册回归边界。 |
+| [Console 管理员用户管理真实业务接入计划](plans/admin-users-real-logic-integration-plan.md)                     | 用户列表、详情 Sheet、创建、资料编辑、密码重置与状态管理接入。 |
+| [TanStack Table 统一表格与用户管理迁移计划](plans/tanstack-data-table-unification-and-users-migration-plan.md) | `TanStackDataTable`（V9）设计、用户/会话表格迁移与服务端排序。 |
+| [旧 DataTable children API 收敛与移除计划](plans/legacy-data-table-removal-plan.md)                            | 移除旧 children 组合 API，保留共享表格 UI 组件。               |
+| [Console 通用表单 UI 组件计划](plans/console-form-ui-components-plan.md)                                       | Field 与基础控件的设计范围、实施阶段、Form 兼容性及验收边界。  |
+| [Console 未保存更改与悬浮保存栏计划](plans/console-unsaved-changes-and-floating-save-bar-plan.md)              | 已作废（2026-12-15）：相关实现已移除，仅保留作历史记录。       |
+| [Stage 2 实施计划](plans/stage-2-routing-and-project-standards.md)                                             | 文件路由与项目架构规范化的任务、边界、验收标准与交付物。       |
+| [Stage 2 实施记录](plans/stage-2-implementation-record.md)                                                     | 基线检查、执行结果、验证记录与未解决问题。                     |
+| [Stage 1 实施计划](plans/Stage-1-Engineering-Foundation-Standardization-Implementation-Plan.md)                | 工程基础规范化阶段计划。                                       |
+| [Stage 1 实施记录](plans/Stage-1-Implementation-Record.md)                                                     | Stage 1 执行、验证与验收记录。                                 |
 
 ### 3.3 报告
 
@@ -102,13 +104,13 @@ Stage 3 API 基础设施已完成：Axios、Orval、TanStack Query、MSW 已安�
 
 Stage 3 P0 契约已按后端实现（`f6e452e`）确认：Session Cookie、CSRF Header、CORS、401/403 错误码均已记录；API-003 已确认登录/注册不要求 CSRF，登录响应返回后续写请求所需 Token。
 
-Stage 3 CSRF Interceptor Hardening 已完成：401 按错误码清理、CSRF 目标 Origin/路径限制、请求体重放检查、Session 恢复迟到写入保护，以及带 Session generation 的 single-flight 刷新均已实现；当前 10 个测试文件 / 59 个测试通过。记录见 [Stage 3 实施记录](plans/stage-3-implementation-record.md#task-7ccsrf-interceptor-hardening2026-12-12)。
+Stage 3 CSRF Interceptor Hardening 已完成：401 按错误码清理、CSRF 目标 Origin/路径限制、请求体重放检查、Session 恢复迟到写入保护，以及带 Session generation 的 single-flight 刷新均已实现；当时 10 个测试文件 / 59 个测试通过。记录见 [Stage 3 实施记录](plans/stage-3-implementation-record.md#task-7ccsrf-interceptor-hardening2026-12-12)。
 
 Stage 3 Auth Data Layer Hardening 已完成：CSRF Token 只保留在内存 Module 中，Query 仅保存同步完成标记；`useAuthSession` 拆分 `isAuthenticated`、`isPending`、`isSessionReady` 和 `csrfError`；`AUTH_REQUIRED` 通过认证失效通知清理 currentUser 与认证 Query；登出网络错误和 5xx 保留本地状态。当时 12 个测试文件 / 78 个测试通过。记录见 [Stage 3 实施记录](plans/stage-3-implementation-record.md#task-7dauth-data-layer-hardening2026-12-12)。
 
 Stage 3 Auth Flow Integration 最小范围已完成：登录/注册表单接入真实 API；登录成功以 `replace` 跳转受守卫保护的空白 `/` 并弹出成功提示，注册成功以 `replace` 回到 `/login`；未认证访问 `/` 重定向登录，已认证访问登录/注册页跳回 `/`；刷新恢复用户后守卫同步 CSRF Token；公开页会话探测 API 失败时页面仍可加载，以 info 提示“API 请求失败”并禁用提交按钮。暂未实现登出 UI、业务页面和完整权限体系。当时 15 个测试文件 / 106 个测试通过。记录见 [Stage 3 实施记录](plans/stage-3-implementation-record.md#task-7eauth-flow-integration最小范围2026-12-12)。
 
-Auth 服务可用性与访问控制已按简化方案完成：健康检查独立 Query 与 200/503/网络/超时/格式异常分类，不可用时轮询恢复；公开页会话检查成功时重定向 `/`，验证失败时仍渲染登录/注册 UI 并用 Sonner `info` 提示，服务不可用时异步显示横幅并禁用提交；受保护路由身份验证失败统一重定向 `/login`；已移除独立服务/身份验证错误页、`AuthStatus` 和预览路由。当前 25 个测试文件 / 173 个测试通过。记录见 [实施计划](plans/auth-service-availability-and-access-control-plan.md#11-实施结果)。
+Auth 服务可用性与访问控制已按简化方案完成：健康检查独立 Query 与 200/503/网络/超时/格式异常分类，不可用时轮询恢复；公开页会话检查成功时重定向 `/`，验证失败时仍渲染登录/注册 UI 并用 Sonner `info` 提示，服务不可用时异步显示横幅并禁用提交；受保护路由身份验证失败统一重定向 `/login`；已移除独立服务/身份验证错误页、`AuthStatus` 和预览路由。该阶段完成时为 25 个测试文件 / 173 个测试通过。记录见 [实施计划](plans/auth-service-availability-and-access-control-plan.md#11-实施结果)。
 
 Stage 5.0 只读审查已通过用户验收。Stage 5.1 已完成并提交代码规范文档。
 
@@ -122,6 +124,8 @@ Stage 5.5.3 Architecture Guard 已实施：`import/no-restricted-paths` 已接�
 
 ## 7. 修订记录
 
+- 路由按需拆分与文档同步（2026-12-16）：拆分 Auth 认证基础入口与 Login/Register 页面入口，拆分 Users/Sessions 路由配置与页面组件入口；消除 `INEFFECTIVE_DYNAMIC_IMPORT`，首屏主包降至约 580 kB（gzip 约 185 kB）；同步更新规范、架构说明与 OpenAPI 快照统计（29 paths / 38 operations）。`pnpm check:full` 通过（75 个测试文件 / 549 个测试）。
+- TanStackDataTable 与旧 DataTable 清理（2026-12-16）：引入 TanStack Table V9，新增 `TanStackDataTable` 并迁移用户管理、会话管理表格，支持受控服务端分页/排序、行选择与列显隐；移除旧 children 组合式 `DataTable` API；用户管理支持删除账户及状态/删除批量操作。详见 [统一与迁移计划](plans/tanstack-data-table-unification-and-users-migration-plan.md) 与 [旧 API 移除计划](plans/legacy-data-table-removal-plan.md)。
 - Console 管理员用户管理真实业务接入（2026-12-15）：完成 `/users` 列表、详情 Sheet、创建、普通用户资料编辑/密码重置/状态管理与共享密码规则提取；首版不开放角色变更、删除、头像上传和最后管理员保护，未修改 Backend。`pnpm check:full` 通过。详见 [实施记录](reports/admin-users-real-logic-integration-implementation-record.md)。
 - Console 管理员登录准入与全局访问控制实施（2026-12-15）：完成 Backend 管理员专用登录、Console 登录/路由准入、运行期角色撤销与注册回归保护；两端自动化门禁通过，真实浏览器联调待确认。详见 [实施记录](reports/console-admin-login-access-control-implementation-record.md)。
 - Console 管理员登录准入与全局访问控制计划（2026-12-15）：新增后台专用管理员登录与全局管理员路由准入计划；v1.3 修正 Query Cache 事件模型、补充公开路由缓存类型约定并恢复计划索引。计划已实施。详见 [实施计划](plans/console-admin-login-access-control-plan.md)。

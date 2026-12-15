@@ -6,24 +6,24 @@
 >
 > 来源：`http://localhost:3001/api/v1/openapi.json`
 >
-> 快照日期：2026-12-13；后端提交：`9cd3790`
+> 快照日期：2026-12-16；后端提交：`5a4abde`（同步提交 `cf38ed4`）
 >
-> 统计：24 paths / 32 HTTP operations / 5 tags；`components.schemas` 20；`securitySchemes` 1；未声明 `servers`
+> 统计：29 paths / 38 HTTP operations / 5 tags；`components.schemas` 24；`securitySchemes` 1；未声明 `servers`
 >
-> 确认状态：2026-12-13 已完成 OpenAPI 安全契约补全；P0 已按后端实现确认，Cookie Session 和可选 CSRF Header 已写入契约；P1/P2 结果见 §7.4、§7.5
+> 确认状态：2026-12-13 已完成 OpenAPI 安全契约补全；P0 已按后端实现确认，Cookie Session 和可选 CSRF Header 已写入契约；P1/P2 结果见 §7.4、§7.5；2026-12-16 同步管理员批量操作与用户删除接口后更新快照统计
 
 ## 1. 当前接口覆盖
 
-| 当前领域       | 路径 / 操作                                                                                                                                     | 操作数 | 说明                                          |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -----: | --------------------------------------------- |
-| Health         | `GET /api/v1/health`                                                                                                                            |      1 | 服务与数据库健康状态。                        |
-| Auth           | `POST /api/v1/user/auth/register`、`POST /api/v1/user/auth/login`、`POST /api/v1/user/auth/logout`、`GET /api/v1/user/auth/csrf`                |      4 | 注册、登录、退出、CSRF Token。                |
-| Account        | `GET/PATCH /api/v1/user/me`、`POST /api/v1/user/me/password`、`GET /api/v1/user/me/sessions`、`DELETE /api/v1/user/me/sessions/{sessionId}`     |      5 | 当前用户、个人资料、密码、个人会话。          |
-| Admin Users    | `POST/GET /api/v1/admin/users`、`GET/PATCH /api/v1/admin/users/{id}`、`PATCH .../status`、`PATCH .../role`、`POST .../password`                 |      7 | 管理员用户 CRUD / 状态 / 角色 / 密码管理。    |
-| Admin Sessions | `GET/DELETE /api/v1/admin/users/{id}/sessions`、`DELETE .../sessions/{sessionId}`、`GET /api/v1/admin/sessions`                                 |      4 | 目标用户会话、全局会话与撤销。                |
-| Settings       | `GET /api/v1/settings/public`、`GET /api/v1/settings/public/{group}`、`GET /api/v1/admin/settings`、`GET/PATCH /api/v1/admin/settings/{target}` |      5 | 公共和管理端设置。                            |
-| Media          | `POST/GET /api/v1/media`、`GET/DELETE /api/v1/media/{id}`、`GET/HEAD /storage/{storage_key}`                                                    |      6 | 上传、媒体列表、详情、删除、文件读取/元数据。 |
-| **总计**       | **24 paths**                                                                                                                                    | **32** | 当前已实现部分接口。                          |
+| 当前领域       | 路径 / 操作                                                                                                                                                                                                                    | 操作数 | 说明                                              |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -----: | ------------------------------------------------- |
+| Health         | `GET /api/v1/health`                                                                                                                                                                                                           |      1 | 服务与数据库健康状态。                            |
+| Auth           | `POST /api/v1/user/auth/register`、`POST /api/v1/user/auth/login`、`POST /api/v1/user/auth/logout`、`GET /api/v1/user/auth/csrf`、`POST /api/v1/admin/auth/login`                                                              |      5 | 注册、登录（含管理员登录）、退出、CSRF Token。    |
+| Account        | `GET/PATCH /api/v1/user/me`、`POST /api/v1/user/me/password`、`GET /api/v1/user/me/sessions`、`DELETE /api/v1/user/me/sessions/{sessionId}`                                                                                    |      5 | 当前用户、个人资料、密码、个人会话。              |
+| Admin Users    | `POST/GET /api/v1/admin/users`、`GET/PATCH/DELETE /api/v1/admin/users/{id}`、`PATCH .../status`、`PATCH .../role`、`POST .../password`、`PATCH /api/v1/admin/users/bulk/status`、`PATCH .../bulk/role`、`POST .../bulk/delete` |     11 | 管理员用户 CRUD / 状态 / 角色 / 密码 / 批量操作。 |
+| Admin Sessions | `GET/DELETE /api/v1/admin/users/{id}/sessions`、`DELETE .../sessions/{sessionId}`、`GET /api/v1/admin/sessions`、`POST /api/v1/admin/sessions/bulk-delete`                                                                     |      5 | 目标用户会话、全局会话、单条与批量撤销。          |
+| Settings       | `GET /api/v1/settings/public`、`GET /api/v1/settings/public/{group}`、`GET /api/v1/admin/settings`、`GET/PATCH /api/v1/admin/settings/{target}`                                                                                |      5 | 公共和管理端设置。                                |
+| Media          | `POST/GET /api/v1/media`、`GET/DELETE /api/v1/media/{id}`、`GET/HEAD /storage/{storage_key}`                                                                                                                                   |      6 | 上传、媒体列表、详情、删除、文件读取/元数据。     |
+| **总计**       | **29 paths**                                                                                                                                                                                                                   | **38** | 当前已实现部分接口。                              |
 
 说明：后端 Tag 目前为 `health`、`user`、`admin`、`settings`、`media`。Tag 是契约分组，不要求前端 Feature 目录与 Tag 一一相同。
 
@@ -125,32 +125,38 @@ Login CSRF 的当前策略：
 | API-021 | 健康检查 503 状态 enum 与健康语义需核对            | 客户端不能判断 503 具体状态            | 确认 503 下 `status` 应是 degraded 还是增加 unavailable/unhealthy。  |
 | API-022 | PATCH `/user/me` 未声明 minProperties              | 空对象更新语义未明确                   | 明确是否允许空 body；如不允许，添加约束。                            |
 
-## 5. 建议 operationId 清单
+## 5. 当前 operationId 清单
 
-以下是建议命名，最终应结合后端命名习惯统一。每个 operationId 必须全局唯一并在 API 路径变化时保持稳定（除非操作语义改变）。
+以下为当前 OpenAPI 快照中的 operationId。每个 operationId 全局唯一，并在 API 路径变化时保持稳定（除非操作语义改变）。
 
-| Method | Path                                            | 建议 operationId            |
+| Method | Path                                            | 当前 operationId            |
 | ------ | ----------------------------------------------- | --------------------------- |
 | GET    | `/api/v1/health`                                | `getHealth`                 |
 | POST   | `/api/v1/user/auth/register`                    | `registerUser`              |
 | POST   | `/api/v1/user/auth/login`                       | `loginUser`                 |
+| POST   | `/api/v1/admin/auth/login`                      | `loginAdmin`                |
 | POST   | `/api/v1/user/auth/logout`                      | `logoutUser`                |
 | GET    | `/api/v1/user/auth/csrf`                        | `getCsrfToken`              |
 | GET    | `/api/v1/user/me`                               | `getCurrentUser`            |
 | PATCH  | `/api/v1/user/me`                               | `updateCurrentUser`         |
 | POST   | `/api/v1/user/me/password`                      | `changeCurrentUserPassword` |
 | GET    | `/api/v1/user/me/sessions`                      | `listCurrentUserSessions`   |
-| DELETE | `/api/v1/user/me/sessions/{sessionId}`          | `revokeCurrentUserSession`  |
+| DELETE | `/api/v1/user/me/sessions/{sessionId}`          | `deleteCurrentUserSession`  |
+| PATCH  | `/api/v1/admin/users/bulk/status`               | `bulkUpdateAdminUserStatus` |
+| PATCH  | `/api/v1/admin/users/bulk/role`                 | `bulkUpdateAdminUserRole`   |
+| POST   | `/api/v1/admin/users/bulk/delete`               | `bulkDeleteAdminUsers`      |
+| POST   | `/api/v1/admin/sessions/bulk-delete`            | `bulkDeleteAdminSessions`   |
 | POST   | `/api/v1/admin/users`                           | `createAdminUser`           |
 | GET    | `/api/v1/admin/users`                           | `listAdminUsers`            |
 | GET    | `/api/v1/admin/users/{id}`                      | `getAdminUser`              |
 | PATCH  | `/api/v1/admin/users/{id}`                      | `updateAdminUserProfile`    |
+| DELETE | `/api/v1/admin/users/{id}`                      | `deleteAdminUser`           |
 | PATCH  | `/api/v1/admin/users/{id}/status`               | `updateAdminUserStatus`     |
 | PATCH  | `/api/v1/admin/users/{id}/role`                 | `updateAdminUserRole`       |
 | POST   | `/api/v1/admin/users/{id}/password`             | `resetAdminUserPassword`    |
 | GET    | `/api/v1/admin/users/{id}/sessions`             | `listAdminUserSessions`     |
-| DELETE | `/api/v1/admin/users/{id}/sessions`             | `revokeAdminUserSessions`   |
-| DELETE | `/api/v1/admin/users/{id}/sessions/{sessionId}` | `revokeAdminUserSession`    |
+| DELETE | `/api/v1/admin/users/{id}/sessions`             | `deleteAdminUserSessions`   |
+| DELETE | `/api/v1/admin/users/{id}/sessions/{sessionId}` | `deleteAdminUserSession`    |
 | GET    | `/api/v1/admin/sessions`                        | `listAdminSessions`         |
 | GET    | `/api/v1/settings/public`                       | `getPublicSettings`         |
 | GET    | `/api/v1/settings/public/{group}`               | `getPublicSettingsGroup`    |
@@ -166,7 +172,7 @@ Login CSRF 的当前策略：
 
 ## 6. 重要说明
 
-- 上述清单只覆盖当前提供的 31 个 operation。
+- 上述清单覆盖当前提供的 38 个 operation。
 - 项目、任务、成员、评论、活动等尚未提供接口，不等于最终系统不需要这些功能。
 - 当前 Feature 映射是 provisional（暂定），不得据此创建未来空目录。
 - 后端契约修订必须以真实后端实现为依据；前端不得替后端虚构字段、错误码或安全配置。
@@ -177,9 +183,10 @@ Login CSRF 的当前策略：
 
 - 文件：`openapi/backend.openapi.json`
 - JSON 可解析；`openapi` 为 `3.1.0`；`info.version` 为 `1.0.0`。
-- 24 paths / 31 operations，与本文档统计一致。
-- `components.schemas` 为空，`components.securitySchemes` 为空，未声明 `servers`。
-- SHA256：`92b97933af661e272e42b1fff4b5d12c53c6a77a3da6cbda6c6d38fc9120e474`。
+- 29 paths / 38 operations，与本文档统计一致。
+- `components.schemas` 24 个；`components.securitySchemes` 1 个（`sessionCookie`）；未声明 `servers`。
+- SHA256：`1a0094755f95ce650155fd00041f85dcedf82148e80ffba9e7ac0bc75be8185c3`。
+- 历史快照：2026-12-13 基线为 24 paths / 32 operations；2026-12-16 同步管理员批量操作、用户删除等接口后更新为当前统计。
 
 ### 7.2 确认进度
 
@@ -303,7 +310,9 @@ Login CSRF 的当前策略：
 - API-003 已确认登录/注册不要求 CSRF；登录响应返回后续写请求所需 Token。后端未提供显式 Login CSRF Token，剩余风险见 §7.3。
 - 仍未解决或保留的字段级问题必须继续保持“未知”，不得通过前端猜测补齐字段、错误码或安全配置。
 
-### 7.5 2026-12-13 契约补全结果
+### 7.5 2026-12-13 契约补全结果（历史记录）
+
+以下为 2026-12-13 补全时的统计与结论，当前统计见 §7.1。
 
 - 32 operations / 20 components / 1 securityScheme。
 - 5 个公开操作、2 个 Storage 匿名或 Session、25 个必须 Session。

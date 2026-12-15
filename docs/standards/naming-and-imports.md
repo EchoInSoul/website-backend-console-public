@@ -105,7 +105,20 @@ import { useState } from 'react'
 - MUST NOT：跨 Feature 深层导入内部文件。
 - SHOULD：Feature 公开入口只在确有外部消费者时创建，不导出内部实现。
 - MUST：不创建空的公开入口或空模块；`src/features/auth` 的公开入口已由 Stage 5.2 复核。
-- Stage 5.2 已复核 `src/features/auth` 的公开入口、内部边界、深层导入和循环依赖，并启用 `import/no-cycle`；当前路由只从 `#/features/auth` 导入页面，未发现深层导入。
+- Stage 5.2 已复核 `src/features/auth` 的公开入口、内部边界、深层导入和循环依赖，并启用 `import/no-cycle`。
+- 跨 Feature 允许的公共入口：
+  - `src/features/*/index.ts`
+  - `src/features/account/*/index.ts`
+  - `src/features/admin/*/index.ts`
+- Route 额外允许的页面入口（仅用于 Route 加载 Feature 页面，其他 Feature 不得导入）：
+  - `src/features/*/pages/index.ts`
+  - `src/features/*/*/pages/index.ts`
+- 页面 UI 与轻量路由配置/Query 能力应通过不同公共入口分离：
+  - 登录、注册页面从 `#/features/auth/pages` 导入；认证守卫、Session 查询和退出 Mutation 从 `#/features/auth` 导入；
+  - 用户管理页面从 `#/features/admin/users/pages` 导入；搜索常量、类型和 Query 能力从 `#/features/admin/users` 导入；
+  - 会话管理页面从 `#/features/account/sessions/pages` 导入；搜索常量、摘要 Query 和格式化函数从 `#/features/account/sessions` 导入。
+- 路由可按需从 Feature 公共入口或 `pages/index.ts` 导入页面，不得深层导入 `api/`、`components/`、`schemas/` 或页面内部文件。
+- 其他 Feature 不得导入目标 Feature 的 `pages/index.ts`，只能使用其公共业务入口。
 
 ## 9. 重复与未使用导入
 
