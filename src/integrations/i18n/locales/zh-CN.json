@@ -273,6 +273,9 @@
       "nickname": {
         "missing": "请填写昵称。",
         "invalid": "昵称为 2-20 个字符",
+        "edit": "编辑昵称",
+        "save": "保存",
+        "saving": "保存中…",
         "saved": "昵称已保存。"
       },
       "actions": {
@@ -376,11 +379,6 @@
       "nextPage": "下一页",
       "lastPage": "末页",
       "goToPage": "跳转到第 {{page}} 页"
-    }
-  },
-  "form": {
-    "unsavedChanges": {
-      "save": "保存更改"
     }
   }
 }

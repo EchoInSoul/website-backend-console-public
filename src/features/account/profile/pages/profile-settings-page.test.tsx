@@ -125,6 +125,17 @@ function stubImage(mode: ImageMode) {
   vi.stubGlobal('Image', MockImage)
 }
 
+function stubResizeObserver() {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class ResizeObserver {
+      disconnect = vi.fn()
+      observe = vi.fn()
+      unobserve = vi.fn()
+    },
+  )
+}
+
 function sessionsResponse(
   overrides: Partial<SessionListResponse['data']> = {},
 ): SessionListResponse {
@@ -225,6 +236,7 @@ describe('ProfileSettingsPage', () => {
     window.localStorage.setItem('console-locale', 'zh-CN')
     axiosInstance.defaults.baseURL = 'https://api.example.com'
     stubImage('load')
+    stubResizeObserver()
     vi.spyOn(Date, 'now').mockReturnValue(NOW_MS)
     vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({
       ...originalResolvedOptions.call(new Intl.DateTimeFormat('zh-CN')),
@@ -251,7 +263,7 @@ describe('ProfileSettingsPage', () => {
     const { card } = renderPage()
 
     await waitFor(() =>
-      expect(within(card).getByLabelText('昵称')).toHaveValue('张三'),
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
     )
 
     expect(within(card).getByText('zhang_san')).toBeInTheDocument()
@@ -275,6 +287,9 @@ describe('ProfileSettingsPage', () => {
     expect(within(card).getByText('注册时间')).toBeInTheDocument()
     expect(
       within(card).queryByRole('textbox', { name: '昵称' }),
+    ).not.toBeInTheDocument()
+    expect(
+      within(card).getByRole('button', { name: '编辑昵称' }),
     ).toBeInTheDocument()
     expect(within(card).queryByText('示例用户')).not.toBeInTheDocument()
     expect(within(card).queryByText('user_placeholder')).not.toBeInTheDocument()
@@ -317,7 +332,7 @@ describe('ProfileSettingsPage', () => {
       { signal: expect.any(AbortSignal) },
     )
     expect(within(header).queryByText('示例角色')).not.toBeInTheDocument()
-    expect(within(card).getByLabelText('昵称')).toHaveValue('张三')
+    expect(within(card).getByText('张三')).toBeInTheDocument()
   })
 
   it('resolves a root-relative avatar URL against the API origin', async () => {
@@ -421,12 +436,13 @@ describe('ProfileSettingsPage', () => {
     const { header, card } = renderPage()
 
     expect(within(header).getAllByText('加载中…')).toHaveLength(3)
-    expect(within(card).getAllByText('加载中…')).toHaveLength(3)
-    expect(within(card).getByLabelText('昵称')).toBeDisabled()
-    expect(within(card).getByLabelText('昵称')).toHaveAttribute(
-      'placeholder',
-      '加载中…',
-    )
+    expect(within(card).getAllByText('加载中…')).toHaveLength(4)
+    expect(
+      within(card).queryByRole('button', { name: '编辑昵称' }),
+    ).not.toBeInTheDocument()
+    expect(
+      within(card).queryByRole('textbox', { name: '昵称' }),
+    ).not.toBeInTheDocument()
     expect(listCurrentUserSessions).not.toHaveBeenCalled()
     expect(within(card).queryByText('示例用户')).not.toBeInTheDocument()
   })
@@ -442,14 +458,12 @@ describe('ProfileSettingsPage', () => {
     )
 
     expect(within(header).getAllByText('会话信息暂不可用')).toHaveLength(2)
-    expect(within(card).getAllByText('暂不可用')).toHaveLength(3)
-    expect(within(card).getByLabelText('昵称')).toBeDisabled()
-    expect(within(card).getByLabelText('昵称')).toHaveAttribute(
-      'placeholder',
-      '暂不可用',
-    )
+    expect(within(card).getAllByText('暂不可用')).toHaveLength(4)
     expect(
-      screen.queryByRole('button', { name: '保存更改' }),
+      within(card).queryByRole('button', { name: '编辑昵称' }),
+    ).not.toBeInTheDocument()
+    expect(
+      within(card).queryByRole('textbox', { name: '昵称' }),
     ).not.toBeInTheDocument()
     expect(listCurrentUserSessions).not.toHaveBeenCalled()
   })
@@ -464,32 +478,30 @@ describe('ProfileSettingsPage', () => {
       expect(within(header).getByText('未登录')).toBeInTheDocument(),
     )
     expect(within(header).getAllByText('会话信息暂不可用')).toHaveLength(2)
-    expect(within(card).getAllByText('暂不可用')).toHaveLength(3)
+    expect(within(card).getAllByText('暂不可用')).toHaveLength(4)
     expect(listCurrentUserSessions).not.toHaveBeenCalled()
   })
 
-  it('does not allow typing or saving a nickname without a user', async () => {
+  it('does not offer nickname editing without a user', async () => {
     vi.mocked(getCurrentUser).mockRejectedValue(
       axiosError(401, 'AUTH_REQUIRED'),
     )
-    const { card } = renderPage()
-    const userEventInstance = userEvent.setup()
+    const { header, card } = renderPage()
 
     await waitFor(() =>
-      expect(within(card).getByLabelText('昵称')).toBeDisabled(),
+      expect(within(header).getByText('未登录')).toBeInTheDocument(),
     )
 
-    const input = within(card).getByLabelText('昵称')
-    await userEventInstance.type(input, '李四')
-
-    expect(input).toHaveValue('')
     expect(
-      screen.queryByRole('button', { name: '保存更改' }),
+      within(card).queryByRole('button', { name: '编辑昵称' }),
+    ).not.toBeInTheDocument()
+    expect(
+      within(card).queryByRole('textbox', { name: '昵称' }),
     ).not.toBeInTheDocument()
     expect(updateCurrentUser).not.toHaveBeenCalled()
   })
 
-  it('syncs the nickname from a clean user refetch', async () => {
+  it('shows the latest nickname from a user refetch', async () => {
     vi.mocked(getCurrentUser)
       .mockResolvedValueOnce(currentUserResponse())
       .mockResolvedValueOnce(currentUserResponse({ ...user, nickname: '李四' }))
@@ -497,7 +509,7 @@ describe('ProfileSettingsPage', () => {
     const { card, queryClient } = renderPage()
 
     await waitFor(() =>
-      expect(within(card).getByLabelText('昵称')).toHaveValue('张三'),
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
     )
 
     await act(() =>
@@ -505,38 +517,9 @@ describe('ProfileSettingsPage', () => {
     )
 
     await waitFor(() =>
-      expect(within(card).getByLabelText('昵称')).toHaveValue('李四'),
+      expect(within(card).getByText('李四')).toBeInTheDocument(),
     )
-    expect(
-      screen.queryByRole('button', { name: '保存更改' }),
-    ).not.toBeInTheDocument()
-  })
-
-  it('does not overwrite in-progress nickname edits when user data changes', async () => {
-    vi.mocked(getCurrentUser)
-      .mockResolvedValueOnce(currentUserResponse())
-      .mockResolvedValueOnce(currentUserResponse({ ...user, nickname: '李四' }))
-    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
-    const { header, card, queryClient } = renderPage()
-    const userEventInstance = userEvent.setup()
-
-    await waitFor(() =>
-      expect(within(card).getByLabelText('昵称')).toHaveValue('张三'),
-    )
-
-    const input = within(card).getByLabelText('昵称')
-    await userEventInstance.clear(input)
-    await userEventInstance.type(input, '王五临时')
-    expect(screen.getByRole('button', { name: '保存更改' })).toBeInTheDocument()
-
-    await act(() =>
-      queryClient.invalidateQueries({ queryKey: authKeys.currentUser }),
-    )
-
-    await waitFor(() =>
-      expect(within(header).getByText('李四')).toBeInTheDocument(),
-    )
-    expect(within(card).getByLabelText('昵称')).toHaveValue('王五临时')
+    expect(within(card).queryByText('张三')).not.toBeInTheDocument()
   })
 
   it('does not start sessions when a later user refetch fails with cached data', async () => {
@@ -616,7 +599,7 @@ describe('ProfileSettingsPage', () => {
     expect(within(header).queryByText('2分钟前')).not.toBeInTheDocument()
   })
 
-  it('edits and saves the nickname through the unsaved-changes bar', async () => {
+  it('edits and saves the nickname through the edit dialog', async () => {
     const updatedUser: User = { ...user, nickname: '李四' }
     vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
     vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
@@ -627,37 +610,115 @@ describe('ProfileSettingsPage', () => {
     const userEventInstance = userEvent.setup()
 
     await waitFor(() =>
-      expect(within(card).getByLabelText('昵称')).toHaveValue('张三'),
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
     )
 
-    const input = within(card).getByLabelText('昵称')
+    await userEventInstance.click(
+      within(card).getByRole('button', { name: '编辑昵称' }),
+    )
+    const dialog = await screen.findByRole('dialog')
+    expect(
+      within(dialog).getByRole('heading', { name: '编辑昵称' }),
+    ).toBeInTheDocument()
+    const input = within(dialog).getByLabelText('昵称')
+    expect(input).toHaveValue('张三')
     await userEventInstance.clear(input)
     await userEventInstance.type(input, '李四')
-
-    expect(screen.getByRole('button', { name: '保存更改' })).toBeInTheDocument()
-
     await userEventInstance.click(
-      screen.getByRole('button', { name: '保存更改' }),
+      within(dialog).getByRole('button', { name: '保存' }),
     )
 
     await waitFor(() =>
       expect(updateCurrentUser).toHaveBeenCalledWith({ nickname: '李四' }),
     )
     await waitFor(() =>
-      expect(within(card).getByLabelText('昵称')).toHaveValue('李四'),
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     )
 
+    expect(within(card).getByText('李四')).toBeInTheDocument()
     expect(within(header).getByText('李四')).toBeInTheDocument()
     expect(queryClient.getQueryData(authKeys.currentUser)).toEqual(updatedUser)
     expect(toast.success).toHaveBeenCalledWith('昵称已保存。')
-    await waitFor(() =>
-      expect(
-        screen.queryByRole('button', { name: '保存更改' }),
-      ).not.toBeInTheDocument(),
-    )
   })
 
-  it('shows a toast for a nickname VALIDATION_ERROR without touching the cache', async () => {
+  it('closes the nickname edit dialog without saving when cancelled', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    const { card } = renderPage()
+    const userEventInstance = userEvent.setup()
+
+    await waitFor(() =>
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
+    )
+
+    await userEventInstance.click(
+      within(card).getByRole('button', { name: '编辑昵称' }),
+    )
+    const dialog = await screen.findByRole('dialog')
+    const input = within(dialog).getByLabelText('昵称')
+    await userEventInstance.clear(input)
+    await userEventInstance.type(input, '李四')
+    await userEventInstance.click(
+      within(dialog).getByRole('button', { name: '取消' }),
+    )
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
+    expect(updateCurrentUser).not.toHaveBeenCalled()
+    expect(within(card).getByText('张三')).toBeInTheDocument()
+
+    await userEventInstance.click(
+      within(card).getByRole('button', { name: '编辑昵称' }),
+    )
+    const reopenedDialog = await screen.findByRole('dialog')
+    expect(within(reopenedDialog).getByLabelText('昵称')).toHaveValue('张三')
+  })
+
+  it('keeps the nickname draft when user data refreshes while the dialog is open', async () => {
+    vi.mocked(getCurrentUser)
+      .mockResolvedValueOnce(currentUserResponse())
+      .mockResolvedValueOnce(currentUserResponse({ ...user, nickname: '李四' }))
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    const { card, queryClient } = renderPage()
+    const userEventInstance = userEvent.setup()
+
+    await waitFor(() =>
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
+    )
+
+    await userEventInstance.click(
+      within(card).getByRole('button', { name: '编辑昵称' }),
+    )
+    const dialog = await screen.findByRole('dialog')
+    const input = within(dialog).getByLabelText('昵称')
+    await userEventInstance.clear(input)
+    await userEventInstance.type(input, '王五')
+
+    await act(() =>
+      queryClient.invalidateQueries({ queryKey: authKeys.currentUser }),
+    )
+
+    await waitFor(() =>
+      expect(within(card).getByText('李四')).toBeInTheDocument(),
+    )
+    expect(within(dialog).getByLabelText('昵称')).toHaveValue('王五')
+
+    await userEventInstance.click(
+      within(dialog).getByRole('button', { name: '取消' }),
+    )
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
+
+    await userEventInstance.click(
+      within(card).getByRole('button', { name: '编辑昵称' }),
+    )
+    const reopenedDialog = await screen.findByRole('dialog')
+    expect(within(reopenedDialog).getByLabelText('昵称')).toHaveValue('李四')
+  })
+
+  it('shows an inline error for a server nickname VALIDATION_ERROR without touching the cache', async () => {
     vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
     vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
     vi.mocked(updateCurrentUser).mockRejectedValue(
@@ -669,50 +730,100 @@ describe('ProfileSettingsPage', () => {
     const userEventInstance = userEvent.setup()
 
     await waitFor(() =>
-      expect(within(card).getByLabelText('昵称')).toHaveValue('张三'),
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
     )
-    const input = within(card).getByLabelText('昵称')
+    await userEventInstance.click(
+      within(card).getByRole('button', { name: '编辑昵称' }),
+    )
+    const dialog = await screen.findByRole('dialog')
+    const input = within(dialog).getByLabelText('昵称')
     await userEventInstance.clear(input)
     await userEventInstance.type(input, '李四')
     await userEventInstance.click(
-      screen.getByRole('button', { name: '保存更改' }),
+      within(dialog).getByRole('button', { name: '保存' }),
     )
 
-    await waitFor(() =>
-      expect(toast.info).toHaveBeenCalledWith('昵称为 2-20 个字符'),
-    )
     expect(
-      within(card).queryByText('昵称为 2-20 个字符'),
-    ).not.toBeInTheDocument()
-    expect(within(card).getByLabelText('昵称')).toHaveValue('李四')
-    expect(screen.getByRole('button', { name: '保存更改' })).toBeInTheDocument()
+      await within(dialog).findByText('昵称为 2-20 个字符'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('昵称')).toHaveValue('李四')
     expect(queryClient.getQueryData(authKeys.currentUser)).toEqual(user)
+    expect(toast.info).not.toHaveBeenCalled()
   })
 
-  it('shows a toast for a locally invalid nickname without saving', async () => {
+  it('shows an inline error for a locally invalid nickname without saving', async () => {
     vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
     vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
     const { card } = renderPage()
     const userEventInstance = userEvent.setup()
 
     await waitFor(() =>
-      expect(within(card).getByLabelText('昵称')).toHaveValue('张三'),
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
     )
-    const input = within(card).getByLabelText('昵称')
+    await userEventInstance.click(
+      within(card).getByRole('button', { name: '编辑昵称' }),
+    )
+    const dialog = await screen.findByRole('dialog')
+    const input = within(dialog).getByLabelText('昵称')
     await userEventInstance.clear(input)
     await userEventInstance.type(input, 'A')
     await userEventInstance.click(
-      screen.getByRole('button', { name: '保存更改' }),
+      within(dialog).getByRole('button', { name: '保存' }),
     )
 
-    await waitFor(() =>
-      expect(toast.info).toHaveBeenCalledWith('昵称为 2-20 个字符'),
-    )
-    expect(updateCurrentUser).not.toHaveBeenCalled()
     expect(
-      within(card).queryByText('昵称为 2-20 个字符'),
-    ).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '保存更改' })).toBeInTheDocument()
+      await within(dialog).findByText('昵称为 2-20 个字符'),
+    ).toBeInTheDocument()
+    expect(updateCurrentUser).not.toHaveBeenCalled()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('shows the edit nickname tooltip on hover', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    const { card } = renderPage()
+    const userEventInstance = userEvent.setup()
+
+    await waitFor(() =>
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
+    )
+
+    const editButton = within(card).getByRole('button', { name: '编辑昵称' })
+    await userEventInstance.hover(editButton)
+
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('编辑昵称')
+  })
+
+  it('shows the edit nickname tooltip while the edit button is disabled', async () => {
+    const file = new File(['avatar'], 'avatar.png', { type: 'image/png' })
+    vi.mocked(getCurrentUser).mockResolvedValue(
+      currentUserResponse(userWithAvatar),
+    )
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    vi.mocked(uploadMedia).mockReturnValue(
+      new Promise<MediaDetailResponse>(() => {}),
+    )
+    const { card } = renderPage()
+    const userEventInstance = userEvent.setup()
+
+    await waitFor(() =>
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
+    )
+
+    fireEvent.change(getFileInput(card), { target: { files: [file] } })
+    await waitFor(() => expect(uploadMedia).toHaveBeenCalledTimes(1))
+
+    const editButton = within(card).getByRole('button', { name: '编辑昵称' })
+    expect(editButton).toBeDisabled()
+    const tooltipTarget = editButton.parentElement
+
+    if (!tooltipTarget) {
+      throw new Error('Nickname edit tooltip target was not rendered.')
+    }
+
+    await userEventInstance.hover(tooltipTarget)
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('编辑昵称')
   })
 
   it('uploads and binds an avatar with explicit public access and updates the cache', async () => {
@@ -730,7 +841,7 @@ describe('ProfileSettingsPage', () => {
     const { card, queryClient } = renderPage()
 
     await waitFor(() =>
-      expect(within(card).getByLabelText('昵称')).toHaveValue('张三'),
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
     )
 
     fireEvent.change(getFileInput(card), { target: { files: [file] } })
@@ -763,7 +874,7 @@ describe('ProfileSettingsPage', () => {
     const { card } = renderPage()
 
     await waitFor(() =>
-      expect(within(card).getByLabelText('昵称')).toHaveValue('张三'),
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
     )
 
     fireEvent.change(getFileInput(card), {
@@ -808,7 +919,7 @@ describe('ProfileSettingsPage', () => {
     const { card, queryClient } = renderPage()
 
     await waitFor(() =>
-      expect(within(card).getByLabelText('昵称')).toHaveValue('张三'),
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
     )
 
     fireEvent.change(getFileInput(card), { target: { files: [file] } })
@@ -846,7 +957,7 @@ describe('ProfileSettingsPage', () => {
     const { card } = renderPage()
 
     await waitFor(() =>
-      expect(within(card).getByLabelText('昵称')).toHaveValue('张三'),
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
     )
 
     fireEvent.change(getFileInput(card), { target: { files: [file] } })
@@ -872,7 +983,7 @@ describe('ProfileSettingsPage', () => {
     const userEventInstance = userEvent.setup()
 
     await waitFor(() =>
-      expect(within(card).getByLabelText('昵称')).toHaveValue('张三'),
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
     )
     await userEventInstance.click(
       within(card).getByRole('button', { name: '移除头像' }),
@@ -910,7 +1021,7 @@ describe('ProfileSettingsPage', () => {
     const userEventInstance = userEvent.setup()
 
     await waitFor(() =>
-      expect(within(card).getByLabelText('昵称')).toHaveValue('张三'),
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
     )
     await userEventInstance.click(
       within(card).getByRole('button', { name: '移除头像' }),
@@ -949,23 +1060,31 @@ describe('ProfileSettingsPage', () => {
     const userEventInstance = userEvent.setup()
 
     await waitFor(() =>
-      expect(within(card).getByLabelText('昵称')).toHaveValue('张三'),
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
     )
-    const input = within(card).getByLabelText('昵称')
+    await userEventInstance.click(
+      within(card).getByRole('button', { name: '编辑昵称' }),
+    )
+    const dialog = await screen.findByRole('dialog')
+    const input = within(dialog).getByLabelText('昵称')
     await userEventInstance.clear(input)
     await userEventInstance.type(input, '李四')
     await userEventInstance.click(
-      screen.getByRole('button', { name: '保存更改' }),
+      within(dialog).getByRole('button', { name: '保存' }),
     )
 
     await waitFor(() => expect(updateCurrentUser).toHaveBeenCalledTimes(1))
     expect(input).toBeDisabled()
+    expect(
+      within(dialog).getByRole('button', { name: '保存中…' }),
+    ).toBeDisabled()
+    expect(within(dialog).getByRole('button', { name: '取消' })).toBeDisabled()
 
     expect(
-      within(card).getByRole('button', { name: '更换头像' }),
+      within(card).getByRole('button', { name: '更换头像', hidden: true }),
     ).toBeDisabled()
     expect(
-      within(card).getByRole('button', { name: '移除头像' }),
+      within(card).getByRole('button', { name: '移除头像', hidden: true }),
     ).toBeDisabled()
     expect(getFileInput(card)).toBeDisabled()
 
@@ -973,12 +1092,14 @@ describe('ProfileSettingsPage', () => {
     expect(uploadMedia).not.toHaveBeenCalled()
 
     await act(async () => {
-      resolveUpdate(updateUserResponse({ ...user, nickname: '李四' }))
+      resolveUpdate(updateUserResponse({ ...userWithAvatar, nickname: '李四' }))
     })
 
     await waitFor(() =>
-      expect(within(card).getByLabelText('昵称')).toBeEnabled(),
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     )
+    expect(within(card).getByText('李四')).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: '编辑昵称' })).toBeEnabled()
   })
 
   it('keeps the profile write lock across avatar upload and binding', async () => {
@@ -1006,13 +1127,15 @@ describe('ProfileSettingsPage', () => {
     const { card } = renderPage()
 
     await waitFor(() =>
-      expect(within(card).getByLabelText('昵称')).toHaveValue('张三'),
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
     )
 
     fireEvent.change(getFileInput(card), { target: { files: [file] } })
 
     await waitFor(() => expect(uploadMedia).toHaveBeenCalledTimes(1))
-    expect(within(card).getByLabelText('昵称')).toBeDisabled()
+    expect(
+      within(card).getByRole('button', { name: '编辑昵称', hidden: true }),
+    ).toBeDisabled()
     expect(
       within(card).getByRole('button', { name: '移除头像' }),
     ).toBeDisabled()
@@ -1027,7 +1150,9 @@ describe('ProfileSettingsPage', () => {
       }),
     )
 
-    expect(within(card).getByLabelText('昵称')).toBeDisabled()
+    expect(
+      within(card).getByRole('button', { name: '编辑昵称', hidden: true }),
+    ).toBeDisabled()
     expect(
       within(card).getByRole('button', { name: '移除头像' }),
     ).toBeDisabled()
@@ -1043,7 +1168,9 @@ describe('ProfileSettingsPage', () => {
       ),
     )
     await waitFor(() =>
-      expect(within(card).getByLabelText('昵称')).toBeEnabled(),
+      expect(
+        within(card).getByRole('button', { name: '编辑昵称' }),
+      ).toBeEnabled(),
     )
   })
 
@@ -1062,7 +1189,7 @@ describe('ProfileSettingsPage', () => {
     const userEventInstance = userEvent.setup()
 
     await waitFor(() =>
-      expect(within(card).getByLabelText('昵称')).toHaveValue('张三'),
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
     )
     await userEventInstance.click(
       within(card).getByRole('button', { name: '移除头像' }),
@@ -1078,7 +1205,9 @@ describe('ProfileSettingsPage', () => {
         avatarMediaId: null,
       }),
     )
-    expect(within(card).getByLabelText('昵称')).toBeDisabled()
+    expect(
+      within(card).getByRole('button', { name: '编辑昵称', hidden: true }),
+    ).toBeDisabled()
     expect(
       within(card).getByRole('button', { name: '更换头像', hidden: true }),
     ).toBeDisabled()
@@ -1089,7 +1218,9 @@ describe('ProfileSettingsPage', () => {
     })
 
     await waitFor(() =>
-      expect(within(card).getByLabelText('昵称')).toBeEnabled(),
+      expect(
+        within(card).getByRole('button', { name: '编辑昵称' }),
+      ).toBeEnabled(),
     )
   })
 
@@ -1112,7 +1243,7 @@ describe('ProfileSettingsPage', () => {
     const { card } = renderPage()
 
     await waitFor(() =>
-      expect(within(card).getByLabelText('昵称')).toHaveValue('张三'),
+      expect(within(card).getByText('张三')).toBeInTheDocument(),
     )
 
     fireEvent.change(getFileInput(card), { target: { files: [file] } })

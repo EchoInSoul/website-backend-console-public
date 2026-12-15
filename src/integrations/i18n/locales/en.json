@@ -273,6 +273,9 @@
       "nickname": {
         "missing": "Please enter your nickname.",
         "invalid": "Nickname must be 2-20 characters.",
+        "edit": "Edit nickname",
+        "save": "Save",
+        "saving": "Saving…",
         "saved": "Nickname saved."
       },
       "actions": {
@@ -376,11 +379,6 @@
       "nextPage": "Next page",
       "lastPage": "Last page",
       "goToPage": "Go to page {{page}}"
-    }
-  },
-  "form": {
-    "unsavedChanges": {
-      "save": "Save changes"
     }
   }
 }
