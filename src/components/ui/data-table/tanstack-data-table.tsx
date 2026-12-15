@@ -163,6 +163,8 @@ export function TanStackDataTable<TData extends RowData>({
     () => ({ pageIndex: Math.max(0, page - 1), pageSize }),
     [page, pageSize],
   )
+  // 受控只读：列头点击经 DataTableColumnHeader 的 onSort 回调直接通知页面，
+  // 组件不通过引擎内部切换改排序（因此未向 useTable 提供 onSortingChange）。
   const sortingState = useMemo<SortingState>(
     () =>
       sorting
@@ -215,24 +217,6 @@ export function TanStackDataTable<TData extends RowData>({
 
       if (nextPage >= 1 && nextPage !== pagination.page) {
         pagination.onPageChange(nextPage)
-      }
-    },
-    onSortingChange: (updater) => {
-      if (!sorting) {
-        return
-      }
-
-      const nextSorting = applyUpdater(updater, sortingState)
-      const firstSort = nextSorting.at(0)
-
-      if (!firstSort) {
-        return
-      }
-
-      const nextOrder = firstSort.desc ? 'desc' : 'asc'
-
-      if (firstSort.id !== sorting.sortBy || nextOrder !== sorting.sortOrder) {
-        sorting.onSortChange(firstSort.id, nextOrder)
       }
     },
     enableRowSelection: selection?.enabled
@@ -326,13 +310,14 @@ export function TanStackDataTable<TData extends RowData>({
                     sorting && isSortable && sorting.sortBy === header.column.id
                       ? sorting.sortOrder
                       : false
+                  const activeSorting = sorting && isSortable ? sorting : null
 
                   return (
                     <TableHead
                       key={header.id}
                       colSpan={header.colSpan}
                       aria-sort={
-                        isSortable ? getAriaSort(sortDirection) : undefined
+                        activeSorting ? getAriaSort(sortDirection) : undefined
                       }
                       className={cn(
                         'bg-background px-3 group-hover/row:bg-muted',
@@ -340,7 +325,7 @@ export function TanStackDataTable<TData extends RowData>({
                         columnStyle?.headClassName,
                       )}
                     >
-                      {header.isPlaceholder ? null : sorting && isSortable ? (
+                      {header.isPlaceholder ? null : activeSorting ? (
                         <DataTableColumnHeader
                           title={
                             columnLabels.get(header.column.id) ??
@@ -349,15 +334,18 @@ export function TanStackDataTable<TData extends RowData>({
                           sortDirection={sortDirection}
                           onSort={(direction) => {
                             if (
-                              sorting.sortBy === header.column.id &&
-                              sorting.sortOrder === direction
+                              activeSorting.sortBy === header.column.id &&
+                              activeSorting.sortOrder === direction
                             ) {
                               return
                             }
 
-                            sorting.onSortChange(header.column.id, direction)
+                            activeSorting.onSortChange(
+                              header.column.id,
+                              direction,
+                            )
                           }}
-                          onResetSorting={sorting.onResetSorting}
+                          onResetSorting={activeSorting.onResetSorting}
                         />
                       ) : (
                         <table.FlexRender header={header} />

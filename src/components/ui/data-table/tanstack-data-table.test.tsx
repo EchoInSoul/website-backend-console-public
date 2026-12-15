@@ -523,6 +523,32 @@ describe('TanStackDataTable', () => {
     )
   })
 
+  it('omits aria-sort for sortable columns when sorting is not provided', () => {
+    const columns: TanStackDataTableColumn<Person>[] = [
+      {
+        id: 'name',
+        header: 'Name',
+        label: 'Name',
+        enableHiding: false,
+        sortable: true,
+        cell: (person) => person.name,
+      },
+    ]
+
+    render(
+      <TanStackDataTable
+        data={people}
+        columns={columns}
+        getRowId={(person) => person.id}
+        emptyText="No people"
+      />,
+    )
+
+    expect(
+      screen.getByRole('columnheader', { name: 'Name' }),
+    ).not.toHaveAttribute('aria-sort')
+  })
+
   it('renders the selected users in the bulk action slot', async () => {
     const user = userEvent.setup()
 
