@@ -8,6 +8,7 @@ export type TanStackDataTableColumn<TData> = {
   readonly label?: string
   readonly cell: (row: TData) => ReactNode
   readonly enableHiding?: boolean
+  readonly sortable?: boolean
   readonly headClassName?: string
   readonly cellClassName?: string
 }
@@ -16,6 +17,18 @@ export type TanStackDataTablePageInfo = {
   readonly page: number
   readonly totalPages: number
   readonly total: number
+}
+
+export type TanStackDataTableSortDirection = 'asc' | 'desc'
+
+export type TanStackDataTableSortingProps = {
+  readonly sortBy: string
+  readonly sortOrder: TanStackDataTableSortDirection
+  readonly onSortChange: (
+    columnId: string,
+    sortOrder: TanStackDataTableSortDirection,
+  ) => void
+  readonly onResetSorting?: () => void
 }
 
 export type TanStackDataTablePaginationProps = {
@@ -63,6 +76,7 @@ export type TanStackDataTableProps<TData extends object> = {
   readonly getRowId: (row: TData, index: number) => string
   readonly emptyText: ReactNode
   readonly pagination?: TanStackDataTablePaginationProps
+  readonly sorting?: TanStackDataTableSortingProps
   readonly selection?: TanStackDataTableSelectionProps<TData>
   readonly columnVisibility?: TanStackDataTableColumnVisibilityProps
   readonly renderColumnOptions?: (

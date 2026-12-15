@@ -16,6 +16,7 @@ import {
   DataTableRow,
 } from './data-table'
 import { DataTableBulkActions } from './data-table-bulk-actions'
+import { DataTableColumnHeader } from './data-table-column-header'
 import { DataTablePagination } from './data-table-pagination'
 import { tanstackDataTableFeatures } from './tanstack-data-table-features'
 import type {
@@ -24,6 +25,7 @@ import type {
   PaginationState,
   RowData,
   RowSelectionState,
+  SortingState,
   Updater,
 } from '@tanstack/react-table'
 import type {
@@ -34,6 +36,7 @@ import type {
 
 const SELECTION_COLUMN_ID = '__select'
 const EMPTY_ROW_SELECTION: RowSelectionState = {}
+const EMPTY_SORTING: SortingState = []
 
 type TanStackDataTableFeatureSet = typeof tanstackDataTableFeatures
 
@@ -102,6 +105,7 @@ function createTableColumns<TData extends RowData>({
       header: () => column.header,
       cell: ({ row }) => column.cell(row.original),
       enableHiding: column.enableHiding ?? true,
+      enableSorting: column.sortable ?? false,
     }))
 
   if (selection?.enabled) {
@@ -117,6 +121,7 @@ export function TanStackDataTable<TData extends RowData>({
   getRowId,
   emptyText,
   pagination,
+  sorting,
   selection,
   columnVisibility,
   renderColumnOptions,
@@ -143,6 +148,13 @@ export function TanStackDataTable<TData extends RowData>({
     () => ({ pageIndex: Math.max(0, page - 1), pageSize }),
     [page, pageSize],
   )
+  const sortingState = useMemo<SortingState>(
+    () =>
+      sorting
+        ? [{ id: sorting.sortBy, desc: sorting.sortOrder === 'desc' }]
+        : EMPTY_SORTING,
+    [sorting],
+  )
   const tableColumns = useMemo(
     () => createTableColumns({ columns, selection }),
     [columns, selection],
@@ -156,6 +168,7 @@ export function TanStackDataTable<TData extends RowData>({
       rowSelection: effectiveRowSelection,
       columnVisibility: visibilityState,
       pagination: paginationState,
+      sorting: sortingState,
     },
     onRowSelectionChange: (updater) => {
       if (!selection?.enabled) {
@@ -189,6 +202,24 @@ export function TanStackDataTable<TData extends RowData>({
         pagination.onPageChange(nextPage)
       }
     },
+    onSortingChange: (updater) => {
+      if (!sorting) {
+        return
+      }
+
+      const nextSorting = applyUpdater(updater, sortingState)
+      const firstSort = nextSorting.at(0)
+
+      if (!firstSort) {
+        return
+      }
+
+      const nextOrder = firstSort.desc ? 'desc' : 'asc'
+
+      if (firstSort.id !== sorting.sortBy || nextOrder !== sorting.sortOrder) {
+        sorting.onSortChange(firstSort.id, nextOrder)
+      }
+    },
     enableRowSelection: selection?.enabled
       ? (row) => selection.canSelectRow(row.original)
       : false,
@@ -197,6 +228,7 @@ export function TanStackDataTable<TData extends RowData>({
     manualPagination: true,
     autoResetPageIndex: false,
     pageCount: pagination?.pageCount ?? 0,
+    manualSorting: true,
   })
 
   const columnStyles = useMemo(
@@ -207,6 +239,7 @@ export function TanStackDataTable<TData extends RowData>({
           {
             headClassName: column.headClassName,
             cellClassName: column.cellClassName,
+            sortable: column.sortable ?? false,
           },
         ]),
       ),
@@ -269,17 +302,41 @@ export function TanStackDataTable<TData extends RowData>({
             <DataTableHeaderRow key={headerGroup.id}>
               {headerGroup.headers.map((header) => {
                 const columnStyle = columnStyles.get(header.column.id)
+                const isSortable = columnStyle?.sortable === true
+                const sortDirection =
+                  sorting && isSortable && sorting.sortBy === header.column.id
+                    ? sorting.sortOrder
+                    : false
 
                 return (
                   <DataTableHead
                     key={header.id}
                     colSpan={header.colSpan}
+                    sortDirection={isSortable ? sortDirection : undefined}
                     className={cn(
                       header.column.id === SELECTION_COLUMN_ID && 'w-10',
                       columnStyle?.headClassName,
                     )}
                   >
-                    {header.isPlaceholder ? null : (
+                    {header.isPlaceholder ? null : sorting && isSortable ? (
+                      <DataTableColumnHeader
+                        title={
+                          columnLabels.get(header.column.id) ?? header.column.id
+                        }
+                        sortDirection={sortDirection}
+                        onSort={(direction) => {
+                          if (
+                            sorting.sortBy === header.column.id &&
+                            sorting.sortOrder === direction
+                          ) {
+                            return
+                          }
+
+                          sorting.onSortChange(header.column.id, direction)
+                        }}
+                        onResetSorting={sorting.onResetSorting}
+                      />
+                    ) : (
                       <table.FlexRender header={header} />
                     )}
                   </DataTableHead>

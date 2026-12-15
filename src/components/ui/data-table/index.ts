@@ -29,4 +29,6 @@ export type {
   TanStackDataTablePaginationProps,
   TanStackDataTableProps,
   TanStackDataTableSelectionProps,
+  TanStackDataTableSortDirection,
+  TanStackDataTableSortingProps,
 } from './tanstack-data-table-types'

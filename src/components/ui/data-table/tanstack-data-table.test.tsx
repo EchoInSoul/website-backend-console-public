@@ -372,6 +372,83 @@ describe('TanStackDataTable', () => {
     expect(onPageChange).toHaveBeenCalledWith(1)
   })
 
+  it('uses controlled server sorting without reordering current page rows', async () => {
+    const user = userEvent.setup()
+    const onSortChange = vi.fn()
+    const onResetSorting = vi.fn()
+    const unsortedPeople: readonly Person[] = [people[2], people[0]]
+    const columns: TanStackDataTableColumn<Person>[] = [
+      {
+        id: 'name',
+        header: 'Name',
+        label: 'Name',
+        enableHiding: false,
+        sortable: true,
+        cell: (person) => person.name,
+      },
+      {
+        id: 'email',
+        header: 'Email',
+        label: 'Email',
+        enableHiding: false,
+        cell: (person) => person.email,
+      },
+    ]
+
+    renderTable({
+      data: unsortedPeople,
+      columns,
+      pagination: {
+        page: 1,
+        pageSize: 20,
+        pageCount: 1,
+        total: unsortedPeople.length,
+        onPageChange: vi.fn(),
+      },
+      sorting: {
+        sortBy: 'name',
+        sortOrder: 'asc',
+        onSortChange,
+        onResetSorting,
+      },
+    })
+
+    expect(screen.getByRole('columnheader', { name: 'Name' })).toHaveAttribute(
+      'aria-sort',
+      'ascending',
+    )
+    expect(
+      screen.getByRole('columnheader', { name: 'Email' }),
+    ).not.toHaveAttribute('aria-sort')
+    expect(
+      screen
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => within(row).getAllByRole('cell')[0].textContent),
+    ).toEqual(['Linus', 'Ada'])
+
+    await user.click(screen.getByRole('button', { name: 'Name' }))
+    await user.click(
+      await screen.findByRole('menuitem', {
+        name: 'dataTable.sort.descending',
+      }),
+    )
+    expect(onSortChange).toHaveBeenCalledWith('name', 'desc')
+
+    await user.click(screen.getByRole('button', { name: 'Name' }))
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'dataTable.sort.reset' }),
+    )
+    expect(onResetSorting).toHaveBeenCalledOnce()
+
+    expect(
+      screen
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => within(row).getAllByRole('cell')[0].textContent),
+    ).toEqual(['Linus', 'Ada'])
+  })
+
   it('renders the selected users in the bulk action slot', async () => {
     const user = userEvent.setup()
 
