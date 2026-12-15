@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import {
   CircleHelp,
   Eye,
@@ -11,29 +11,15 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '#/components/shared/dialogs/confirm-dialog'
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import {
-  DataTable,
-  DataTableBody,
-  DataTableBulkActions,
-  DataTableCell,
-  DataTableColumnHeader,
-  DataTableHead,
-  DataTableHeader,
-  DataTableHeaderRow,
-  DataTablePagination,
-  DataTableRow,
   DataTableRowActions,
   DataTableViewOptions,
+  TanStackDataTable,
 } from '#/components/ui/data-table'
 import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from '#/components/ui/dropdown-menu'
-import {
-  TableToolbar,
-  TableToolbarActions,
-} from '#/components/ui/table-toolbar'
 import { normalizeApiError } from '#/integrations/api/api-error'
 import { useLocale } from '#/integrations/i18n/use-locale'
 import {
@@ -43,6 +29,11 @@ import {
 import { formatSessionTimestamp } from '../lib/format-session-timestamp'
 import { getSessionsErrorMessageKey } from '../lib/session-errors'
 import { SessionDetailSheet } from './session-detail-sheet'
+import type {
+  TanStackDataTableColumn,
+  TanStackDataTableSelectionProps,
+  TanStackDataTableSortingProps,
+} from '#/components/ui/data-table'
 import type {
   SessionsListSortBy,
   SessionsListSortOrder,
@@ -66,6 +57,19 @@ type SessionsTableProps = {
   ) => void
 }
 
+const INITIAL_COLUMN_VISIBILITY = {
+  ipAddress: true,
+  expiresAt: false,
+}
+
+function getSessionId(session: Session) {
+  return session.id
+}
+
+function canSelectSession() {
+  return true
+}
+
 function getDeviceIcon(type: SessionDeviceType) {
   switch (type) {
     case 'desktop':
@@ -79,165 +83,39 @@ function getDeviceIcon(type: SessionDeviceType) {
   }
 }
 
-export function SessionsTable({
+function SessionsBulkActions({
   userId,
-  data,
-  page,
-  sortBy,
-  sortOrder,
-  onPageChange,
-  onSortChange,
-}: SessionsTableProps) {
+  selectedRows,
+  clearSelection,
+}: {
+  readonly userId: string
+  readonly selectedRows: readonly Session[]
+  readonly clearSelection: () => void
+}) {
   const { t } = useTranslation()
-  const { locale } = useLocale()
-  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
-  const deleteMutation = useDeleteCurrentUserSessionMutation(userId)
-  const bulkDeleteMutation = useBulkDeleteCurrentUserSessionsMutation(userId)
-  const revokeLockRef = useRef(false)
-  const bulkRevokeLockRef = useRef(false)
-  const [columnVisibility, setColumnVisibility] = useState({
-    ipAddress: true,
-    expiresAt: false,
-  })
-  const [revokeTarget, setRevokeTarget] = useState<Session | null>(null)
-  const [detailTarget, setDetailTarget] = useState<Session | null>(null)
-  const [bulkRevokeOpen, setBulkRevokeOpen] = useState(false)
-  const selectionKey = `${page}:${sortBy}:${sortOrder}`
-  const [selection, setSelection] = useState<{
-    key: string
-    ids: Set<string>
-  }>(() => ({ key: selectionKey, ids: new Set() }))
-  const selectedIds =
-    selection.key === selectionKey ? selection.ids : new Set<string>()
-  const selectedSessions = data.items.filter((session) =>
-    selectedIds.has(session.id),
-  )
-  const allSelected =
-    data.items.length > 0 && selectedSessions.length === data.items.length
-  const someSelected = selectedSessions.length > 0 && !allSelected
-  const revocableSessions = selectedSessions.filter(
-    (session) => !session.isCurrent,
-  )
+  const mutation = useBulkDeleteCurrentUserSessionsMutation(userId)
+  const lockRef = useRef(false)
+  const [revokeOpen, setRevokeOpen] = useState(false)
+  const revocableSessions = selectedRows.filter((session) => !session.isCurrent)
 
-  const visibleColumnOptions = [
-    {
-      id: 'device',
-      label: t('account.sessions.columns.device'),
-      visible: true,
-      canHide: false,
-    },
-    {
-      id: 'os',
-      label: t('account.sessions.columns.os'),
-      visible: true,
-      canHide: false,
-    },
-    {
-      id: 'ipAddress',
-      label: t('account.sessions.columns.ipAddress'),
-      visible: columnVisibility.ipAddress,
-      canHide: true,
-    },
-    {
-      id: 'lastActivityAt',
-      label: t('account.sessions.columns.lastActivity'),
-      visible: true,
-      canHide: false,
-    },
-    {
-      id: 'createdAt',
-      label: t('account.sessions.columns.createdAt'),
-      visible: true,
-      canHide: false,
-    },
-    {
-      id: 'expiresAt',
-      label: t('account.sessions.columns.expiresAt'),
-      visible: columnVisibility.expiresAt,
-      canHide: true,
-    },
-  ]
-
-  const hasSessions = data.total > 0 && data.items.length > 0
-  const emptyColSpan =
-    6 + Number(columnVisibility.ipAddress) + Number(columnVisibility.expiresAt)
-
-  function handleSort(
-    column: SessionsListSortBy,
-    direction: SessionsListSortOrder,
-  ) {
-    if (sortBy === column && sortOrder === direction) {
-      return
-    }
-
-    onSortChange(column, direction)
-  }
-
-  function handleResetSorting() {
-    if (sortBy === 'createdAt' && sortOrder === 'desc') {
-      if (page !== 1) {
-        onPageChange(1)
-      }
-      return
-    }
-
-    onSortChange('createdAt', 'desc')
-  }
-
-  function updateSelection(updater: (ids: Set<string>) => void) {
-    setSelection((previous) => {
-      const next = new Set(previous.key === selectionKey ? previous.ids : [])
-      updater(next)
-      return { key: selectionKey, ids: next }
-    })
-  }
-
-  function handleToggleAll(checked: boolean) {
-    updateSelection((ids) => {
-      if (checked) {
-        data.items.forEach((session) => ids.add(session.id))
-      } else {
-        ids.clear()
-      }
-    })
-  }
-
-  function handleToggleRow(sessionId: string, checked: boolean) {
-    updateSelection((ids) => {
-      if (checked) {
-        ids.add(sessionId)
-      } else {
-        ids.delete(sessionId)
-      }
-    })
-  }
-
-  function clearSelection() {
-    setSelection({ key: selectionKey, ids: new Set() })
-  }
-
-  async function handleConfirmBulkRevoke() {
-    if (
-      !bulkRevokeOpen ||
-      bulkRevokeLockRef.current ||
-      bulkDeleteMutation.isPending
-    ) {
+  async function handleConfirm() {
+    if (!revokeOpen || lockRef.current || mutation.isPending) {
       return
     }
 
     const ids = revocableSessions.map((session) => session.id)
 
     if (ids.length === 0) {
-      setBulkRevokeOpen(false)
+      setRevokeOpen(false)
       return
     }
 
-    bulkRevokeLockRef.current = true
+    lockRef.current = true
 
     try {
-      const result = await bulkDeleteMutation.mutateAsync(ids)
+      const result = await mutation.mutateAsync(ids)
       clearSelection()
-      setBulkRevokeOpen(false)
+      setRevokeOpen(false)
       toast.success(
         t('account.sessions.bulk.success', {
           count: result.data.deletedCount,
@@ -256,9 +134,228 @@ export function SessionsTable({
         toast.info(t(messageKey))
       }
     } finally {
-      bulkRevokeLockRef.current = false
+      lockRef.current = false
     }
   }
+
+  return (
+    <>
+      <Button
+        type="button"
+        variant="destructive"
+        size="sm"
+        disabled={revocableSessions.length === 0}
+        onClick={() => setRevokeOpen(true)}
+      >
+        <LogOut className="size-4" />
+        {t('account.sessions.bulk.revoke')}
+      </Button>
+
+      <ConfirmDialog
+        open={revokeOpen}
+        onOpenChange={setRevokeOpen}
+        title={t('account.sessions.bulk.revokeTitle')}
+        description={t('account.sessions.bulk.revokeDescription', {
+          count: revocableSessions.length,
+        })}
+        confirmText={t('account.sessions.bulk.confirm')}
+        cancelText={t('account.sessions.bulk.cancel')}
+        destructive
+        loading={mutation.isPending}
+        disabled={revocableSessions.length === 0}
+        onConfirm={handleConfirm}
+      />
+    </>
+  )
+}
+
+export function SessionsTable({
+  userId,
+  data,
+  page,
+  sortBy,
+  sortOrder,
+  onPageChange,
+  onSortChange,
+}: SessionsTableProps) {
+  const { t } = useTranslation()
+  const { locale } = useLocale()
+  const timeZone = useMemo(
+    () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+    [],
+  )
+  const deleteMutation = useDeleteCurrentUserSessionMutation(userId)
+  const revokeLockRef = useRef(false)
+  const [revokeTarget, setRevokeTarget] = useState<Session | null>(null)
+  const [detailTarget, setDetailTarget] = useState<Session | null>(null)
+  const handleSortChange = useCallback(
+    (columnId: string, nextOrder: SessionsListSortOrder) => {
+      if (columnId !== 'lastActivityAt' && columnId !== 'createdAt') {
+        return
+      }
+
+      if (sortBy === columnId && sortOrder === nextOrder) {
+        return
+      }
+
+      onSortChange(columnId, nextOrder)
+    },
+    [onSortChange, sortBy, sortOrder],
+  )
+  const handleResetSorting = useCallback(() => {
+    if (sortBy === 'createdAt' && sortOrder === 'desc') {
+      if (page !== 1) {
+        onPageChange(1)
+      }
+      return
+    }
+
+    onSortChange('createdAt', 'desc')
+  }, [onPageChange, onSortChange, page, sortBy, sortOrder])
+  const sorting = useMemo<TanStackDataTableSortingProps>(
+    () => ({
+      sortBy,
+      sortOrder,
+      onSortChange: handleSortChange,
+      onResetSorting: handleResetSorting,
+    }),
+    [handleResetSorting, handleSortChange, sortBy, sortOrder],
+  )
+  const columns = useMemo<TanStackDataTableColumn<Session>[]>(
+    () => [
+      {
+        id: 'device',
+        header: t('account.sessions.columns.device'),
+        label: t('account.sessions.columns.device'),
+        enableHiding: false,
+        cell: (session) => (
+          <div className="flex min-w-0 items-center gap-2">
+            {getDeviceIcon(session.deviceType)}
+            <div className="flex min-w-0 items-center gap-1.5">
+              <div
+                className="max-w-44 truncate font-medium"
+                title={session.device}
+              >
+                {session.device}
+              </div>
+              {session.isCurrent ? (
+                <span className="shrink-0 text-[11px] text-muted-foreground">
+                  {' · '}
+                  {t('account.sessions.currentDevice')}
+                </span>
+              ) : null}
+            </div>
+          </div>
+        ),
+      },
+      {
+        id: 'os',
+        header: t('account.sessions.columns.os'),
+        label: t('account.sessions.columns.os'),
+        enableHiding: false,
+        cell: (session) => session.os,
+      },
+      {
+        id: 'ipAddress',
+        header: t('account.sessions.columns.ipAddress'),
+        label: t('account.sessions.columns.ipAddress'),
+        enableHiding: true,
+        cell: (session) => (
+          <div className="max-w-44 truncate" title={session.ipAddress ?? ''}>
+            {session.ipAddress ?? '—'}
+          </div>
+        ),
+      },
+      {
+        id: 'lastActivityAt',
+        header: t('account.sessions.columns.lastActivity'),
+        label: t('account.sessions.columns.lastActivity'),
+        enableHiding: false,
+        sortable: true,
+        cellClassName: 'whitespace-nowrap',
+        cell: (session) =>
+          formatSessionTimestamp(session.lastActivityAt, locale, timeZone),
+      },
+      {
+        id: 'createdAt',
+        header: t('account.sessions.columns.createdAt'),
+        label: t('account.sessions.columns.createdAt'),
+        enableHiding: false,
+        sortable: true,
+        cellClassName: 'whitespace-nowrap',
+        cell: (session) =>
+          formatSessionTimestamp(session.createdAt, locale, timeZone),
+      },
+      {
+        id: 'expiresAt',
+        header: t('account.sessions.columns.expiresAt'),
+        label: t('account.sessions.columns.expiresAt'),
+        enableHiding: true,
+        cellClassName: 'whitespace-nowrap',
+        cell: (session) =>
+          formatSessionTimestamp(session.expiresAt, locale, timeZone),
+      },
+      {
+        id: 'actions',
+        header: (
+          <span className="sr-only">
+            {t('account.sessions.actions.column')}
+          </span>
+        ),
+        label: t('account.sessions.actions.column'),
+        enableHiding: false,
+        headClassName: 'w-10',
+        cellClassName: 'w-10',
+        cell: (session) => (
+          <DataTableRowActions
+            label={t('account.sessions.actions.openMenu', {
+              device: session.device,
+            })}
+          >
+            <DropdownMenuItem onSelect={() => setDetailTarget(session)}>
+              <Eye className="size-4" />
+              {t('account.sessions.actions.viewDetails')}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            {session.isCurrent ? (
+              <DropdownMenuItem disabled>
+                <LogOut className="size-4" />
+                {t('account.sessions.actions.exitCurrentDevice')}
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem
+                className="text-destructive focus:text-destructive"
+                onSelect={() => setRevokeTarget(session)}
+              >
+                <LogOut className="size-4" />
+                {t('account.sessions.actions.revoke')}
+              </DropdownMenuItem>
+            )}
+          </DataTableRowActions>
+        ),
+      },
+    ],
+    [locale, setDetailTarget, setRevokeTarget, t, timeZone],
+  )
+  const selection = useMemo<TanStackDataTableSelectionProps<Session>>(
+    () => ({
+      enabled: true,
+      canSelectRow: canSelectSession,
+      resetKey: `${page}:${sortBy}:${sortOrder}`,
+      entityName: t('account.sessions.bulk.entityName'),
+      selectAllLabel: t('account.sessions.selectAll'),
+      selectRowLabel: (session) =>
+        t('account.sessions.selectRow', { device: session.device }),
+      renderBulkActions: ({ selectedRows, clearSelection }) => (
+        <SessionsBulkActions
+          userId={userId}
+          selectedRows={selectedRows}
+          clearSelection={clearSelection}
+        />
+      ),
+    }),
+    [page, sortBy, sortOrder, t, userId],
+  )
 
   async function handleConfirm() {
     if (!revokeTarget || revokeLockRef.current || deleteMutation.isPending) {
@@ -295,211 +392,39 @@ export function SessionsTable({
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <TableToolbar>
-        <TableToolbarActions className="ms-auto">
+    <>
+      <TanStackDataTable
+        data={data.items}
+        columns={columns}
+        getRowId={getSessionId}
+        emptyText={t('account.sessions.empty')}
+        pagination={{
+          page: data.page,
+          pageSize: data.pageSize,
+          pageCount: data.totalPages,
+          total: data.total,
+          onPageChange,
+          renderSummary: ({ page: currentPage, totalPages, total }) =>
+            t('account.sessions.paginationSummary', {
+              page: currentPage,
+              totalPages,
+              total,
+            }),
+        }}
+        sorting={sorting}
+        selection={selection}
+        columnVisibility={{ initial: INITIAL_COLUMN_VISIBILITY }}
+        tableClassName="min-w-[900px]"
+        renderColumnOptions={({
+          columns: columnOptions,
+          onColumnVisibilityChange,
+        }) => (
           <DataTableViewOptions
-            columns={visibleColumnOptions}
-            onColumnVisibilityChange={(columnId, visible) =>
-              setColumnVisibility((previous) => ({
-                ...previous,
-                [columnId]: visible,
-              }))
-            }
+            columns={columnOptions}
+            onColumnVisibilityChange={onColumnVisibilityChange}
           />
-        </TableToolbarActions>
-      </TableToolbar>
-
-      <DataTable tableClassName="min-w-[900px]">
-        <DataTableHeader>
-          <DataTableHeaderRow>
-            <DataTableHead className="w-10">
-              <Checkbox
-                checked={
-                  allSelected ? true : someSelected ? 'indeterminate' : false
-                }
-                onCheckedChange={(checked) => handleToggleAll(checked === true)}
-                aria-label={t('account.sessions.selectAll')}
-                disabled={data.items.length === 0}
-              />
-            </DataTableHead>
-            <DataTableHead>
-              {t('account.sessions.columns.device')}
-            </DataTableHead>
-            <DataTableHead>{t('account.sessions.columns.os')}</DataTableHead>
-            {columnVisibility.ipAddress ? (
-              <DataTableHead>
-                {t('account.sessions.columns.ipAddress')}
-              </DataTableHead>
-            ) : null}
-            <DataTableHead
-              sortDirection={sortBy === 'lastActivityAt' ? sortOrder : false}
-            >
-              <DataTableColumnHeader
-                title={t('account.sessions.columns.lastActivity')}
-                sortDirection={sortBy === 'lastActivityAt' ? sortOrder : false}
-                onSort={(direction) => handleSort('lastActivityAt', direction)}
-                onResetSorting={handleResetSorting}
-              />
-            </DataTableHead>
-            <DataTableHead
-              sortDirection={sortBy === 'createdAt' ? sortOrder : false}
-            >
-              <DataTableColumnHeader
-                title={t('account.sessions.columns.createdAt')}
-                sortDirection={sortBy === 'createdAt' ? sortOrder : false}
-                onSort={(direction) => handleSort('createdAt', direction)}
-                onResetSorting={handleResetSorting}
-              />
-            </DataTableHead>
-            {columnVisibility.expiresAt ? (
-              <DataTableHead>
-                {t('account.sessions.columns.expiresAt')}
-              </DataTableHead>
-            ) : null}
-            <DataTableHead className="w-10">
-              <span className="sr-only">
-                {t('account.sessions.actions.column')}
-              </span>
-            </DataTableHead>
-          </DataTableHeaderRow>
-        </DataTableHeader>
-        <DataTableBody>
-          {data.items.length === 0 ? (
-            <DataTableRow>
-              <DataTableCell
-                colSpan={emptyColSpan}
-                className="h-24 text-center text-muted-foreground"
-              >
-                {t('account.sessions.empty')}
-              </DataTableCell>
-            </DataTableRow>
-          ) : (
-            data.items.map((session) => (
-              <DataTableRow key={session.id}>
-                <DataTableCell className="w-10">
-                  <Checkbox
-                    checked={selectedIds.has(session.id)}
-                    onCheckedChange={(checked) =>
-                      handleToggleRow(session.id, checked === true)
-                    }
-                    aria-label={t('account.sessions.selectRow', {
-                      device: session.device,
-                    })}
-                  />
-                </DataTableCell>
-                <DataTableCell>
-                  <div className="flex min-w-0 items-center gap-2">
-                    {getDeviceIcon(session.deviceType)}
-                    <div className="flex min-w-0 items-center gap-1.5">
-                      <div
-                        className="max-w-44 truncate font-medium"
-                        title={session.device}
-                      >
-                        {session.device}
-                      </div>
-                      {session.isCurrent ? (
-                        <span className="shrink-0 text-[11px] text-muted-foreground">
-                          {' · '}
-                          {t('account.sessions.currentDevice')}
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-                </DataTableCell>
-                <DataTableCell>{session.os}</DataTableCell>
-                {columnVisibility.ipAddress ? (
-                  <DataTableCell>
-                    <div
-                      className="max-w-44 truncate"
-                      title={session.ipAddress ?? ''}
-                    >
-                      {session.ipAddress ?? '—'}
-                    </div>
-                  </DataTableCell>
-                ) : null}
-                <DataTableCell className="whitespace-nowrap">
-                  {formatSessionTimestamp(
-                    session.lastActivityAt,
-                    locale,
-                    timeZone,
-                  )}
-                </DataTableCell>
-                <DataTableCell className="whitespace-nowrap">
-                  {formatSessionTimestamp(session.createdAt, locale, timeZone)}
-                </DataTableCell>
-                {columnVisibility.expiresAt ? (
-                  <DataTableCell className="whitespace-nowrap">
-                    {formatSessionTimestamp(
-                      session.expiresAt,
-                      locale,
-                      timeZone,
-                    )}
-                  </DataTableCell>
-                ) : null}
-                <DataTableCell className="w-10">
-                  <DataTableRowActions
-                    label={t('account.sessions.actions.openMenu', {
-                      device: session.device,
-                    })}
-                  >
-                    <DropdownMenuItem onSelect={() => setDetailTarget(session)}>
-                      <Eye className="size-4" />
-                      {t('account.sessions.actions.viewDetails')}
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    {session.isCurrent ? (
-                      <DropdownMenuItem disabled>
-                        <LogOut className="size-4" />
-                        {t('account.sessions.actions.exitCurrentDevice')}
-                      </DropdownMenuItem>
-                    ) : (
-                      <DropdownMenuItem
-                        className="text-destructive focus:text-destructive"
-                        onSelect={() => setRevokeTarget(session)}
-                      >
-                        <LogOut className="size-4" />
-                        {t('account.sessions.actions.revoke')}
-                      </DropdownMenuItem>
-                    )}
-                  </DataTableRowActions>
-                </DataTableCell>
-              </DataTableRow>
-            ))
-          )}
-        </DataTableBody>
-      </DataTable>
-
-      {hasSessions ? (
-        <DataTablePagination
-          className="mt-auto"
-          currentPage={data.page}
-          totalPages={data.totalPages}
-          onPageChange={onPageChange}
-          summary={t('account.sessions.paginationSummary', {
-            page: data.page,
-            totalPages: data.totalPages,
-            total: data.total,
-          })}
-        />
-      ) : null}
-
-      <DataTableBulkActions
-        selectedCount={selectedSessions.length}
-        onClearSelection={clearSelection}
-        entityName={t('account.sessions.bulk.entityName')}
-      >
-        <Button
-          type="button"
-          variant="destructive"
-          size="sm"
-          disabled={revocableSessions.length === 0}
-          onClick={() => setBulkRevokeOpen(true)}
-        >
-          <LogOut className="size-4" />
-          {t('account.sessions.bulk.revoke')}
-        </Button>
-      </DataTableBulkActions>
+        )}
+      />
 
       <SessionDetailSheet
         session={detailTarget}
@@ -532,21 +457,6 @@ export function SessionsTable({
         loading={deleteMutation.isPending}
         onConfirm={handleConfirm}
       />
-
-      <ConfirmDialog
-        open={bulkRevokeOpen}
-        onOpenChange={setBulkRevokeOpen}
-        title={t('account.sessions.bulk.revokeTitle')}
-        description={t('account.sessions.bulk.revokeDescription', {
-          count: revocableSessions.length,
-        })}
-        confirmText={t('account.sessions.bulk.confirm')}
-        cancelText={t('account.sessions.bulk.cancel')}
-        destructive
-        loading={bulkDeleteMutation.isPending}
-        disabled={revocableSessions.length === 0}
-        onConfirm={handleConfirmBulkRevoke}
-      />
-    </div>
+    </>
   )
 }

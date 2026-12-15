@@ -627,6 +627,73 @@ describe('AccountSessionsPage', () => {
     expect(onPageChange).toHaveBeenCalledWith(2)
   })
 
+  it('returns to page 1 when resetting default sorting on another page', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(
+      sessionsResponse({ total: 23, page: 2, totalPages: 2 }),
+    )
+    const onSortChange = vi.fn()
+    const onPageChange = vi.fn()
+    const userEventSetup = userEvent.setup()
+
+    renderPage({
+      page: 2,
+      sortBy: 'createdAt',
+      sortOrder: 'desc',
+      onSortChange,
+      onPageChange,
+    })
+
+    await screen.findByText('MacBook Pro')
+    await userEventSetup.click(screen.getByRole('button', { name: '创建时间' }))
+    await userEventSetup.click(
+      await screen.findByRole('menuitem', { name: '重置排序' }),
+    )
+
+    expect(onPageChange).toHaveBeenCalledWith(1)
+    expect(onSortChange).not.toHaveBeenCalled()
+  })
+
+  it('shows ipAddress by default and toggles ipAddress and expiresAt visibility', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    const userEventSetup = userEvent.setup()
+
+    renderPage()
+    await screen.findByText('MacBook Pro')
+
+    expect(
+      screen.getByRole('columnheader', { name: 'IP 地址' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('columnheader', { name: '过期时间' }),
+    ).not.toBeInTheDocument()
+
+    await userEventSetup.click(screen.getByRole('button', { name: '视图' }))
+    const ipOption = screen.getByRole('menuitemcheckbox', { name: 'IP 地址' })
+    const expiresOption = screen.getByRole('menuitemcheckbox', {
+      name: '过期时间',
+    })
+    expect(ipOption).toBeChecked()
+    expect(expiresOption).not.toBeChecked()
+    expect(
+      screen.queryByRole('menuitemcheckbox', { name: '设备' }),
+    ).not.toBeInTheDocument()
+
+    await userEventSetup.click(ipOption)
+    expect(
+      screen.queryByRole('columnheader', { name: 'IP 地址' }),
+    ).not.toBeInTheDocument()
+
+    await userEventSetup.click(screen.getByRole('button', { name: '视图' }))
+    await userEventSetup.click(
+      await screen.findByRole('menuitemcheckbox', { name: '过期时间' }),
+    )
+    expect(
+      screen.getByRole('columnheader', { name: '过期时间' }),
+    ).toBeInTheDocument()
+  })
+
   it('opens the revoke dialog for a non-current session and succeeds', async () => {
     vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
     vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
