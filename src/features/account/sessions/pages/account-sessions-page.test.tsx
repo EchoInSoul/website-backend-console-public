@@ -237,11 +237,17 @@ describe('AccountSessionsPage', () => {
 
     expect(await screen.findByText('MacBook Pro')).toBeInTheDocument()
     expect(screen.getByText('iPhone 15')).toBeInTheDocument()
-    expect(screen.getByText('Chrome · macOS')).toBeInTheDocument()
-    expect(screen.getByText('Safari · iOS')).toBeInTheDocument()
+    expect(screen.queryByText('Chrome · macOS')).not.toBeInTheDocument()
+    expect(screen.queryByText('Safari · iOS')).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('columnheader', { name: '操作系统' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: '类型' })).toBeNull()
+    expect(screen.getByText('macOS')).toBeInTheDocument()
+    expect(screen.getByText('iOS')).toBeInTheDocument()
     expect(screen.getByText('203.0.113.42')).toBeInTheDocument()
     expect(screen.getByText('—')).toBeInTheDocument()
-    expect(screen.getByText(/登录设备/)).toBeInTheDocument()
+    expect(screen.getByText(/当前设备/)).toBeInTheDocument()
     expect(screen.getAllByText('2023年11月15日 06:13').length).toBeGreaterThan(
       0,
     )
@@ -264,11 +270,89 @@ describe('AccountSessionsPage', () => {
     expect(screen.queryByText('过期')).not.toBeInTheDocument()
     expect(screen.queryByText('北京，中国')).not.toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: '打开 MacBook Pro 的会话菜单' }),
-    ).not.toBeInTheDocument()
+      screen.getByRole('button', { name: '打开 MacBook Pro 的会话菜单' }),
+    ).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: '打开 iPhone 15 的会话菜单' }),
     ).toBeInTheDocument()
+  })
+
+  it('shows session detail and a disabled exit action in the current session menu', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    renderPage()
+    const userEventInstance = userEvent.setup()
+
+    expect(await screen.findByText('MacBook Pro')).toBeInTheDocument()
+
+    await userEventInstance.click(
+      screen.getByRole('button', { name: '打开 MacBook Pro 的会话菜单' }),
+    )
+
+    expect(
+      await screen.findByRole('menuitem', { name: '查看详细' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('menuitem', { name: '退出当前设备' }),
+    ).toHaveAttribute('aria-disabled', 'true')
+    expect(
+      screen.queryByRole('menuitem', { name: '撤销会话' }),
+    ).not.toBeInTheDocument()
+
+    await userEventInstance.click(
+      screen.getByRole('menuitem', { name: '查看详细' }),
+    )
+
+    const dialog = await screen.findByRole('dialog')
+
+    expect(
+      within(dialog).getByRole('heading', { name: '会话详情' }),
+    ).toBeInTheDocument()
+    expect(within(dialog).getAllByText('MacBook Pro').length).toBeGreaterThan(0)
+    expect(within(dialog).getByText('Chrome')).toBeInTheDocument()
+    expect(within(dialog).getByText('macOS')).toBeInTheDocument()
+    expect(
+      within(dialog).getByText(/当前设备/).parentElement,
+    ).toHaveTextContent('Chrome · macOS · 当前设备')
+
+    await userEventInstance.click(
+      within(dialog).getByRole('button', { name: 'Close' }),
+    )
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    )
+  })
+
+  it('shows a remote session detail sheet when view details is selected', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
+    vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
+    renderPage()
+    const userEventInstance = userEvent.setup()
+
+    expect(await screen.findByText('iPhone 15')).toBeInTheDocument()
+
+    await userEventInstance.click(
+      screen.getByRole('button', { name: '打开 iPhone 15 的会话菜单' }),
+    )
+    expect(
+      await screen.findByRole('menuitem', { name: '撤销会话' }),
+    ).toBeInTheDocument()
+    await userEventInstance.click(
+      screen.getByRole('menuitem', { name: '查看详细' }),
+    )
+
+    const dialog = await screen.findByRole('dialog')
+
+    expect(
+      within(dialog).getByRole('heading', { name: '会话详情' }),
+    ).toBeInTheDocument()
+    expect(within(dialog).getAllByText('iPhone 15').length).toBeGreaterThan(0)
+    expect(within(dialog).getByText('Safari')).toBeInTheDocument()
+    expect(within(dialog).getByText('iOS')).toBeInTheDocument()
+    expect(within(dialog).getByText('203.0.113.42')).toBeInTheDocument()
+    expect(within(dialog).getByText('最后活跃时间')).toBeInTheDocument()
+    expect(within(dialog).getByText('创建时间')).toBeInTheDocument()
+    expect(within(dialog).getByText('过期时间')).toBeInTheDocument()
   })
 
   it('shows an empty state and hides pagination when total is zero', async () => {

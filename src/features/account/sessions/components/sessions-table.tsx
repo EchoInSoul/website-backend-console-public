@@ -1,5 +1,12 @@
 import { useRef, useState } from 'react'
-import { CircleHelp, LogOut, Monitor, Smartphone, Tablet } from 'lucide-react'
+import {
+  CircleHelp,
+  Eye,
+  LogOut,
+  Monitor,
+  Smartphone,
+  Tablet,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '#/components/shared/dialogs/confirm-dialog'
@@ -16,7 +23,10 @@ import {
   DataTableRowActions,
   DataTableViewOptions,
 } from '#/components/ui/data-table'
-import { DropdownMenuItem } from '#/components/ui/dropdown-menu'
+import {
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from '#/components/ui/dropdown-menu'
 import {
   TableToolbar,
   TableToolbarActions,
@@ -26,6 +36,7 @@ import { useLocale } from '#/integrations/i18n/use-locale'
 import { useDeleteCurrentUserSessionMutation } from '../api/sessions-mutations'
 import { formatSessionTimestamp } from '../lib/format-session-timestamp'
 import { getSessionsErrorMessageKey } from '../lib/session-errors'
+import { SessionDetailSheet } from './session-detail-sheet'
 import type {
   SessionsListSortBy,
   SessionsListSortOrder,
@@ -62,19 +73,6 @@ function getDeviceIcon(type: SessionDeviceType) {
   }
 }
 
-function getDeviceTypeKey(type: SessionDeviceType) {
-  switch (type) {
-    case 'desktop':
-      return 'account.sessions.deviceTypes.desktop'
-    case 'mobile':
-      return 'account.sessions.deviceTypes.mobile'
-    case 'tablet':
-      return 'account.sessions.deviceTypes.tablet'
-    default:
-      return 'account.sessions.deviceTypes.unknown'
-  }
-}
-
 export function SessionsTable({
   userId,
   data,
@@ -94,6 +92,7 @@ export function SessionsTable({
     expiresAt: false,
   })
   const [revokeTarget, setRevokeTarget] = useState<Session | null>(null)
+  const [detailTarget, setDetailTarget] = useState<Session | null>(null)
 
   const visibleColumnOptions = [
     {
@@ -103,8 +102,8 @@ export function SessionsTable({
       canHide: false,
     },
     {
-      id: 'deviceType',
-      label: t('account.sessions.columns.type'),
+      id: 'os',
+      label: t('account.sessions.columns.os'),
       visible: true,
       canHide: false,
     },
@@ -216,7 +215,7 @@ export function SessionsTable({
             <DataTableHead>
               {t('account.sessions.columns.device')}
             </DataTableHead>
-            <DataTableHead>{t('account.sessions.columns.type')}</DataTableHead>
+            <DataTableHead>{t('account.sessions.columns.os')}</DataTableHead>
             {columnVisibility.ipAddress ? (
               <DataTableHead>
                 {t('account.sessions.columns.ipAddress')}
@@ -270,28 +269,23 @@ export function SessionsTable({
                 <DataTableCell>
                   <div className="flex min-w-0 items-center gap-2">
                     {getDeviceIcon(session.deviceType)}
-                    <div className="min-w-0">
+                    <div className="flex min-w-0 items-center gap-1.5">
                       <div
                         className="max-w-44 truncate font-medium"
                         title={session.device}
                       >
                         {session.device}
                       </div>
-                      <div className="text-xs text-muted-foreground">
-                        {session.browser} · {session.os}
-                        {session.isCurrent ? (
-                          <span className="whitespace-pre text-[11px]">
-                            {' · '}
-                            {t('account.sessions.currentDevice')}
-                          </span>
-                        ) : null}
-                      </div>
+                      {session.isCurrent ? (
+                        <span className="shrink-0 text-[11px] text-muted-foreground">
+                          {' · '}
+                          {t('account.sessions.currentDevice')}
+                        </span>
+                      ) : null}
                     </div>
                   </div>
                 </DataTableCell>
-                <DataTableCell>
-                  {t(getDeviceTypeKey(session.deviceType))}
-                </DataTableCell>
+                <DataTableCell>{session.os}</DataTableCell>
                 {columnVisibility.ipAddress ? (
                   <DataTableCell>
                     <div
@@ -322,12 +316,22 @@ export function SessionsTable({
                   </DataTableCell>
                 ) : null}
                 <DataTableCell className="w-10">
-                  {session.isCurrent ? null : (
-                    <DataTableRowActions
-                      label={t('account.sessions.actions.openMenu', {
-                        device: session.device,
-                      })}
-                    >
+                  <DataTableRowActions
+                    label={t('account.sessions.actions.openMenu', {
+                      device: session.device,
+                    })}
+                  >
+                    <DropdownMenuItem onSelect={() => setDetailTarget(session)}>
+                      <Eye className="size-4" />
+                      {t('account.sessions.actions.viewDetails')}
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    {session.isCurrent ? (
+                      <DropdownMenuItem disabled>
+                        <LogOut className="size-4" />
+                        {t('account.sessions.actions.exitCurrentDevice')}
+                      </DropdownMenuItem>
+                    ) : (
                       <DropdownMenuItem
                         className="text-destructive focus:text-destructive"
                         onSelect={() => setRevokeTarget(session)}
@@ -335,8 +339,8 @@ export function SessionsTable({
                         <LogOut className="size-4" />
                         {t('account.sessions.actions.revoke')}
                       </DropdownMenuItem>
-                    </DataTableRowActions>
-                  )}
+                    )}
+                  </DataTableRowActions>
                 </DataTableCell>
               </DataTableRow>
             ))
@@ -357,6 +361,16 @@ export function SessionsTable({
           })}
         />
       ) : null}
+
+      <SessionDetailSheet
+        session={detailTarget}
+        open={detailTarget !== null}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) {
+            setDetailTarget(null)
+          }
+        }}
+      />
 
       <ConfirmDialog
         open={revokeTarget !== null}

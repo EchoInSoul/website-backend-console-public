@@ -360,26 +360,36 @@
       "accountUnavailable": "账户信息暂不可用",
       "retry": "重试",
       "empty": "没有找到会话。",
-      "currentDevice": "登录设备",
+      "currentDevice": "当前设备",
       "paginationSummary": "第 {{page}} / {{totalPages}} 页，共 {{total}} 个会话",
       "columns": {
         "device": "设备",
-        "type": "类型",
+        "os": "操作系统",
         "ipAddress": "IP 地址",
         "lastActivity": "最后活跃",
         "createdAt": "创建时间",
         "expiresAt": "过期时间"
       },
-      "deviceTypes": {
-        "desktop": "桌面",
-        "mobile": "手机",
-        "tablet": "平板",
-        "unknown": "未知"
-      },
       "actions": {
         "column": "操作",
         "openMenu": "打开 {{device}} 的会话菜单",
-        "revoke": "撤销会话"
+        "viewDetails": "查看详细",
+        "revoke": "撤销会话",
+        "exitCurrentDevice": "退出当前设备"
+      },
+      "detail": {
+        "title": "会话详情",
+        "description": "查看该登录会话的详细信息。",
+        "fields": {
+          "device": "设备",
+          "browser": "浏览器",
+          "os": "操作系统",
+          "ipAddress": "IP 地址",
+          "location": "位置",
+          "lastActivityAt": "最后活跃时间",
+          "createdAt": "创建时间",
+          "expiresAt": "过期时间"
+        }
       },
       "revoke": {
         "title": "撤销会话",

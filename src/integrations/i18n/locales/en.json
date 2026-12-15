@@ -364,22 +364,32 @@
       "paginationSummary": "Page {{page}} of {{totalPages}}, total: {{total}}",
       "columns": {
         "device": "Device",
-        "type": "Type",
+        "os": "Operating system",
         "ipAddress": "IP address",
         "lastActivity": "Last active",
         "createdAt": "Created",
         "expiresAt": "Expires"
       },
-      "deviceTypes": {
-        "desktop": "Desktop",
-        "mobile": "Mobile",
-        "tablet": "Tablet",
-        "unknown": "Unknown"
-      },
       "actions": {
         "column": "Actions",
         "openMenu": "Open session menu for {{device}}",
-        "revoke": "Revoke session"
+        "viewDetails": "View details",
+        "revoke": "Revoke session",
+        "exitCurrentDevice": "Sign out current device"
+      },
+      "detail": {
+        "title": "Session details",
+        "description": "View details for this signed-in session.",
+        "fields": {
+          "device": "Device",
+          "browser": "Browser",
+          "os": "Operating system",
+          "ipAddress": "IP address",
+          "location": "Location",
+          "lastActivityAt": "Last active",
+          "createdAt": "Created",
+          "expiresAt": "Expires"
+        }
       },
       "revoke": {
         "title": "Revoke session",
