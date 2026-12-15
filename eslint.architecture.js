@@ -10,26 +10,34 @@
  */
 export function createArchitectureZones(featureNames) {
   const features = [...new Set(featureNames)].sort()
-  const publicIndexes = [
+  // `features/*/*/index.ts` would also match top-level page entries such as
+  // `features/auth/pages/index.ts`, so nested Feature groups are enumerated.
+  // Add a new nested group pattern here when one is introduced.
+  const featurePublicIndexes = [
     './src/features/*/index.ts',
-    './src/features/*/*/index.ts',
+    './src/features/account/*/index.ts',
+    './src/features/admin/*/index.ts',
+  ]
+  const routePublicIndexes = [
+    ...featurePublicIndexes,
+    './src/features/*/pages/index.ts',
     './src/features/*/*/pages/index.ts',
   ]
 
   const featureZones = features.map((feature) => ({
     target: `./src/features/${feature}`,
     from: './src/features/*/**',
-    except: [`./src/features/${feature}/**`, ...publicIndexes],
-    message: `Feature "${feature}" may only import another Feature through its public index.ts.`,
+    except: [`./src/features/${feature}/**`, ...featurePublicIndexes],
+    message: `Feature "${feature}" may only import another Feature through its public index.ts; pages/index.ts is route-only.`,
   }))
 
   return [
     {
       target: './src/routes',
       from: './src/features/*/**',
-      except: publicIndexes,
+      except: routePublicIndexes,
       message:
-        'Routes may only import a Feature public index.ts; deep Feature imports are forbidden.',
+        'Routes may only import a Feature public index.ts or a pages/index.ts entry; deep Feature imports are forbidden.',
     },
     {
       target: './src/integrations',

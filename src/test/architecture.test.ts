@@ -63,17 +63,19 @@ function architectureErrors(results: LintResult[], file: string) {
 
 describe('architecture guard', () => {
   it(
-    'allows confirmed public and same-feature imports',
+    'allows confirmed public, route page entry, and same-feature imports',
     () => {
       const results = lintFixtures([
         'src/app/layouts/auth-layout.ts',
         'src/app/providers/app-providers.ts',
         'src/components/ui/button.ts',
         'src/features/auth/index.ts',
+        'src/features/auth/pages/index.ts',
         'src/features/auth/pages/login-page.ts',
         'src/features/projects/index.ts',
         'src/features/account/sessions/pages/index.ts',
         'src/routes/login.ts',
+        'src/routes/top-level-pages-public.ts',
         'src/routes/nested-pages-public.ts',
         'src/features/auth/components/login-form.ts',
       ])
@@ -83,10 +85,12 @@ describe('architecture guard', () => {
         'src/app/providers/app-providers.ts',
         'src/components/ui/button.ts',
         'src/features/auth/index.ts',
+        'src/features/auth/pages/index.ts',
         'src/features/auth/pages/login-page.ts',
         'src/features/projects/index.ts',
         'src/features/account/sessions/pages/index.ts',
         'src/routes/login.ts',
+        'src/routes/top-level-pages-public.ts',
         'src/routes/nested-pages-public.ts',
         'src/features/auth/components/login-form.ts',
       ]) {
@@ -97,12 +101,14 @@ describe('architecture guard', () => {
   )
 
   it(
-    'rejects forbidden deep, reverse, and integration imports',
+    'rejects forbidden deep, cross-feature page entry, reverse, and integration imports',
     () => {
       const cases = [
         'src/routes/deep-feature.ts',
         'src/routes/nested-pages-deep.ts',
         'src/features/auth/components/cross-feature.ts',
+        'src/features/auth/components/forbidden-pages-entry.ts',
+        'src/features/projects/components/forbidden-auth-pages-entry.ts',
         'src/features/auth/components/cross-relative.ts',
         'src/features/auth/components/forbidden-export.ts',
         'src/features/auth/components/forbidden-named-export.ts',
