@@ -91,10 +91,10 @@ DataTable 结构组合层
 | -------------------- | ------------------ | ----------------------------------------------------------------------------- |
 | `DataTable`          | 外层边框与圆角容器 | `overflow-hidden rounded-md border`；可分别传 `className` 与 `tableClassName` |
 | `DataTableHeader`    | 表头区域           | 透传 TableHeader 属性                                                         |
-| `DataTableHeaderRow` | 表头行             | 默认高度 `h-12`（48px）                                                       |
+| `DataTableHeaderRow` | 表头行             | 不设置固定高度，继承 TableHead 默认 `h-10`（40px）                            |
 | `DataTableHead`      | 表头单元格         | 默认背景、水平内边距和行悬停背景；支持 `sortDirection` 设置排序语义           |
 | `DataTableBody`      | 数据主体           | 透传 TableBody 属性                                                           |
-| `DataTableRow`       | 数据行             | 默认高度 `h-14`（56px）                                                       |
+| `DataTableRow`       | 数据行             | 最小高度 `h-11`（44px），内容更高时自然撑开；单元格 `px-3 py-1.5`             |
 | `DataTableCell`      | 数据单元格         | 默认背景、内边距和行悬停背景                                                  |
 
 这些组件是基础 Table 的样式组合，不管理列和行的数据模型。调用方可通过原生属性和 `className` 覆盖局部样式。

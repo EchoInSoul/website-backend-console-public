@@ -43,7 +43,7 @@ function DataTableHeaderRow({
   className,
   ...props
 }: React.ComponentProps<typeof TableRow>) {
-  return <TableRow className={cn('group/row h-12', className)} {...props} />
+  return <TableRow className={cn('group/row', className)} {...props} />
 }
 
 function DataTableHead({
@@ -77,7 +77,7 @@ function DataTableRow({
   className,
   ...props
 }: React.ComponentProps<typeof TableRow>) {
-  return <TableRow className={cn('group/row h-14', className)} {...props} />
+  return <TableRow className={cn('group/row h-11', className)} {...props} />
 }
 
 function DataTableCell({
@@ -86,7 +86,10 @@ function DataTableCell({
 }: React.ComponentProps<typeof TableCell>) {
   return (
     <TableCell
-      className={cn('bg-background p-3 group-hover/row:bg-muted', className)}
+      className={cn(
+        'bg-background px-3 py-1.5 group-hover/row:bg-muted',
+        className,
+      )}
       {...props}
     />
   )
