@@ -50,6 +50,7 @@
 | [Auth Data Layer Hardening 计划](plans/auth-data-layer-hardening-plan.md)                             | Token 单一数据源、Session 状态、认证失效与登出语义             |
 | [Auth 服务可用性与访问控制计划](plans/auth-service-availability-and-access-control-plan.md)           | 健康检查、公开页横幅、受保护路由重定向与登录状态验证           |
 | [Console 管理员登录准入与全局访问控制计划](plans/console-admin-login-access-control-plan.md)          | 后台专用管理员登录、根路由准入、运行期角色撤销及注册回归边界。 |
+| [Console 管理员用户管理真实业务接入计划](plans/admin-users-real-logic-integration-plan.md)            | 用户列表、详情 Sheet、创建、资料编辑、密码重置与状态管理接入。 |
 | [Console 通用表单 UI 组件计划](plans/console-form-ui-components-plan.md)                              | Field 与基础控件的设计范围、实施阶段、Form 兼容性及验收边界。  |
 | [Console 未保存更改与悬浮保存栏计划](plans/console-unsaved-changes-and-floating-save-bar-plan.md)     | RHF 脏状态 Hook、悬浮栏及测试；首版不接入业务页。              |
 | [Stage 2 实施计划](plans/stage-2-routing-and-project-standards.md)                                    | 文件路由与项目架构规范化的任务、边界、验收标准与交付物。       |
@@ -71,6 +72,7 @@
 | [生产预览 SPA Shell 与登录态刷新排查报告](reports/production-spa-shell-auth-refresh-investigation.md)               | 刷新后登录态丢失的原因、Vite Preview SPA 回退修复与验证结果。     |
 | [Console 账户页面开发经验](reports/console-account-pages-development-experience.md)                                 | 账户模块 UI 占位、组件复用、嵌套 Feature 目录与验证流程经验总结。 |
 | [Console 管理员登录准入与全局访问控制实施记录](reports/console-admin-login-access-control-implementation-record.md) | 后台专用管理员登录、全局准入、运行期角色撤销与质量门禁结果。      |
+| [Console 管理员用户管理真实业务接入实施记录](reports/admin-users-real-logic-integration-implementation-record.md)   | 用户管理真实 API 接入、共享校验提取、测试与质量门禁结果。         |
 
 ## 4. 规范优先级
 
@@ -121,6 +123,7 @@ Stage 5.5.3 Architecture Guard 已实施：`import/no-restricted-paths` 已接�
 
 ## 7. 修订记录
 
+- Console 管理员用户管理真实业务接入（2026-12-15）：完成 `/users` 列表、详情 Sheet、创建、普通用户资料编辑/密码重置/状态管理与共享密码规则提取；首版不开放角色变更、删除、头像上传和最后管理员保护，未修改 Backend。`pnpm check:full` 通过。详见 [实施记录](reports/admin-users-real-logic-integration-implementation-record.md)。
 - Console 管理员登录准入与全局访问控制实施（2026-12-15）：完成 Backend 管理员专用登录、Console 登录/路由准入、运行期角色撤销与注册回归保护；两端自动化门禁通过，真实浏览器联调待确认。详见 [实施记录](reports/console-admin-login-access-control-implementation-record.md)。
 - Console 管理员登录准入与全局访问控制计划（2026-12-15）：新增后台专用管理员登录与全局管理员路由准入计划；v1.3 修正 Query Cache 事件模型、补充公开路由缓存类型约定并恢复计划索引。计划已实施。详见 [实施计划](plans/console-admin-login-access-control-plan.md)。
 - 未保存更改与悬浮保存栏（2026-12-14）：按已批准计划交付 `useUnsavedChanges` Hook、`UnsavedChangesBar`、中英文文案与单元/组件测试；首版不接入业务页面。详见 [实施计划](plans/console-unsaved-changes-and-floating-save-bar-plan.md) 与 [组件规范](standards/unsaved-changes.md)。

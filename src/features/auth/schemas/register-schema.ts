@@ -1,9 +1,6 @@
 import { z } from 'zod'
+import { createPasswordSchema } from '#/lib/validation/password'
 import { createUserNicknameSchema } from '#/lib/validation/user-nickname'
-import {
-  PASSWORD_CHARACTER_PATTERN,
-  PASSWORD_MAX_BYTES,
-} from './password-rules'
 import type { TFunction } from 'i18next'
 
 export function createRegisterFormSchema(t: TFunction) {
@@ -21,23 +18,13 @@ export function createRegisterFormSchema(t: TFunction) {
               : 'auth.register.invalidEmail',
           ),
       }),
-      password: z
-        .string()
-        .min(1, t('auth.register.missingPassword'))
-        .min(8, t('auth.register.invalidPassword'))
-        .refine(
-          (value) =>
-            new TextEncoder().encode(value).length <= PASSWORD_MAX_BYTES,
-          t('auth.register.passwordTooLong'),
-        )
-        .refine(
-          (value) => !/\s/.test(value),
-          t('auth.register.passwordWhitespace'),
-        )
-        .refine(
-          (value) => PASSWORD_CHARACTER_PATTERN.test(value),
-          t('auth.register.passwordType'),
-        ),
+      password: createPasswordSchema({
+        missing: t('auth.register.missingPassword'),
+        invalid: t('auth.register.invalidPassword'),
+        tooLong: t('auth.register.passwordTooLong'),
+        whitespace: t('auth.register.passwordWhitespace'),
+        type: t('auth.register.passwordType'),
+      }),
       confirmPassword: z
         .string()
         .min(1, t('auth.register.missingConfirmPassword')),

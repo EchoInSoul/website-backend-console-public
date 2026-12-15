@@ -1,0 +1,192 @@
+import { act, renderHook, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  createAdminUser,
+  resetAdminUserPassword,
+  updateAdminUserProfile,
+  updateAdminUserStatus,
+} from '#/integrations/api/generated/admin/admin'
+import { adminUsersKeys } from './users-queries'
+import {
+  useCreateAdminUserMutation,
+  useResetAdminUserPasswordMutation,
+  useUpdateAdminUserProfileMutation,
+  useUpdateAdminUserStatusMutation,
+} from './users-mutations'
+import type { ReactNode } from 'react'
+import type { User, UserDataResponse } from '#/integrations/api/generated/model'
+
+vi.mock('#/integrations/api/generated/admin/admin', () => ({
+  createAdminUser: vi.fn(),
+  resetAdminUserPassword: vi.fn(),
+  updateAdminUserProfile: vi.fn(),
+  updateAdminUserStatus: vi.fn(),
+}))
+
+const user: User = {
+  id: 'user-2',
+  username: 'neo',
+  email: 'neo@example.com',
+  nickname: 'Neo',
+  avatar: null,
+  role: 'user',
+  status: 'active',
+  createdAt: 1_700_000_000,
+  updatedAt: 1_700_000_100,
+}
+
+const dataResponse: UserDataResponse = { data: user }
+
+function axiosError(status: number, code: string) {
+  return {
+    isAxiosError: true,
+    message: code,
+    response: {
+      status,
+      data: { error: { code, message: code } },
+    },
+  }
+}
+
+function createWrapper() {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      mutations: { retry: false },
+      queries: { retry: false },
+    },
+  })
+
+  function Wrapper({ children }: { children: ReactNode }) {
+    return (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    )
+  }
+
+  return { queryClient, Wrapper }
+}
+
+describe('admin user mutations', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('creates a user with selected role and status and invalidates lists', async () => {
+    vi.mocked(createAdminUser).mockResolvedValue(dataResponse)
+    const { queryClient, Wrapper } = createWrapper()
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
+    const { result } = renderHook(() => useCreateAdminUserMutation(), {
+      wrapper: Wrapper,
+    })
+    const body = {
+      email: 'neo@example.com',
+      nickname: 'Neo',
+      password: 'Abcdefg!',
+      role: 'admin',
+      status: 'disabled',
+    } as const
+
+    await act(async () => {
+      await result.current.mutateAsync(body)
+    })
+
+    expect(createAdminUser).toHaveBeenCalledWith(body)
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: adminUsersKeys.lists(),
+    })
+  })
+
+  it('updates only the patch and invalidates detail and list queries', async () => {
+    vi.mocked(updateAdminUserProfile).mockResolvedValue(dataResponse)
+    const { queryClient, Wrapper } = createWrapper()
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
+    const { result } = renderHook(() => useUpdateAdminUserProfileMutation(), {
+      wrapper: Wrapper,
+    })
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        userId: user.id,
+        body: { nickname: 'Neo Updated' },
+      })
+    })
+
+    expect(updateAdminUserProfile).toHaveBeenCalledWith(user.id, {
+      nickname: 'Neo Updated',
+    })
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: adminUsersKeys.detail(user.id),
+    })
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: adminUsersKeys.lists(),
+    })
+  })
+
+  it('updates status and resets password with only the new password', async () => {
+    vi.mocked(updateAdminUserStatus).mockResolvedValue(dataResponse)
+    vi.mocked(resetAdminUserPassword).mockResolvedValue(undefined)
+    const { queryClient, Wrapper } = createWrapper()
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
+    const statusHook = renderHook(() => useUpdateAdminUserStatusMutation(), {
+      wrapper: Wrapper,
+    })
+    const passwordHook = renderHook(() => useResetAdminUserPasswordMutation(), {
+      wrapper: Wrapper,
+    })
+
+    await act(async () => {
+      await statusHook.result.current.mutateAsync({
+        userId: user.id,
+        status: 'banned',
+      })
+    })
+    await act(async () => {
+      await passwordHook.result.current.mutateAsync({
+        userId: user.id,
+        newPassword: 'Abcdefg!',
+      })
+    })
+
+    expect(updateAdminUserStatus).toHaveBeenCalledWith(user.id, {
+      status: 'banned',
+    })
+    expect(resetAdminUserPassword).toHaveBeenCalledWith(user.id, {
+      newPassword: 'Abcdefg!',
+    })
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: adminUsersKeys.detail(user.id),
+    })
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: adminUsersKeys.lists(),
+    })
+  })
+
+  it('invalidates detail and list queries when the target is not found', async () => {
+    vi.mocked(updateAdminUserStatus).mockRejectedValue(
+      axiosError(404, 'USER_NOT_FOUND'),
+    )
+    const { queryClient, Wrapper } = createWrapper()
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
+    const { result } = renderHook(() => useUpdateAdminUserStatusMutation(), {
+      wrapper: Wrapper,
+    })
+
+    await act(async () => {
+      await result.current
+        .mutateAsync({
+          userId: user.id,
+          status: 'disabled',
+        })
+        .catch(() => undefined)
+    })
+
+    await waitFor(() => {
+      expect(invalidateSpy).toHaveBeenCalledWith({
+        queryKey: adminUsersKeys.detail(user.id),
+      })
+      expect(invalidateSpy).toHaveBeenCalledWith({
+        queryKey: adminUsersKeys.lists(),
+      })
+    })
+  })
+})

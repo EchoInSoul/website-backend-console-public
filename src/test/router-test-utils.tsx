@@ -136,6 +136,21 @@ function createAuthAdapter(
       })
     }
 
+    if (
+      (config.method ?? 'get').toLowerCase() === 'get' &&
+      url.endsWith('/api/v1/admin/users')
+    ) {
+      return response(config, {
+        data: {
+          items: [],
+          total: 0,
+          page: 1,
+          pageSize: 20,
+          totalPages: 0,
+        },
+      })
+    }
+
     if (url.endsWith('/api/v1/user/auth/csrf')) {
       counters.csrf += 1
 

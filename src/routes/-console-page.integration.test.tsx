@@ -9,6 +9,12 @@ vi.mock('#/routes/-empty-route-page', () => ({
   EmptyRoutePage: () => <div data-testid="outlet-route-marker" />,
 }))
 
+vi.mock('#/features/admin/users', () => ({
+  DEFAULT_USERS_SEARCH: { page: 1 },
+  USERS_MAX_PAGE: 501,
+  UsersPage: () => <div data-testid="outlet-route-marker" />,
+}))
+
 type RouterTestApp = Awaited<ReturnType<typeof renderRouterTestApp>>
 
 let app: RouterTestApp | null = null

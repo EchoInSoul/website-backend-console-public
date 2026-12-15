@@ -110,6 +110,135 @@
       "success": "注册成功。"
     }
   },
+  "admin": {
+    "users": {
+      "title": "用户管理",
+      "description": "查看并管理控制台用户。",
+      "loading": "用户加载中…",
+      "retry": "重试",
+      "loadErrorTitle": "用户列表加载失败",
+      "empty": "没有找到用户。",
+      "searchLabel": "搜索用户",
+      "searchPlaceholder": "搜索用户名、邮箱或昵称",
+      "filters": {
+        "statusLabel": "状态筛选",
+        "allStatuses": "全部状态"
+      },
+      "columns": {
+        "user": "用户",
+        "email": "邮箱",
+        "role": "角色",
+        "status": "状态",
+        "createdAt": "创建时间",
+        "updatedAt": "更新时间",
+        "actions": "操作"
+      },
+      "paginationSummary": "第 {{page}} / {{totalPages}} 页，共 {{total}} 个用户",
+      "roles": {
+        "user": "普通用户",
+        "admin": "管理员"
+      },
+      "statuses": {
+        "active": "正常",
+        "banned": "封禁",
+        "disabled": "停用"
+      },
+      "actions": {
+        "create": "创建用户",
+        "openMenu": "打开 {{name}} 的用户操作菜单",
+        "view": "查看详情",
+        "edit": "编辑资料",
+        "resetPassword": "重置密码",
+        "statusMenuLabel": "修改状态",
+        "setStatusActive": "设为正常",
+        "setStatusBanned": "封禁账号",
+        "setStatusDisabled": "停用账号"
+      },
+      "detail": {
+        "title": "用户详情",
+        "description": "查看用户的基本资料与账号状态。",
+        "loading": "用户详情加载中…",
+        "loadErrorTitle": "用户详情加载失败",
+        "fields": {
+          "avatar": "头像",
+          "nickname": "昵称",
+          "username": "用户名",
+          "email": "邮箱",
+          "role": "角色",
+          "status": "状态",
+          "createdAt": "创建时间",
+          "updatedAt": "更新时间"
+        }
+      },
+      "form": {
+        "email": "邮箱",
+        "emailMissing": "请填写邮箱。",
+        "emailInvalid": "请输入有效的邮箱地址。",
+        "emailTooLong": "邮箱不能超过 254 个字符。",
+        "nickname": "昵称",
+        "nicknameMissing": "请填写昵称。",
+        "nicknameInvalid": "昵称为 2-20 个字符。",
+        "password": "密码",
+        "passwordMissing": "请填写密码。",
+        "passwordInvalid": "密码至少 8 个字符。",
+        "passwordTooLong": "密码不能超过 24 个字节。",
+        "passwordWhitespace": "密码不能包含空白字符。",
+        "passwordType": "密码只能包含大小写字母、数字和允许的特殊字符。",
+        "passwordDescription": "至少 8 个字符、最多 24 个字节，不允许空白字符。",
+        "confirmPassword": "确认密码",
+        "confirmPasswordMissing": "请确认密码。",
+        "passwordMismatch": "两次输入的密码不一致。",
+        "role": "角色",
+        "roleInvalid": "请选择有效的角色。",
+        "status": "初始状态",
+        "statusInvalid": "请选择有效的状态。"
+      },
+      "create": {
+        "title": "创建用户",
+        "description": "创建新的控制台用户并设置角色和初始状态。",
+        "submit": "创建用户",
+        "submitting": "正在创建…",
+        "success": "用户已创建。"
+      },
+      "edit": {
+        "title": "编辑用户资料",
+        "description": "修改 {{name}} 的昵称和邮箱。",
+        "sessionNotice": "邮箱变更后，该用户的全部现有会话将被撤销，需要重新登录。",
+        "submit": "保存更改",
+        "submitting": "正在保存…",
+        "success": "用户资料已更新。",
+        "successSessionRevoked": "用户资料已更新，目标用户的全部会话已撤销。"
+      },
+      "password": {
+        "title": "重置密码",
+        "description": "为 {{name}} 设置新密码。提交后该用户的全部会话将被撤销，需要重新登录。",
+        "newPassword": "新密码",
+        "confirmPassword": "确认新密码",
+        "submit": "重置密码",
+        "submitting": "正在重置…",
+        "success": "密码已重置，目标用户的全部会话已撤销。"
+      },
+      "statusDialog": {
+        "title": "修改用户状态",
+        "descriptionActive": "确定将 {{name}} 的状态设为正常吗？",
+        "descriptionBanned": "确定封禁 {{name}} 吗？该用户的全部会话将被撤销，且无法继续登录。",
+        "descriptionDisabled": "确定停用 {{name}} 吗？该用户的全部会话将被撤销，且无法继续登录。",
+        "success": "用户状态已更新为{{status}}。"
+      },
+      "errors": {
+        "selfTargetForbidden": "不能对当前管理员账号执行该操作。",
+        "userTargetForbidden": "该操作仅适用于普通用户。",
+        "userNotFound": "该用户不存在或已被删除。",
+        "emailTaken": "该邮箱已被使用。",
+        "paginationOutOfRange": "页码超出可用范围，请返回第一页重试。",
+        "validationFailed": "提交的内容无效，请检查后重试。",
+        "csrfFailed": "安全校验失败，请刷新页面后重试。",
+        "rateLimited": "操作过于频繁，请稍后再试。",
+        "serviceUnavailable": "服务暂不可用，请稍后重试。",
+        "requestFailed": "请求失败，请稍后重试。"
+      }
+    }
+  },
   "account": {
     "profile": {
       "loading": "加载中…",

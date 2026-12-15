@@ -110,6 +110,135 @@
       "success": "Registration successful."
     }
   },
+  "admin": {
+    "users": {
+      "title": "User Management",
+      "description": "View and manage console users.",
+      "loading": "Loading users…",
+      "retry": "Retry",
+      "loadErrorTitle": "Failed to load users",
+      "empty": "No users found.",
+      "searchLabel": "Search users",
+      "searchPlaceholder": "Search username, email or nickname",
+      "filters": {
+        "statusLabel": "Filter by status",
+        "allStatuses": "All statuses"
+      },
+      "columns": {
+        "user": "User",
+        "email": "Email",
+        "role": "Role",
+        "status": "Status",
+        "createdAt": "Created",
+        "updatedAt": "Updated",
+        "actions": "Actions"
+      },
+      "paginationSummary": "Page {{page}} of {{totalPages}}, total: {{total}}",
+      "roles": {
+        "user": "Regular user",
+        "admin": "Administrator"
+      },
+      "statuses": {
+        "active": "Active",
+        "banned": "Banned",
+        "disabled": "Disabled"
+      },
+      "actions": {
+        "create": "Create user",
+        "openMenu": "Open user actions for {{name}}",
+        "view": "View details",
+        "edit": "Edit profile",
+        "resetPassword": "Reset password",
+        "statusMenuLabel": "Change status",
+        "setStatusActive": "Set active",
+        "setStatusBanned": "Ban account",
+        "setStatusDisabled": "Disable account"
+      },
+      "detail": {
+        "title": "User details",
+        "description": "View the user's basic profile and account status.",
+        "loading": "Loading user details…",
+        "loadErrorTitle": "Failed to load user details",
+        "fields": {
+          "avatar": "Avatar",
+          "nickname": "Nickname",
+          "username": "Username",
+          "email": "Email",
+          "role": "Role",
+          "status": "Status",
+          "createdAt": "Created",
+          "updatedAt": "Updated"
+        }
+      },
+      "form": {
+        "email": "Email",
+        "emailMissing": "Please enter an email.",
+        "emailInvalid": "Please enter a valid email address.",
+        "emailTooLong": "Email must be at most 254 characters.",
+        "nickname": "Nickname",
+        "nicknameMissing": "Please enter a nickname.",
+        "nicknameInvalid": "Nickname must be 2-20 characters.",
+        "password": "Password",
+        "passwordMissing": "Please enter a password.",
+        "passwordInvalid": "Password must be at least 8 characters long.",
+        "passwordTooLong": "Password must be at most 24 bytes long.",
+        "passwordWhitespace": "Password must not contain whitespace.",
+        "passwordType": "Password may only contain uppercase letters, lowercase letters, digits and allowed special characters.",
+        "passwordDescription": "8-24 bytes with no whitespace; use only letters, digits and allowed special characters.",
+        "confirmPassword": "Confirm password",
+        "confirmPasswordMissing": "Please confirm the password.",
+        "passwordMismatch": "Passwords do not match.",
+        "role": "Role",
+        "roleInvalid": "Please select a valid role.",
+        "status": "Initial status",
+        "statusInvalid": "Please select a valid status."
+      },
+      "create": {
+        "title": "Create user",
+        "description": "Create a new console user and choose its role and initial status.",
+        "submit": "Create user",
+        "submitting": "Creating…",
+        "success": "User created."
+      },
+      "edit": {
+        "title": "Edit user profile",
+        "description": "Update the nickname and email for {{name}}.",
+        "sessionNotice": "Changing the email signs this user out of all existing sessions.",
+        "submit": "Save changes",
+        "submitting": "Saving…",
+        "success": "User profile updated.",
+        "successSessionRevoked": "User profile updated and all sessions for this user were revoked."
+      },
+      "password": {
+        "title": "Reset password",
+        "description": "Set a new password for {{name}}. All sessions for this user will be revoked and they will need to sign in again.",
+        "newPassword": "New password",
+        "confirmPassword": "Confirm new password",
+        "submit": "Reset password",
+        "submitting": "Resetting…",
+        "success": "Password reset and all sessions for this user were revoked."
+      },
+      "statusDialog": {
+        "title": "Change user status",
+        "descriptionActive": "Set the status for {{name}} to active?",
+        "descriptionBanned": "Ban {{name}}? All sessions for this user will be revoked and they will no longer be able to sign in.",
+        "descriptionDisabled": "Disable {{name}}? All sessions for this user will be revoked and they will no longer be able to sign in.",
+        "success": "User status updated to {{status}}."
+      },
+      "errors": {
+        "selfTargetForbidden": "You cannot perform this action on your own administrator account.",
+        "userTargetForbidden": "This action only applies to regular users.",
+        "userNotFound": "This user does not exist or has been deleted.",
+        "emailTaken": "This email is already in use.",
+        "paginationOutOfRange": "The page number is out of range. Return to the first page and try again.",
+        "validationFailed": "The submitted data is invalid. Please check and try again.",
+        "csrfFailed": "Security verification failed. Please refresh the page and try again.",
+        "rateLimited": "Too many requests. Please try again later.",
+        "serviceUnavailable": "Service temporarily unavailable. Please try again later.",
+        "requestFailed": "Request failed. Please try again."
+      }
+    }
+  },
   "account": {
     "profile": {
       "loading": "Loading…",

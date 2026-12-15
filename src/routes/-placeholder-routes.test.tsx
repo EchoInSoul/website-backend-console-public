@@ -12,7 +12,7 @@ afterEach(async () => {
 })
 
 describe('authenticated placeholder routes', () => {
-  it('registers /, /users, /account/profile, /account/security and /account/sessions', async () => {
+  it('registers /, /account/profile, /account/security and /account/sessions', async () => {
     app = await renderRouterTestApp('/', { role: 'admin' })
 
     await waitFor(() => {
@@ -20,7 +20,6 @@ describe('authenticated placeholder routes', () => {
     })
 
     const paths = [
-      '/users',
       '/account/profile',
       '/account/security',
       '/account/sessions',
