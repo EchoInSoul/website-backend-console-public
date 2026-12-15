@@ -151,7 +151,8 @@
         "view": "查看详情",
         "edit": "编辑资料",
         "resetPassword": "重置密码",
-        "statusMenuLabel": "修改状态",
+        "changeRole": "更改角色",
+        "changeStatus": "更改状态",
         "setStatusActive": "设为正常",
         "setStatusBanned": "封禁账号",
         "setStatusDisabled": "停用账号",
@@ -221,11 +222,20 @@
         "submitting": "正在重置…",
         "success": "密码已重置，目标用户的全部会话已撤销。"
       },
+      "roleDialog": {
+        "title": "更改角色",
+        "description": "为 {{name}} 选择新的角色。",
+        "submit": "确定",
+        "submitting": "正在保存…",
+        "success": "用户角色已更新为{{role}}。"
+      },
       "statusDialog": {
-        "title": "修改用户状态",
-        "descriptionActive": "确定将 {{name}} 的状态设为正常吗？",
-        "descriptionBanned": "确定封禁 {{name}} 吗？该用户的全部会话将被撤销，且无法继续登录。",
-        "descriptionDisabled": "确定停用 {{name}} 吗？该用户的全部会话将被撤销，且无法继续登录。",
+        "title": "更改状态",
+        "description": "为 {{name}} 选择新的状态。",
+        "fieldLabel": "状态",
+        "nonActiveNotice": "封禁或停用后，该用户的全部会话将被撤销，且无法继续登录。",
+        "submit": "确定",
+        "submitting": "正在保存…",
         "success": "用户状态已更新为{{status}}。"
       },
       "deleteDialog": {

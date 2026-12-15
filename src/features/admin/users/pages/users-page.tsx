@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '#/components/ui/button'
@@ -16,6 +17,7 @@ import {
   TableToolbarActions,
   TableToolbarGroup,
 } from '#/components/ui/table-toolbar'
+import { currentUserQueryOptions } from '#/features/auth'
 import { normalizeApiError } from '#/integrations/api/api-error'
 import { useAdminUsersList } from '../api/users-queries'
 import { UserCreateDialog } from '../components/user-create-dialog'
@@ -23,6 +25,7 @@ import { UserDeleteDialog } from '../components/user-delete-dialog'
 import { UserDetailSheet } from '../components/user-detail-sheet'
 import { UserEditDialog } from '../components/user-edit-dialog'
 import { UserPasswordDialog } from '../components/user-password-dialog'
+import { UserRoleDialog } from '../components/user-role-dialog'
 import { UserStatusDialog } from '../components/user-status-dialog'
 import { UsersTable } from '../components/users-table'
 import {
@@ -31,7 +34,7 @@ import {
 } from '../lib/user-display'
 import { getUsersErrorMessageKey } from '../lib/user-errors'
 import type { UsersListSearch, UsersListStatus } from '../api/users-queries'
-import type { User, UserStatus } from '#/integrations/api/generated/model'
+import type { User } from '#/integrations/api/generated/model'
 import type { ChangeEvent, ReactNode } from 'react'
 
 const SEARCH_DEBOUNCE_MS = 300
@@ -212,10 +215,9 @@ export function UsersPage({
   const [editOpen, setEditOpen] = useState(false)
   const [passwordTarget, setPasswordTarget] = useState<User | null>(null)
   const [passwordOpen, setPasswordOpen] = useState(false)
-  const [statusTarget, setStatusTarget] = useState<{
-    readonly user: User
-    readonly status: UserStatus
-  } | null>(null)
+  const [roleTarget, setRoleTarget] = useState<User | null>(null)
+  const [roleOpen, setRoleOpen] = useState(false)
+  const [statusTarget, setStatusTarget] = useState<User | null>(null)
   const [statusOpen, setStatusOpen] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<User | null>(null)
   const [deleteOpen, setDeleteOpen] = useState(false)
@@ -227,6 +229,10 @@ export function UsersPage({
     ...(status ? { status } : {}),
   }
   const listQuery = useAdminUsersList(listSearch)
+  const { data: currentUser } = useQuery({
+    ...currentUserQueryOptions,
+    staleTime: 30_000,
+  })
   const listError = listQuery.isError
     ? normalizeApiError(listQuery.error)
     : null
@@ -258,36 +264,55 @@ export function UsersPage({
     setDetailUserId(user.id)
   }, [])
 
-  const handleEditUser = useCallback((user: User) => {
-    if (user.role === 'user') {
-      setEditTarget(user)
-      setEditOpen(true)
-    }
-  }, [])
+  const handleEditUser = useCallback(
+    (user: User) => {
+      if (user.id !== currentUser?.id && user.role !== 'admin') {
+        setEditTarget(user)
+        setEditOpen(true)
+      }
+    },
+    [currentUser?.id],
+  )
 
-  const handleResetPassword = useCallback((user: User) => {
-    if (user.role === 'user') {
-      setPasswordTarget(user)
-      setPasswordOpen(true)
-    }
-  }, [])
+  const handleResetPassword = useCallback(
+    (user: User) => {
+      if (user.id !== currentUser?.id) {
+        setPasswordTarget(user)
+        setPasswordOpen(true)
+      }
+    },
+    [currentUser?.id],
+  )
 
-  const handleChangeStatus = useCallback(
-    (user: User, nextStatus: UserStatus) => {
-      if (user.role === 'user' && user.status !== nextStatus) {
-        setStatusTarget({ user, status: nextStatus })
+  const handleEditRole = useCallback(
+    (user: User) => {
+      if (user.id !== currentUser?.id) {
+        setRoleTarget(user)
+        setRoleOpen(true)
+      }
+    },
+    [currentUser?.id],
+  )
+
+  const handleEditStatus = useCallback(
+    (user: User) => {
+      if (user.id !== currentUser?.id) {
+        setStatusTarget(user)
         setStatusOpen(true)
       }
     },
-    [],
+    [currentUser?.id],
   )
 
-  const handleDeleteUser = useCallback((user: User) => {
-    if (user.role === 'user') {
-      setDeleteTarget(user)
-      setDeleteOpen(true)
-    }
-  }, [])
+  const handleDeleteUser = useCallback(
+    (user: User) => {
+      if (user.id !== currentUser?.id) {
+        setDeleteTarget(user)
+        setDeleteOpen(true)
+      }
+    },
+    [currentUser?.id],
+  )
 
   const isOutOfRange =
     listQuery.isSuccess &&
@@ -324,10 +349,12 @@ export function UsersPage({
       <UsersTable
         data={listQuery.data}
         selectionKey={selectionKey}
+        currentUserId={currentUser?.id}
         onViewUser={handleViewUser}
         onEditUser={handleEditUser}
+        onEditRole={handleEditRole}
+        onEditStatus={handleEditStatus}
         onResetPassword={handleResetPassword}
-        onChangeStatus={handleChangeStatus}
         onDeleteUser={handleDeleteUser}
         onPageChange={onPageChange}
       />
@@ -373,9 +400,13 @@ export function UsersPage({
         open={passwordOpen}
         onOpenChange={setPasswordOpen}
       />
+      <UserRoleDialog
+        user={roleTarget}
+        open={roleOpen}
+        onOpenChange={setRoleOpen}
+      />
       <UserStatusDialog
-        user={statusTarget?.user ?? null}
-        nextStatus={statusTarget?.status ?? 'active'}
+        user={statusTarget}
         open={statusOpen}
         onOpenChange={setStatusOpen}
       />

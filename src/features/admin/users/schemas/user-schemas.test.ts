@@ -4,6 +4,8 @@ import {
   createAdminUserSchema,
   createEditAdminUserSchema,
   createResetAdminUserPasswordSchema,
+  createUpdateAdminUserRoleSchema,
+  createUpdateAdminUserStatusSchema,
   hasActualEmailChange,
 } from './user-schemas'
 import type { TFunction } from 'i18next'
@@ -12,6 +14,8 @@ const t = ((key: string) => key) as unknown as TFunction
 const createSchema = createAdminUserSchema(t)
 const editSchema = createEditAdminUserSchema(t)
 const resetSchema = createResetAdminUserPasswordSchema(t)
+const updateRoleSchema = createUpdateAdminUserRoleSchema(t)
+const updateStatusSchema = createUpdateAdminUserStatusSchema(t)
 
 const validCreate = {
   email: 'neo@example.com',
@@ -119,6 +123,26 @@ describe('admin user schemas', () => {
       status: 'deleted',
     })
     expect(issuesFor(invalidStatus)).toContain('admin.users.form.statusInvalid')
+  })
+
+  it('validates role update payloads', () => {
+    expect(updateRoleSchema.safeParse({ role: 'user' }).success).toBe(true)
+    expect(updateRoleSchema.safeParse({ role: 'admin' }).success).toBe(true)
+    expect(issuesFor(updateRoleSchema.safeParse({ role: 'owner' }))).toContain(
+      'admin.users.form.roleInvalid',
+    )
+  })
+
+  it('validates status update payloads', () => {
+    expect(updateStatusSchema.safeParse({ status: 'active' }).success).toBe(
+      true,
+    )
+    expect(updateStatusSchema.safeParse({ status: 'banned' }).success).toBe(
+      true,
+    )
+    expect(
+      issuesFor(updateStatusSchema.safeParse({ status: 'deleted' })),
+    ).toContain('admin.users.form.statusInvalid')
   })
 
   it('validates edit fields and password confirmation', () => {

@@ -8,6 +8,7 @@ import {
   deleteAdminUser,
   resetAdminUserPassword,
   updateAdminUserProfile,
+  updateAdminUserRole,
   updateAdminUserStatus,
 } from '#/integrations/api/generated/admin/admin'
 import { adminUsersKeys } from './users-queries'
@@ -18,6 +19,7 @@ import {
   useDeleteAdminUserMutation,
   useResetAdminUserPasswordMutation,
   useUpdateAdminUserProfileMutation,
+  useUpdateAdminUserRoleMutation,
   useUpdateAdminUserStatusMutation,
 } from './users-mutations'
 import type { ReactNode } from 'react'
@@ -30,6 +32,7 @@ vi.mock('#/integrations/api/generated/admin/admin', () => ({
   deleteAdminUser: vi.fn(),
   resetAdminUserPassword: vi.fn(),
   updateAdminUserProfile: vi.fn(),
+  updateAdminUserRole: vi.fn(),
   updateAdminUserStatus: vi.fn(),
 }))
 
@@ -161,6 +164,34 @@ describe('admin user mutations', () => {
     })
     expect(resetAdminUserPassword).toHaveBeenCalledWith(user.id, {
       newPassword: 'Abcdefg!',
+    })
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: adminUsersKeys.detail(user.id),
+    })
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: adminUsersKeys.lists(),
+    })
+  })
+
+  it('updates role and invalidates detail and list queries', async () => {
+    vi.mocked(updateAdminUserRole).mockResolvedValue({
+      data: { ...user, role: 'admin' },
+    })
+    const { queryClient, Wrapper } = createWrapper()
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
+    const { result } = renderHook(() => useUpdateAdminUserRoleMutation(), {
+      wrapper: Wrapper,
+    })
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        userId: user.id,
+        role: 'admin',
+      })
+    })
+
+    expect(updateAdminUserRole).toHaveBeenCalledWith(user.id, {
+      role: 'admin',
     })
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: adminUsersKeys.detail(user.id),

@@ -151,7 +151,8 @@
         "view": "View details",
         "edit": "Edit profile",
         "resetPassword": "Reset password",
-        "statusMenuLabel": "Change status",
+        "changeRole": "Change role",
+        "changeStatus": "Change status",
         "setStatusActive": "Set active",
         "setStatusBanned": "Ban account",
         "setStatusDisabled": "Disable account",
@@ -221,11 +222,20 @@
         "submitting": "Resetting…",
         "success": "Password reset and all sessions for this user were revoked."
       },
+      "roleDialog": {
+        "title": "Change role",
+        "description": "Select a new role for {{name}}.",
+        "submit": "Confirm",
+        "submitting": "Saving…",
+        "success": "User role updated to {{role}}."
+      },
       "statusDialog": {
-        "title": "Change user status",
-        "descriptionActive": "Set the status for {{name}} to active?",
-        "descriptionBanned": "Ban {{name}}? All sessions for this user will be revoked and they will no longer be able to sign in.",
-        "descriptionDisabled": "Disable {{name}}? All sessions for this user will be revoked and they will no longer be able to sign in.",
+        "title": "Change status",
+        "description": "Select a new status for {{name}}.",
+        "fieldLabel": "Status",
+        "nonActiveNotice": "Banning or disabling this user revokes all sessions and prevents them from signing in again.",
+        "submit": "Confirm",
+        "submitting": "Saving…",
         "success": "User status updated to {{status}}."
       },
       "deleteDialog": {

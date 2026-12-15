@@ -56,6 +56,30 @@ export type CreateAdminUserFormValues = z.infer<
   ReturnType<typeof createAdminUserSchema>
 >
 
+export function createUpdateAdminUserRoleSchema(t: TFunction) {
+  return z.object({
+    role: z.enum(CreateAdminUserBodyRole, {
+      error: t('admin.users.form.roleInvalid'),
+    }),
+  })
+}
+
+export type UpdateAdminUserRoleFormValues = z.infer<
+  ReturnType<typeof createUpdateAdminUserRoleSchema>
+>
+
+export function createUpdateAdminUserStatusSchema(t: TFunction) {
+  return z.object({
+    status: z.enum(CreateAdminUserBodyStatus, {
+      error: t('admin.users.form.statusInvalid'),
+    }),
+  })
+}
+
+export type UpdateAdminUserStatusFormValues = z.infer<
+  ReturnType<typeof createUpdateAdminUserStatusSchema>
+>
+
 export function createEditAdminUserSchema(t: TFunction) {
   return z.object({
     email: createEmailSchema(t),

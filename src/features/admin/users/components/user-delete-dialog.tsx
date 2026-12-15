@@ -34,12 +34,7 @@ export function UserDeleteDialog({
   }
 
   async function handleConfirm() {
-    if (
-      !visibleUser ||
-      visibleUser.role !== 'user' ||
-      submittingRef.current ||
-      mutation.isPending
-    ) {
+    if (!visibleUser || submittingRef.current || mutation.isPending) {
       return
     }
 

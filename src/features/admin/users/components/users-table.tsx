@@ -8,6 +8,7 @@ import {
   KeyRound,
   Pencil,
   RefreshCw,
+  ShieldCheck,
   Trash2,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -21,7 +22,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
@@ -49,10 +49,12 @@ import type {
 type UsersTableProps = {
   readonly data: UserListResponseData
   readonly selectionKey: string
+  readonly currentUserId?: string
   readonly onViewUser: (user: User) => void
   readonly onEditUser: (user: User) => void
+  readonly onEditRole: (user: User) => void
+  readonly onEditStatus: (user: User) => void
   readonly onResetPassword: (user: User) => void
-  readonly onChangeStatus: (user: User, status: UserStatus) => void
   readonly onDeleteUser: (user: User) => void
   readonly onPageChange: (page: number) => void
 }
@@ -180,10 +182,12 @@ function UsersBulkActions({
 export function UsersTable({
   data,
   selectionKey,
+  currentUserId,
   onViewUser,
   onEditUser,
+  onEditRole,
+  onEditStatus,
   onResetPassword,
-  onChangeStatus,
   onDeleteUser,
   onPageChange,
 }: UsersTableProps) {
@@ -277,6 +281,7 @@ export function UsersTable({
         cellClassName: 'w-10',
         cell: (user) => {
           const displayName = getUserDisplayName(user)
+          const isCurrentUser = user.id === currentUserId
 
           return (
             <DataTableRowActions
@@ -288,54 +293,57 @@ export function UsersTable({
                 <Eye className="size-4" />
                 {t('admin.users.actions.view')}
               </DropdownMenuItem>
-              {user.role === 'user' ? (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => onEditUser(user)}>
-                    <Pencil className="size-4" />
-                    {t('admin.users.actions.edit')}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => onResetPassword(user)}>
-                    <KeyRound className="size-4" />
-                    {t('admin.users.actions.resetPassword')}
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuLabel>
-                    {t('admin.users.actions.statusMenuLabel')}
-                  </DropdownMenuLabel>
-                  {STATUS_ACTIONS.map((action) => {
-                    const StatusIcon = action.icon
-
-                    return (
-                      <DropdownMenuItem
-                        key={action.status}
-                        disabled={user.status === action.status}
-                        onSelect={() => onChangeStatus(user, action.status)}
-                      >
-                        <StatusIcon className="size-4" />
-                        {t(action.labelKey)}
-                      </DropdownMenuItem>
-                    )
-                  })}
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    variant="destructive"
-                    onSelect={() => onDeleteUser(user)}
-                  >
-                    <Trash2 className="size-4" />
-                    {t('admin.users.actions.delete')}
-                  </DropdownMenuItem>
-                </>
-              ) : null}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                disabled={isCurrentUser}
+                onSelect={() => onEditRole(user)}
+              >
+                <ShieldCheck className="size-4" />
+                {t('admin.users.actions.changeRole')}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                disabled={isCurrentUser || user.role === 'admin'}
+                onSelect={() => onEditUser(user)}
+              >
+                <Pencil className="size-4" />
+                {t('admin.users.actions.edit')}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={isCurrentUser}
+                onSelect={() => onResetPassword(user)}
+              >
+                <KeyRound className="size-4" />
+                {t('admin.users.actions.resetPassword')}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                disabled={isCurrentUser}
+                onSelect={() => onEditStatus(user)}
+              >
+                <RefreshCw className="size-4" />
+                {t('admin.users.actions.changeStatus')}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                variant="destructive"
+                disabled={isCurrentUser}
+                onSelect={() => onDeleteUser(user)}
+              >
+                <Trash2 className="size-4" />
+                {t('admin.users.actions.delete')}
+              </DropdownMenuItem>
             </DataTableRowActions>
           )
         },
       },
     ],
     [
+      currentUserId,
       locale,
-      onChangeStatus,
       onDeleteUser,
+      onEditRole,
+      onEditStatus,
       onEditUser,
       onResetPassword,
       onViewUser,
