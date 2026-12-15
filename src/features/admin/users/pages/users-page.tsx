@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '#/components/ui/button'
@@ -254,6 +254,41 @@ export function UsersPage({
     }
   }, [listQuery.isSuccess, listQuery.data, page, onPageChange])
 
+  const handleViewUser = useCallback((user: User) => {
+    setDetailUserId(user.id)
+  }, [])
+
+  const handleEditUser = useCallback((user: User) => {
+    if (user.role === 'user') {
+      setEditTarget(user)
+      setEditOpen(true)
+    }
+  }, [])
+
+  const handleResetPassword = useCallback((user: User) => {
+    if (user.role === 'user') {
+      setPasswordTarget(user)
+      setPasswordOpen(true)
+    }
+  }, [])
+
+  const handleChangeStatus = useCallback(
+    (user: User, nextStatus: UserStatus) => {
+      if (user.role === 'user' && user.status !== nextStatus) {
+        setStatusTarget({ user, status: nextStatus })
+        setStatusOpen(true)
+      }
+    },
+    [],
+  )
+
+  const handleDeleteUser = useCallback((user: User) => {
+    if (user.role === 'user') {
+      setDeleteTarget(user)
+      setDeleteOpen(true)
+    }
+  }, [])
+
   const isOutOfRange =
     listQuery.isSuccess &&
     listQuery.data.total > 0 &&
@@ -289,31 +324,11 @@ export function UsersPage({
       <UsersTable
         data={listQuery.data}
         selectionKey={selectionKey}
-        onViewUser={(user) => setDetailUserId(user.id)}
-        onEditUser={(user) => {
-          if (user.role === 'user') {
-            setEditTarget(user)
-            setEditOpen(true)
-          }
-        }}
-        onResetPassword={(user) => {
-          if (user.role === 'user') {
-            setPasswordTarget(user)
-            setPasswordOpen(true)
-          }
-        }}
-        onChangeStatus={(user, nextStatus) => {
-          if (user.role === 'user' && user.status !== nextStatus) {
-            setStatusTarget({ user, status: nextStatus })
-            setStatusOpen(true)
-          }
-        }}
-        onDeleteUser={(user) => {
-          if (user.role === 'user') {
-            setDeleteTarget(user)
-            setDeleteOpen(true)
-          }
-        }}
+        onViewUser={handleViewUser}
+        onEditUser={handleEditUser}
+        onResetPassword={handleResetPassword}
+        onChangeStatus={handleChangeStatus}
+        onDeleteUser={handleDeleteUser}
         onPageChange={onPageChange}
       />
     )

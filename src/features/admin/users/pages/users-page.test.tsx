@@ -150,20 +150,21 @@ function renderPage(props: Partial<UsersPageProps> = {}) {
   const onPageChange = props.onPageChange ?? vi.fn()
   const onSearchChange = props.onSearchChange ?? vi.fn()
   const onStatusChange = props.onStatusChange ?? vi.fn()
-  const view = render(
+  const renderTree = (nextProps: Partial<UsersPageProps>) => (
     <QueryClientProvider client={queryClient}>
       <LocaleProvider>
         <LocaleToggle />
         <UsersPage
           page={1}
-          {...props}
-          onPageChange={onPageChange}
-          onSearchChange={onSearchChange}
-          onStatusChange={onStatusChange}
+          {...nextProps}
+          onPageChange={nextProps.onPageChange ?? onPageChange}
+          onSearchChange={nextProps.onSearchChange ?? onSearchChange}
+          onStatusChange={nextProps.onStatusChange ?? onStatusChange}
         />
       </LocaleProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   )
+  const view = render(renderTree(props))
 
   return {
     ...view,
@@ -171,6 +172,8 @@ function renderPage(props: Partial<UsersPageProps> = {}) {
     onPageChange,
     onSearchChange,
     onStatusChange,
+    rerenderPage: (nextProps: Partial<UsersPageProps>) =>
+      view.rerender(renderTree(nextProps)),
   }
 }
 
@@ -1037,6 +1040,53 @@ describe('UsersPage', () => {
         screen.queryByRole('toolbar', { name: /已选择/ }),
       ).not.toBeInTheDocument(),
     )
+  })
+
+  it('hides updatedAt by default and toggles it from the column view menu', async () => {
+    vi.mocked(listAdminUsers).mockResolvedValue(listResponse())
+    const user = userEvent.setup()
+
+    renderPage()
+    await screen.findByText('neo@example.com')
+
+    expect(
+      screen.queryByRole('columnheader', { name: '更新时间' }),
+    ).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '视图' }))
+    const updatedAtOption = screen.getByRole('menuitemcheckbox', {
+      name: '更新时间',
+    })
+    expect(updatedAtOption).not.toBeChecked()
+    expect(
+      screen.queryByRole('menuitemcheckbox', { name: '邮箱' }),
+    ).not.toBeInTheDocument()
+
+    await user.click(updatedAtOption)
+
+    expect(
+      screen.getByRole('columnheader', { name: '更新时间' }),
+    ).toBeInTheDocument()
+  })
+
+  it('clears selection when query conditions change', async () => {
+    vi.mocked(listAdminUsers).mockResolvedValue(listResponse())
+    const user = userEvent.setup()
+    const view = renderPage()
+
+    await screen.findByText('neo@example.com')
+    await user.click(screen.getByRole('checkbox', { name: '选择 Neo' }))
+    expect(
+      screen.getByRole('toolbar', { name: '已选择 1 个用户，可执行操作' }),
+    ).toBeInTheDocument()
+
+    view.rerenderPage({ status: 'banned' })
+
+    expect(await screen.findByText('neo@example.com')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('toolbar', { name: /已选择/ }),
+    ).not.toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: '选择 Neo' })).not.toBeChecked()
   })
 
   it('renders in English and updates when the locale changes', async () => {

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   Ban,
   Check,
@@ -12,19 +12,10 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '#/components/ui/button'
-import { Checkbox } from '#/components/ui/checkbox'
 import {
-  DataTable,
-  DataTableBody,
-  DataTableBulkActions,
-  DataTableCell,
-  DataTableHeader,
-  DataTableHeaderRow,
-  DataTableHead,
-  DataTablePagination,
-  DataTableRow,
   DataTableRowActions,
   DataTableViewOptions,
+  TanStackDataTable,
 } from '#/components/ui/data-table'
 import {
   DropdownMenu,
@@ -34,10 +25,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
-import {
-  TableToolbar,
-  TableToolbarActions,
-} from '#/components/ui/table-toolbar'
 import { useLocale } from '#/integrations/i18n/use-locale'
 import { formatUserTimestamp } from '../lib/format-user-timestamp'
 import {
@@ -48,6 +35,11 @@ import {
 import { UserAvatar } from './user-avatar'
 import { UserBulkDeleteDialog } from './user-bulk-delete-dialog'
 import { UserBulkStatusDialog } from './user-bulk-status-dialog'
+import type {
+  TanStackDataTableBulkActionsArgs,
+  TanStackDataTableColumn,
+  TanStackDataTableSelectionProps,
+} from '#/components/ui/data-table'
 import type {
   User,
   UserListResponseData,
@@ -87,26 +79,21 @@ const STATUS_ACTIONS: readonly {
   },
 ]
 
-export function UsersTable({
-  data,
-  selectionKey,
-  onViewUser,
-  onEditUser,
-  onResetPassword,
-  onChangeStatus,
-  onDeleteUser,
-  onPageChange,
-}: UsersTableProps) {
+const INITIAL_COLUMN_VISIBILITY = { updatedAt: false }
+
+function isSelectableUser(user: User) {
+  return user.role === 'user'
+}
+
+function getUserId(user: User) {
+  return user.id
+}
+
+function UsersBulkActions({
+  selectedRows,
+  clearSelection,
+}: TanStackDataTableBulkActionsArgs<User>) {
   const { t } = useTranslation()
-  const { locale } = useLocale()
-  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
-  const [columnVisibility, setColumnVisibility] = useState({
-    updatedAt: false,
-  })
-  const [selection, setSelection] = useState<{
-    key: string
-    ids: Set<string>
-  }>(() => ({ key: selectionKey, ids: new Set() }))
   const [bulkStatusTarget, setBulkStatusTarget] = useState<{
     readonly status: UserStatus
     readonly ids: readonly string[]
@@ -114,302 +101,55 @@ export function UsersTable({
   const [bulkDeleteTarget, setBulkDeleteTarget] = useState<{
     readonly ids: readonly string[]
   } | null>(null)
-  const selectedIds =
-    selection.key === selectionKey ? selection.ids : new Set<string>()
-  const selectableUsers = data.items.filter((user) => user.role === 'user')
-  const selectedUsers = selectableUsers.filter((user) =>
-    selectedIds.has(user.id),
-  )
-  const allSelected =
-    selectableUsers.length > 0 &&
-    selectedUsers.length === selectableUsers.length
-  const someSelected = selectedUsers.length > 0 && !allSelected
-  const visibleColumnOptions = [
-    {
-      id: 'updatedAt',
-      label: t('admin.users.columns.updatedAt'),
-      visible: columnVisibility.updatedAt,
-      canHide: true,
-    },
-  ]
-  const emptyColSpan = 7 + Number(columnVisibility.updatedAt)
-  const hasUsers = data.total > 0 && data.items.length > 0
-
-  function updateSelection(updater: (ids: Set<string>) => void) {
-    setSelection((previous) => {
-      const next = new Set(previous.key === selectionKey ? previous.ids : [])
-      updater(next)
-      return { key: selectionKey, ids: next }
-    })
-  }
-
-  function handleToggleAll(checked: boolean) {
-    updateSelection((ids) => {
-      if (checked) {
-        selectableUsers.forEach((user) => ids.add(user.id))
-      } else {
-        ids.clear()
-      }
-    })
-  }
-
-  function handleToggleRow(userId: string, checked: boolean) {
-    updateSelection((ids) => {
-      if (checked) {
-        ids.add(userId)
-      } else {
-        ids.delete(userId)
-      }
-    })
-  }
-
-  function clearSelection() {
-    setSelection({ key: selectionKey, ids: new Set() })
-  }
+  const ids = selectedRows.map((user) => user.id)
 
   function openBulkStatus(status: UserStatus) {
-    const ids = selectedUsers.map((user) => user.id)
-
     if (ids.length > 0) {
       setBulkStatusTarget({ status, ids })
     }
   }
 
   function openBulkDelete() {
-    const ids = selectedUsers.map((user) => user.id)
-
     if (ids.length > 0) {
       setBulkDeleteTarget({ ids })
     }
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <TableToolbar>
-        <TableToolbarActions className="ms-auto">
-          <DataTableViewOptions
-            columns={visibleColumnOptions}
-            onColumnVisibilityChange={(columnId, visible) =>
-              setColumnVisibility((previous) => ({
-                ...previous,
-                [columnId]: visible,
-              }))
-            }
-          />
-        </TableToolbarActions>
-      </TableToolbar>
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button type="button" variant="outline" size="sm">
+            <RefreshCw className="size-4" />
+            {t('admin.users.bulk.status')}
+            <ChevronDown className="size-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {STATUS_ACTIONS.map((action) => {
+            const StatusIcon = action.icon
 
-      <DataTable tableClassName="min-w-[960px]">
-        <DataTableHeader>
-          <DataTableHeaderRow>
-            <DataTableHead className="w-10">
-              <Checkbox
-                checked={
-                  allSelected ? true : someSelected ? 'indeterminate' : false
-                }
-                onCheckedChange={(checked) => handleToggleAll(checked === true)}
-                aria-label={t('admin.users.selectAll')}
-                disabled={selectableUsers.length === 0}
-              />
-            </DataTableHead>
-            <DataTableHead>{t('admin.users.columns.user')}</DataTableHead>
-            <DataTableHead>{t('admin.users.columns.email')}</DataTableHead>
-            <DataTableHead>{t('admin.users.columns.role')}</DataTableHead>
-            <DataTableHead>{t('admin.users.columns.status')}</DataTableHead>
-            <DataTableHead>{t('admin.users.columns.createdAt')}</DataTableHead>
-            {columnVisibility.updatedAt ? (
-              <DataTableHead>
-                {t('admin.users.columns.updatedAt')}
-              </DataTableHead>
-            ) : null}
-            <DataTableHead className="w-10">
-              <span className="sr-only">
-                {t('admin.users.columns.actions')}
-              </span>
-            </DataTableHead>
-          </DataTableHeaderRow>
-        </DataTableHeader>
-        <DataTableBody>
-          {data.items.length === 0 ? (
-            <DataTableRow>
-              <DataTableCell
-                colSpan={emptyColSpan}
-                className="h-24 text-center text-muted-foreground"
+            return (
+              <DropdownMenuItem
+                key={action.status}
+                onSelect={() => openBulkStatus(action.status)}
               >
-                {t('admin.users.empty')}
-              </DataTableCell>
-            </DataTableRow>
-          ) : (
-            data.items.map((user) => {
-              const displayName = getUserDisplayName(user)
-              const isSelectable = user.role === 'user'
-
-              return (
-                <DataTableRow key={user.id}>
-                  <DataTableCell className="w-10">
-                    <Checkbox
-                      checked={isSelectable ? selectedIds.has(user.id) : false}
-                      onCheckedChange={(checked) =>
-                        handleToggleRow(user.id, checked === true)
-                      }
-                      aria-label={t('admin.users.selectRow', {
-                        name: displayName,
-                      })}
-                      disabled={!isSelectable}
-                    />
-                  </DataTableCell>
-                  <DataTableCell>
-                    <div className="flex min-w-0 items-center gap-2">
-                      <UserAvatar
-                        avatar={user.avatar}
-                        className="size-8"
-                        iconClassName="size-4"
-                      />
-                      <div className="min-w-0">
-                        <div
-                          className="max-w-44 truncate font-medium"
-                          title={displayName}
-                        >
-                          {displayName}
-                        </div>
-                        <div className="max-w-44 truncate text-xs text-muted-foreground">
-                          @{user.username}
-                        </div>
-                      </div>
-                    </div>
-                  </DataTableCell>
-                  <DataTableCell>
-                    <div className="max-w-56 truncate" title={user.email}>
-                      {user.email}
-                    </div>
-                  </DataTableCell>
-                  <DataTableCell>{t(getRoleLabelKey(user.role))}</DataTableCell>
-                  <DataTableCell>
-                    {t(getStatusLabelKey(user.status))}
-                  </DataTableCell>
-                  <DataTableCell className="whitespace-nowrap">
-                    {formatUserTimestamp(user.createdAt, locale, timeZone)}
-                  </DataTableCell>
-                  {columnVisibility.updatedAt ? (
-                    <DataTableCell className="whitespace-nowrap">
-                      {formatUserTimestamp(user.updatedAt, locale, timeZone)}
-                    </DataTableCell>
-                  ) : null}
-                  <DataTableCell className="w-10">
-                    <DataTableRowActions
-                      label={t('admin.users.actions.openMenu', {
-                        name: displayName,
-                      })}
-                    >
-                      <DropdownMenuItem onSelect={() => onViewUser(user)}>
-                        <Eye className="size-4" />
-                        {t('admin.users.actions.view')}
-                      </DropdownMenuItem>
-                      {user.role === 'user' ? (
-                        <>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem onSelect={() => onEditUser(user)}>
-                            <Pencil className="size-4" />
-                            {t('admin.users.actions.edit')}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onSelect={() => onResetPassword(user)}
-                          >
-                            <KeyRound className="size-4" />
-                            {t('admin.users.actions.resetPassword')}
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuLabel>
-                            {t('admin.users.actions.statusMenuLabel')}
-                          </DropdownMenuLabel>
-                          {STATUS_ACTIONS.map((action) => {
-                            const StatusIcon = action.icon
-
-                            return (
-                              <DropdownMenuItem
-                                key={action.status}
-                                disabled={user.status === action.status}
-                                onSelect={() =>
-                                  onChangeStatus(user, action.status)
-                                }
-                              >
-                                <StatusIcon className="size-4" />
-                                {t(action.labelKey)}
-                              </DropdownMenuItem>
-                            )
-                          })}
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            variant="destructive"
-                            onSelect={() => onDeleteUser(user)}
-                          >
-                            <Trash2 className="size-4" />
-                            {t('admin.users.actions.delete')}
-                          </DropdownMenuItem>
-                        </>
-                      ) : null}
-                    </DataTableRowActions>
-                  </DataTableCell>
-                </DataTableRow>
-              )
-            })
-          )}
-        </DataTableBody>
-      </DataTable>
-
-      {hasUsers ? (
-        <DataTablePagination
-          className="mt-auto"
-          currentPage={data.page}
-          totalPages={data.totalPages}
-          onPageChange={onPageChange}
-          summary={t('admin.users.paginationSummary', {
-            page: data.page,
-            totalPages: data.totalPages,
-            total: data.total,
+                <StatusIcon className="size-4" />
+                {t(action.labelKey)}
+              </DropdownMenuItem>
+            )
           })}
-        />
-      ) : null}
-
-      <DataTableBulkActions
-        selectedCount={selectedUsers.length}
-        onClearSelection={clearSelection}
-        entityName={t('admin.users.bulk.entityName')}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Button
+        type="button"
+        variant="destructive"
+        size="sm"
+        onClick={openBulkDelete}
       >
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button type="button" variant="outline" size="sm">
-              <RefreshCw className="size-4" />
-              {t('admin.users.bulk.status')}
-              <ChevronDown className="size-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {STATUS_ACTIONS.map((action) => {
-              const StatusIcon = action.icon
-
-              return (
-                <DropdownMenuItem
-                  key={action.status}
-                  onSelect={() => openBulkStatus(action.status)}
-                >
-                  <StatusIcon className="size-4" />
-                  {t(action.labelKey)}
-                </DropdownMenuItem>
-              )
-            })}
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <Button
-          type="button"
-          variant="destructive"
-          size="sm"
-          onClick={openBulkDelete}
-        >
-          <Trash2 className="size-4" />
-          {t('admin.users.bulk.delete')}
-        </Button>
-      </DataTableBulkActions>
+        <Trash2 className="size-4" />
+        {t('admin.users.bulk.delete')}
+      </Button>
 
       <UserBulkStatusDialog
         open={bulkStatusTarget !== null}
@@ -433,6 +173,222 @@ export function UsersTable({
         }}
         onCompleted={clearSelection}
       />
-    </div>
+    </>
+  )
+}
+
+export function UsersTable({
+  data,
+  selectionKey,
+  onViewUser,
+  onEditUser,
+  onResetPassword,
+  onChangeStatus,
+  onDeleteUser,
+  onPageChange,
+}: UsersTableProps) {
+  const { t } = useTranslation()
+  const { locale } = useLocale()
+  const timeZone = useMemo(
+    () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+    [],
+  )
+  const columns = useMemo<TanStackDataTableColumn<User>[]>(
+    () => [
+      {
+        id: 'user',
+        header: t('admin.users.columns.user'),
+        label: t('admin.users.columns.user'),
+        enableHiding: false,
+        cell: (user) => {
+          const displayName = getUserDisplayName(user)
+
+          return (
+            <div className="flex min-w-0 items-center gap-2">
+              <UserAvatar
+                avatar={user.avatar}
+                className="size-8"
+                iconClassName="size-4"
+              />
+              <div className="min-w-0">
+                <div
+                  className="max-w-44 truncate font-medium"
+                  title={displayName}
+                >
+                  {displayName}
+                </div>
+                <div className="max-w-44 truncate text-xs text-muted-foreground">
+                  @{user.username}
+                </div>
+              </div>
+            </div>
+          )
+        },
+      },
+      {
+        id: 'email',
+        header: t('admin.users.columns.email'),
+        label: t('admin.users.columns.email'),
+        enableHiding: false,
+        cell: (user) => (
+          <div className="max-w-56 truncate" title={user.email}>
+            {user.email}
+          </div>
+        ),
+      },
+      {
+        id: 'role',
+        header: t('admin.users.columns.role'),
+        label: t('admin.users.columns.role'),
+        enableHiding: false,
+        cell: (user) => t(getRoleLabelKey(user.role)),
+      },
+      {
+        id: 'status',
+        header: t('admin.users.columns.status'),
+        label: t('admin.users.columns.status'),
+        enableHiding: false,
+        cell: (user) => t(getStatusLabelKey(user.status)),
+      },
+      {
+        id: 'createdAt',
+        header: t('admin.users.columns.createdAt'),
+        label: t('admin.users.columns.createdAt'),
+        enableHiding: false,
+        cellClassName: 'whitespace-nowrap',
+        cell: (user) => formatUserTimestamp(user.createdAt, locale, timeZone),
+      },
+      {
+        id: 'updatedAt',
+        header: t('admin.users.columns.updatedAt'),
+        label: t('admin.users.columns.updatedAt'),
+        enableHiding: true,
+        cellClassName: 'whitespace-nowrap',
+        cell: (user) => formatUserTimestamp(user.updatedAt, locale, timeZone),
+      },
+      {
+        id: 'actions',
+        header: (
+          <span className="sr-only">{t('admin.users.columns.actions')}</span>
+        ),
+        label: t('admin.users.columns.actions'),
+        enableHiding: false,
+        headClassName: 'w-10',
+        cellClassName: 'w-10',
+        cell: (user) => {
+          const displayName = getUserDisplayName(user)
+
+          return (
+            <DataTableRowActions
+              label={t('admin.users.actions.openMenu', {
+                name: displayName,
+              })}
+            >
+              <DropdownMenuItem onSelect={() => onViewUser(user)}>
+                <Eye className="size-4" />
+                {t('admin.users.actions.view')}
+              </DropdownMenuItem>
+              {user.role === 'user' ? (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => onEditUser(user)}>
+                    <Pencil className="size-4" />
+                    {t('admin.users.actions.edit')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => onResetPassword(user)}>
+                    <KeyRound className="size-4" />
+                    {t('admin.users.actions.resetPassword')}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuLabel>
+                    {t('admin.users.actions.statusMenuLabel')}
+                  </DropdownMenuLabel>
+                  {STATUS_ACTIONS.map((action) => {
+                    const StatusIcon = action.icon
+
+                    return (
+                      <DropdownMenuItem
+                        key={action.status}
+                        disabled={user.status === action.status}
+                        onSelect={() => onChangeStatus(user, action.status)}
+                      >
+                        <StatusIcon className="size-4" />
+                        {t(action.labelKey)}
+                      </DropdownMenuItem>
+                    )
+                  })}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onSelect={() => onDeleteUser(user)}
+                  >
+                    <Trash2 className="size-4" />
+                    {t('admin.users.actions.delete')}
+                  </DropdownMenuItem>
+                </>
+              ) : null}
+            </DataTableRowActions>
+          )
+        },
+      },
+    ],
+    [
+      locale,
+      onChangeStatus,
+      onDeleteUser,
+      onEditUser,
+      onResetPassword,
+      onViewUser,
+      t,
+      timeZone,
+    ],
+  )
+  const selection = useMemo<TanStackDataTableSelectionProps<User>>(
+    () => ({
+      enabled: true,
+      canSelectRow: isSelectableUser,
+      resetKey: selectionKey,
+      entityName: t('admin.users.bulk.entityName'),
+      selectAllLabel: t('admin.users.selectAll'),
+      selectRowLabel: (user) =>
+        t('admin.users.selectRow', { name: getUserDisplayName(user) }),
+      renderBulkActions: ({ selectedRows, clearSelection }) => (
+        <UsersBulkActions
+          selectedRows={selectedRows}
+          clearSelection={clearSelection}
+        />
+      ),
+    }),
+    [selectionKey, t],
+  )
+
+  return (
+    <TanStackDataTable
+      data={data.items}
+      columns={columns}
+      getRowId={getUserId}
+      emptyText={t('admin.users.empty')}
+      selection={selection}
+      columnVisibility={{ initial: INITIAL_COLUMN_VISIBILITY }}
+      tableClassName="min-w-[960px]"
+      pagination={{
+        page: data.page,
+        pageSize: data.pageSize,
+        pageCount: data.totalPages,
+        total: data.total,
+        onPageChange,
+        renderSummary: ({ page, totalPages, total }) =>
+          t('admin.users.paginationSummary', { page, totalPages, total }),
+      }}
+      renderColumnOptions={({
+        columns: columnOptions,
+        onColumnVisibilityChange,
+      }) => (
+        <DataTableViewOptions
+          columns={columnOptions}
+          onColumnVisibilityChange={onColumnVisibilityChange}
+        />
+      )}
+    />
   )
 }
