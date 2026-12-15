@@ -32,3 +32,14 @@ export function getStatusLabelKey(status: UserStatus) {
       return 'admin.users.statuses.disabled'
   }
 }
+
+export function getStatusActionLabelKey(status: UserStatus) {
+  switch (status) {
+    case 'active':
+      return 'admin.users.actions.setStatusActive'
+    case 'banned':
+      return 'admin.users.actions.setStatusBanned'
+    case 'disabled':
+      return 'admin.users.actions.setStatusDisabled'
+  }
+}

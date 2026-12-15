@@ -2,14 +2,20 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  bulkDeleteAdminUsers,
+  bulkUpdateAdminUserStatus,
   createAdminUser,
+  deleteAdminUser,
   resetAdminUserPassword,
   updateAdminUserProfile,
   updateAdminUserStatus,
 } from '#/integrations/api/generated/admin/admin'
 import { adminUsersKeys } from './users-queries'
 import {
+  useBulkDeleteAdminUsersMutation,
+  useBulkUpdateAdminUserStatusMutation,
   useCreateAdminUserMutation,
+  useDeleteAdminUserMutation,
   useResetAdminUserPasswordMutation,
   useUpdateAdminUserProfileMutation,
   useUpdateAdminUserStatusMutation,
@@ -18,7 +24,10 @@ import type { ReactNode } from 'react'
 import type { User, UserDataResponse } from '#/integrations/api/generated/model'
 
 vi.mock('#/integrations/api/generated/admin/admin', () => ({
+  bulkDeleteAdminUsers: vi.fn(),
+  bulkUpdateAdminUserStatus: vi.fn(),
   createAdminUser: vi.fn(),
+  deleteAdminUser: vi.fn(),
   resetAdminUserPassword: vi.fn(),
   updateAdminUserProfile: vi.fn(),
   updateAdminUserStatus: vi.fn(),
@@ -155,6 +164,71 @@ describe('admin user mutations', () => {
     })
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: adminUsersKeys.detail(user.id),
+    })
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: adminUsersKeys.lists(),
+    })
+  })
+
+  it('deletes a user and invalidates detail and list queries', async () => {
+    vi.mocked(deleteAdminUser).mockResolvedValue(undefined)
+    const { queryClient, Wrapper } = createWrapper()
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
+    const { result } = renderHook(() => useDeleteAdminUserMutation(), {
+      wrapper: Wrapper,
+    })
+
+    await act(() => result.current.mutateAsync(user.id))
+
+    expect(deleteAdminUser).toHaveBeenCalledWith(user.id)
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: adminUsersKeys.detail(user.id),
+    })
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: adminUsersKeys.lists(),
+    })
+  })
+
+  it('bulk updates status and bulk deletes users and invalidates affected queries', async () => {
+    vi.mocked(bulkUpdateAdminUserStatus).mockResolvedValue({
+      data: { updatedCount: 2 },
+    })
+    vi.mocked(bulkDeleteAdminUsers).mockResolvedValue({
+      data: { deletedCount: 2 },
+    })
+    const { queryClient, Wrapper } = createWrapper()
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
+    const statusHook = renderHook(
+      () => useBulkUpdateAdminUserStatusMutation(),
+      { wrapper: Wrapper },
+    )
+    const deleteHook = renderHook(() => useBulkDeleteAdminUsersMutation(), {
+      wrapper: Wrapper,
+    })
+
+    await act(() =>
+      statusHook.result.current.mutateAsync({
+        ids: ['user-2', 'user-3'],
+        status: 'disabled',
+      }),
+    )
+    await act(() => deleteHook.result.current.mutateAsync(['user-4', 'user-5']))
+
+    expect(bulkUpdateAdminUserStatus).toHaveBeenCalledWith({
+      ids: ['user-2', 'user-3'],
+      status: 'disabled',
+    })
+    expect(bulkDeleteAdminUsers).toHaveBeenCalledWith({
+      ids: ['user-4', 'user-5'],
+    })
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: adminUsersKeys.detail('user-2'),
+    })
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: adminUsersKeys.detail('user-3'),
+    })
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: adminUsersKeys.detail('user-4'),
     })
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: adminUsersKeys.lists(),

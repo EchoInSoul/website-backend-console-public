@@ -134,6 +134,8 @@
         "actions": "Actions"
       },
       "paginationSummary": "Page {{page}} of {{totalPages}}, total: {{total}}",
+      "selectAll": "Select all users",
+      "selectRow": "Select {{name}}",
       "roles": {
         "user": "Regular user",
         "admin": "Administrator"
@@ -152,7 +154,8 @@
         "statusMenuLabel": "Change status",
         "setStatusActive": "Set active",
         "setStatusBanned": "Ban account",
-        "setStatusDisabled": "Disable account"
+        "setStatusDisabled": "Disable account",
+        "delete": "Delete account"
       },
       "detail": {
         "title": "User details",
@@ -224,6 +227,28 @@
         "descriptionBanned": "Ban {{name}}? All sessions for this user will be revoked and they will no longer be able to sign in.",
         "descriptionDisabled": "Disable {{name}}? All sessions for this user will be revoked and they will no longer be able to sign in.",
         "success": "User status updated to {{status}}."
+      },
+      "deleteDialog": {
+        "title": "Delete account",
+        "description": "Delete {{name}}'s account? All sessions for this user will be deleted and this action cannot be undone.",
+        "confirm": "Delete",
+        "cancel": "Cancel",
+        "success": "Account deleted."
+      },
+      "bulk": {
+        "entityName": "users",
+        "status": "Change status",
+        "statusTitle": "Change user status",
+        "statusDescriptionActive": "Set the {{count}} selected users to active?",
+        "statusDescriptionBanned": "Ban the {{count}} selected users? All of their sessions will be revoked and they will no longer be able to sign in.",
+        "statusDescriptionDisabled": "Disable the {{count}} selected users? All of their sessions will be revoked and they will no longer be able to sign in.",
+        "statusSuccess": "Updated {{count}} users to {{status}}.",
+        "delete": "Delete",
+        "deleteTitle": "Delete users",
+        "deleteDescription": "Delete the {{count}} selected users? All of their sessions will be deleted and this action cannot be undone.",
+        "deleteConfirm": "Delete",
+        "deleteSuccess": "Deleted {{count}} users.",
+        "cancel": "Cancel"
       },
       "errors": {
         "selfTargetForbidden": "You cannot perform this action on your own administrator account.",
@@ -434,7 +459,7 @@
       "selected": "Selected",
       "clearSelection": "Clear selection",
       "announcement": "{{count}} {{entityName}} selected",
-      "toolbarLabel": "Bulk actions for {{count}} selected {{entityName}}"
+      "toolbarLabel": "Actions for {{count}} selected {{entityName}}"
     },
     "pagination": {
       "firstPage": "First page",

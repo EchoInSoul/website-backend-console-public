@@ -4,7 +4,11 @@ import { toast } from 'sonner'
 import { ConfirmDialog } from '#/components/shared/dialogs/confirm-dialog'
 import { normalizeApiError } from '#/integrations/api/api-error'
 import { useUpdateAdminUserStatusMutation } from '../api/users-mutations'
-import { getStatusLabelKey, getUserDisplayName } from '../lib/user-display'
+import {
+  getStatusActionLabelKey,
+  getStatusLabelKey,
+  getUserDisplayName,
+} from '../lib/user-display'
 import { getUsersErrorMessageKey } from '../lib/user-errors'
 import type { User, UserStatus } from '#/integrations/api/generated/model'
 
@@ -13,17 +17,6 @@ type UserStatusDialogProps = {
   readonly nextStatus: UserStatus
   readonly open: boolean
   readonly onOpenChange: (open: boolean) => void
-}
-
-function getStatusActionLabelKey(status: UserStatus) {
-  switch (status) {
-    case 'active':
-      return 'admin.users.actions.setStatusActive'
-    case 'banned':
-      return 'admin.users.actions.setStatusBanned'
-    case 'disabled':
-      return 'admin.users.actions.setStatusDisabled'
-  }
 }
 
 export function UserStatusDialog({

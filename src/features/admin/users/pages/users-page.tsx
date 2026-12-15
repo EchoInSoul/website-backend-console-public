@@ -19,6 +19,7 @@ import {
 import { normalizeApiError } from '#/integrations/api/api-error'
 import { useAdminUsersList } from '../api/users-queries'
 import { UserCreateDialog } from '../components/user-create-dialog'
+import { UserDeleteDialog } from '../components/user-delete-dialog'
 import { UserDetailSheet } from '../components/user-detail-sheet'
 import { UserEditDialog } from '../components/user-edit-dialog'
 import { UserPasswordDialog } from '../components/user-password-dialog'
@@ -216,6 +217,9 @@ export function UsersPage({
     readonly status: UserStatus
   } | null>(null)
   const [statusOpen, setStatusOpen] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<User | null>(null)
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const selectionKey = JSON.stringify([page, search ?? '', status ?? ''])
 
   const listSearch: UsersListSearch = {
     page,
@@ -284,6 +288,7 @@ export function UsersPage({
     content = (
       <UsersTable
         data={listQuery.data}
+        selectionKey={selectionKey}
         onViewUser={(user) => setDetailUserId(user.id)}
         onEditUser={(user) => {
           if (user.role === 'user') {
@@ -301,6 +306,12 @@ export function UsersPage({
           if (user.role === 'user' && user.status !== nextStatus) {
             setStatusTarget({ user, status: nextStatus })
             setStatusOpen(true)
+          }
+        }}
+        onDeleteUser={(user) => {
+          if (user.role === 'user') {
+            setDeleteTarget(user)
+            setDeleteOpen(true)
           }
         }}
         onPageChange={onPageChange}
@@ -352,6 +363,11 @@ export function UsersPage({
         nextStatus={statusTarget?.status ?? 'active'}
         open={statusOpen}
         onOpenChange={setStatusOpen}
+      />
+      <UserDeleteDialog
+        user={deleteTarget}
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
       />
     </div>
   )

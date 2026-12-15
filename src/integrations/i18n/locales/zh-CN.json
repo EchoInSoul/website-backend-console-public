@@ -134,6 +134,8 @@
         "actions": "操作"
       },
       "paginationSummary": "第 {{page}} / {{totalPages}} 页，共 {{total}} 个用户",
+      "selectAll": "选择全部用户",
+      "selectRow": "选择 {{name}}",
       "roles": {
         "user": "普通用户",
         "admin": "管理员"
@@ -152,7 +154,8 @@
         "statusMenuLabel": "修改状态",
         "setStatusActive": "设为正常",
         "setStatusBanned": "封禁账号",
-        "setStatusDisabled": "停用账号"
+        "setStatusDisabled": "停用账号",
+        "delete": "删除账户"
       },
       "detail": {
         "title": "用户详情",
@@ -224,6 +227,28 @@
         "descriptionBanned": "确定封禁 {{name}} 吗？该用户的全部会话将被撤销，且无法继续登录。",
         "descriptionDisabled": "确定停用 {{name}} 吗？该用户的全部会话将被撤销，且无法继续登录。",
         "success": "用户状态已更新为{{status}}。"
+      },
+      "deleteDialog": {
+        "title": "删除账户",
+        "description": "确定删除 {{name}} 的账户吗？该用户的全部会话将被删除，且此操作不可恢复。",
+        "confirm": "删除",
+        "cancel": "取消",
+        "success": "账户已删除。"
+      },
+      "bulk": {
+        "entityName": "个用户",
+        "status": "修改状态",
+        "statusTitle": "修改用户状态",
+        "statusDescriptionActive": "确定将所选的 {{count}} 个用户设为正常吗？",
+        "statusDescriptionBanned": "确定封禁所选的 {{count}} 个用户吗？这些用户的全部会话将被撤销，且无法继续登录。",
+        "statusDescriptionDisabled": "确定停用所选的 {{count}} 个用户吗？这些用户的全部会话将被撤销，且无法继续登录。",
+        "statusSuccess": "已更新 {{count}} 个用户的状态为{{status}}。",
+        "delete": "删除",
+        "deleteTitle": "删除用户",
+        "deleteDescription": "确定删除所选的 {{count}} 个用户吗？这些用户的全部会话将被删除，且此操作不可恢复。",
+        "deleteConfirm": "删除",
+        "deleteSuccess": "已删除 {{count}} 个用户。",
+        "cancel": "取消"
       },
       "errors": {
         "selfTargetForbidden": "不能对当前管理员账号执行该操作。",
@@ -434,7 +459,7 @@
       "selected": "已选择",
       "clearSelection": "清空选择",
       "announcement": "已选择 {{count}} {{entityName}}",
-      "toolbarLabel": "已选择 {{count}} {{entityName}}，可执行批量操作"
+      "toolbarLabel": "已选择 {{count}} {{entityName}}，可执行操作"
     },
     "pagination": {
       "firstPage": "首页",

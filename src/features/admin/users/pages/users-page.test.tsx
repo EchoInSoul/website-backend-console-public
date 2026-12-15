@@ -12,7 +12,10 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
 import {
+  bulkDeleteAdminUsers,
+  bulkUpdateAdminUserStatus,
   createAdminUser,
+  deleteAdminUser,
   getAdminUser,
   listAdminUsers,
   resetAdminUserPassword,
@@ -31,7 +34,10 @@ import type {
 } from '#/integrations/api/generated/model'
 
 vi.mock('#/integrations/api/generated/admin/admin', () => ({
+  bulkDeleteAdminUsers: vi.fn(),
+  bulkUpdateAdminUserStatus: vi.fn(),
   createAdminUser: vi.fn(),
+  deleteAdminUser: vi.fn(),
   getAdminUser: vi.fn(),
   listAdminUsers: vi.fn(),
   resetAdminUserPassword: vi.fn(),
@@ -251,6 +257,9 @@ describe('UsersPage', () => {
     expect(
       screen.queryByRole('menuitem', { name: '封禁账号' }),
     ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('menuitem', { name: '删除账户' }),
+    ).not.toBeInTheDocument()
     await userEvent.setup().keyboard('{Escape}')
 
     await openUserMenu('Neo')
@@ -273,6 +282,9 @@ describe('UsersPage', () => {
     expect(
       screen.getByRole('menuitem', { name: '停用账号' }),
     ).toBeInTheDocument()
+    expect(
+      screen.getByRole('menuitem', { name: '删除账户' }),
+    ).toBeInTheDocument()
   })
 
   it('shows an empty state and hides pagination when total is zero', async () => {
@@ -283,7 +295,7 @@ describe('UsersPage', () => {
     const { container } = renderPage()
 
     expect(await screen.findByText('没有找到用户。')).toBeInTheDocument()
-    expect(screen.getByText('没有找到用户。')).toHaveAttribute('colspan', '6')
+    expect(screen.getByText('没有找到用户。')).toHaveAttribute('colspan', '7')
     expect(
       container.querySelector('[data-slot="data-table-pagination"]'),
     ).toBeNull()
@@ -864,6 +876,167 @@ describe('UsersPage', () => {
     )
     expect(screen.getByRole('alertdialog')).toBeInTheDocument()
     expect(toast.success).not.toHaveBeenCalled()
+  })
+
+  it('confirms deleting a regular user account', async () => {
+    vi.mocked(listAdminUsers).mockResolvedValue(listResponse())
+    vi.mocked(deleteAdminUser).mockResolvedValue(undefined)
+    const user = userEvent.setup()
+
+    renderPage()
+    await screen.findByText('neo@example.com')
+    await user.click(
+      screen.getByRole('button', { name: '打开 Neo 的用户操作菜单' }),
+    )
+    await user.click(await screen.findByRole('menuitem', { name: '删除账户' }))
+
+    let confirmation = await screen.findByRole('alertdialog')
+    expect(
+      within(confirmation).getByText(
+        '确定删除 Neo 的账户吗？该用户的全部会话将被删除，且此操作不可恢复。',
+      ),
+    ).toBeInTheDocument()
+    await user.click(within(confirmation).getByRole('button', { name: '取消' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument(),
+    )
+    expect(deleteAdminUser).not.toHaveBeenCalled()
+
+    await user.click(
+      screen.getByRole('button', { name: '打开 Neo 的用户操作菜单' }),
+    )
+    await user.click(await screen.findByRole('menuitem', { name: '删除账户' }))
+    confirmation = await screen.findByRole('alertdialog')
+    await user.click(within(confirmation).getByRole('button', { name: '删除' }))
+
+    await waitFor(() =>
+      expect(deleteAdminUser).toHaveBeenCalledWith(regularUser.id),
+    )
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith('账户已删除。'),
+    )
+    await waitFor(() =>
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument(),
+    )
+  })
+
+  it('keeps the delete dialog open on retryable failures', async () => {
+    vi.mocked(listAdminUsers).mockResolvedValue(listResponse())
+    vi.mocked(deleteAdminUser).mockRejectedValue(
+      axiosError(503, 'DATABASE_UNAVAILABLE'),
+    )
+    const user = userEvent.setup()
+
+    renderPage()
+    await screen.findByText('neo@example.com')
+    await user.click(
+      screen.getByRole('button', { name: '打开 Neo 的用户操作菜单' }),
+    )
+    await user.click(await screen.findByRole('menuitem', { name: '删除账户' }))
+    const confirmation = await screen.findByRole('alertdialog')
+    await user.click(within(confirmation).getByRole('button', { name: '删除' }))
+
+    await waitFor(() =>
+      expect(toast.info).toHaveBeenCalledWith('服务暂不可用，请稍后重试。'),
+    )
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+    expect(toast.success).not.toHaveBeenCalled()
+  })
+
+  it('selects only regular users and supports bulk status changes', async () => {
+    vi.mocked(listAdminUsers).mockResolvedValue(listResponse())
+    vi.mocked(bulkUpdateAdminUserStatus).mockResolvedValue({
+      data: { updatedCount: 1 },
+    })
+    const user = userEvent.setup()
+
+    renderPage()
+    await screen.findByText('neo@example.com')
+
+    expect(screen.getByRole('checkbox', { name: '选择 Admin' })).toBeDisabled()
+    expect(screen.getByRole('checkbox', { name: '选择 Neo' })).toBeEnabled()
+
+    await user.click(screen.getByRole('checkbox', { name: '选择全部用户' }))
+
+    expect(
+      screen.getByRole('checkbox', { name: '选择 Admin' }),
+    ).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: '选择 Neo' })).toBeChecked()
+    expect(
+      screen.getByRole('toolbar', { name: '已选择 1 个用户，可执行操作' }),
+    ).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '修改状态' }))
+    await user.click(await screen.findByRole('menuitem', { name: '封禁账号' }))
+
+    const confirmation = await screen.findByRole('alertdialog')
+    expect(
+      within(confirmation).getByRole('heading', { name: '修改用户状态' }),
+    ).toBeInTheDocument()
+    expect(
+      within(confirmation).getByText(
+        '确定封禁所选的 1 个用户吗？这些用户的全部会话将被撤销，且无法继续登录。',
+      ),
+    ).toBeInTheDocument()
+    await user.click(
+      within(confirmation).getByRole('button', { name: '封禁账号' }),
+    )
+
+    await waitFor(() =>
+      expect(bulkUpdateAdminUserStatus).toHaveBeenCalledWith({
+        ids: [regularUser.id],
+        status: 'banned',
+      }),
+    )
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith(
+        '已更新 1 个用户的状态为封禁。',
+      ),
+    )
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('toolbar', { name: /已选择/ }),
+      ).not.toBeInTheDocument(),
+    )
+    expect(screen.getByRole('checkbox', { name: '选择 Neo' })).not.toBeChecked()
+  })
+
+  it('supports bulk deleting selected regular users', async () => {
+    vi.mocked(listAdminUsers).mockResolvedValue(listResponse())
+    vi.mocked(bulkDeleteAdminUsers).mockResolvedValue({
+      data: { deletedCount: 1 },
+    })
+    const user = userEvent.setup()
+
+    renderPage()
+    await screen.findByText('neo@example.com')
+    await user.click(screen.getByRole('checkbox', { name: '选择 Neo' }))
+    await user.click(screen.getByRole('button', { name: '删除' }))
+
+    const confirmation = await screen.findByRole('alertdialog')
+    expect(
+      within(confirmation).getByRole('heading', { name: '删除用户' }),
+    ).toBeInTheDocument()
+    expect(
+      within(confirmation).getByText(
+        '确定删除所选的 1 个用户吗？这些用户的全部会话将被删除，且此操作不可恢复。',
+      ),
+    ).toBeInTheDocument()
+    await user.click(within(confirmation).getByRole('button', { name: '删除' }))
+
+    await waitFor(() =>
+      expect(bulkDeleteAdminUsers).toHaveBeenCalledWith({
+        ids: [regularUser.id],
+      }),
+    )
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith('已删除 1 个用户。'),
+    )
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('toolbar', { name: /已选择/ }),
+      ).not.toBeInTheDocument(),
+    )
   })
 
   it('renders in English and updates when the locale changes', async () => {

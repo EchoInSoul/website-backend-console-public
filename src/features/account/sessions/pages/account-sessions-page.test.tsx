@@ -376,7 +376,7 @@ describe('AccountSessionsPage', () => {
     )
 
     expect(
-      screen.getByRole('toolbar', { name: '已选择 1 个会话，可执行批量操作' }),
+      screen.getByRole('toolbar', { name: '已选择 1 个会话，可执行操作' }),
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '撤销会话' })).toBeEnabled()
 
@@ -405,7 +405,7 @@ describe('AccountSessionsPage', () => {
     )
 
     expect(
-      screen.getByRole('toolbar', { name: '已选择 1 个会话，可执行批量操作' }),
+      screen.getByRole('toolbar', { name: '已选择 1 个会话，可执行操作' }),
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '撤销会话' })).toBeDisabled()
   })
@@ -432,7 +432,7 @@ describe('AccountSessionsPage', () => {
       screen.getByRole('checkbox', { name: '选择 iPhone 15' }),
     ).toBeChecked()
     expect(
-      screen.getByRole('toolbar', { name: '已选择 2 个会话，可执行批量操作' }),
+      screen.getByRole('toolbar', { name: '已选择 2 个会话，可执行操作' }),
     ).toBeInTheDocument()
 
     await userEventInstance.click(

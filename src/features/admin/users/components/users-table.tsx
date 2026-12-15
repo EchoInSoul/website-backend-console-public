@@ -1,9 +1,22 @@
 import { useState } from 'react'
-import { Ban, Check, CircleOff, Eye, KeyRound, Pencil } from 'lucide-react'
+import {
+  Ban,
+  Check,
+  ChevronDown,
+  CircleOff,
+  Eye,
+  KeyRound,
+  Pencil,
+  RefreshCw,
+  Trash2,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { Button } from '#/components/ui/button'
+import { Checkbox } from '#/components/ui/checkbox'
 import {
   DataTable,
   DataTableBody,
+  DataTableBulkActions,
   DataTableCell,
   DataTableHeader,
   DataTableHeaderRow,
@@ -14,9 +27,12 @@ import {
   DataTableViewOptions,
 } from '#/components/ui/data-table'
 import {
+  DropdownMenu,
+  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
 import {
   TableToolbar,
@@ -30,6 +46,8 @@ import {
   getUserDisplayName,
 } from '../lib/user-display'
 import { UserAvatar } from './user-avatar'
+import { UserBulkDeleteDialog } from './user-bulk-delete-dialog'
+import { UserBulkStatusDialog } from './user-bulk-status-dialog'
 import type {
   User,
   UserListResponseData,
@@ -38,10 +56,12 @@ import type {
 
 type UsersTableProps = {
   readonly data: UserListResponseData
+  readonly selectionKey: string
   readonly onViewUser: (user: User) => void
   readonly onEditUser: (user: User) => void
   readonly onResetPassword: (user: User) => void
   readonly onChangeStatus: (user: User, status: UserStatus) => void
+  readonly onDeleteUser: (user: User) => void
   readonly onPageChange: (page: number) => void
 }
 
@@ -69,10 +89,12 @@ const STATUS_ACTIONS: readonly {
 
 export function UsersTable({
   data,
+  selectionKey,
   onViewUser,
   onEditUser,
   onResetPassword,
   onChangeStatus,
+  onDeleteUser,
   onPageChange,
 }: UsersTableProps) {
   const { t } = useTranslation()
@@ -81,6 +103,27 @@ export function UsersTable({
   const [columnVisibility, setColumnVisibility] = useState({
     updatedAt: false,
   })
+  const [selection, setSelection] = useState<{
+    key: string
+    ids: Set<string>
+  }>(() => ({ key: selectionKey, ids: new Set() }))
+  const [bulkStatusTarget, setBulkStatusTarget] = useState<{
+    readonly status: UserStatus
+    readonly ids: readonly string[]
+  } | null>(null)
+  const [bulkDeleteTarget, setBulkDeleteTarget] = useState<{
+    readonly ids: readonly string[]
+  } | null>(null)
+  const selectedIds =
+    selection.key === selectionKey ? selection.ids : new Set<string>()
+  const selectableUsers = data.items.filter((user) => user.role === 'user')
+  const selectedUsers = selectableUsers.filter((user) =>
+    selectedIds.has(user.id),
+  )
+  const allSelected =
+    selectableUsers.length > 0 &&
+    selectedUsers.length === selectableUsers.length
+  const someSelected = selectedUsers.length > 0 && !allSelected
   const visibleColumnOptions = [
     {
       id: 'updatedAt',
@@ -89,8 +132,56 @@ export function UsersTable({
       canHide: true,
     },
   ]
-  const emptyColSpan = 6 + Number(columnVisibility.updatedAt)
+  const emptyColSpan = 7 + Number(columnVisibility.updatedAt)
   const hasUsers = data.total > 0 && data.items.length > 0
+
+  function updateSelection(updater: (ids: Set<string>) => void) {
+    setSelection((previous) => {
+      const next = new Set(previous.key === selectionKey ? previous.ids : [])
+      updater(next)
+      return { key: selectionKey, ids: next }
+    })
+  }
+
+  function handleToggleAll(checked: boolean) {
+    updateSelection((ids) => {
+      if (checked) {
+        selectableUsers.forEach((user) => ids.add(user.id))
+      } else {
+        ids.clear()
+      }
+    })
+  }
+
+  function handleToggleRow(userId: string, checked: boolean) {
+    updateSelection((ids) => {
+      if (checked) {
+        ids.add(userId)
+      } else {
+        ids.delete(userId)
+      }
+    })
+  }
+
+  function clearSelection() {
+    setSelection({ key: selectionKey, ids: new Set() })
+  }
+
+  function openBulkStatus(status: UserStatus) {
+    const ids = selectedUsers.map((user) => user.id)
+
+    if (ids.length > 0) {
+      setBulkStatusTarget({ status, ids })
+    }
+  }
+
+  function openBulkDelete() {
+    const ids = selectedUsers.map((user) => user.id)
+
+    if (ids.length > 0) {
+      setBulkDeleteTarget({ ids })
+    }
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -111,6 +202,16 @@ export function UsersTable({
       <DataTable tableClassName="min-w-[960px]">
         <DataTableHeader>
           <DataTableHeaderRow>
+            <DataTableHead className="w-10">
+              <Checkbox
+                checked={
+                  allSelected ? true : someSelected ? 'indeterminate' : false
+                }
+                onCheckedChange={(checked) => handleToggleAll(checked === true)}
+                aria-label={t('admin.users.selectAll')}
+                disabled={selectableUsers.length === 0}
+              />
+            </DataTableHead>
             <DataTableHead>{t('admin.users.columns.user')}</DataTableHead>
             <DataTableHead>{t('admin.users.columns.email')}</DataTableHead>
             <DataTableHead>{t('admin.users.columns.role')}</DataTableHead>
@@ -141,9 +242,22 @@ export function UsersTable({
           ) : (
             data.items.map((user) => {
               const displayName = getUserDisplayName(user)
+              const isSelectable = user.role === 'user'
 
               return (
                 <DataTableRow key={user.id}>
+                  <DataTableCell className="w-10">
+                    <Checkbox
+                      checked={isSelectable ? selectedIds.has(user.id) : false}
+                      onCheckedChange={(checked) =>
+                        handleToggleRow(user.id, checked === true)
+                      }
+                      aria-label={t('admin.users.selectRow', {
+                        name: displayName,
+                      })}
+                      disabled={!isSelectable}
+                    />
+                  </DataTableCell>
                   <DataTableCell>
                     <div className="flex min-w-0 items-center gap-2">
                       <UserAvatar
@@ -224,6 +338,14 @@ export function UsersTable({
                               </DropdownMenuItem>
                             )
                           })}
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            variant="destructive"
+                            onSelect={() => onDeleteUser(user)}
+                          >
+                            <Trash2 className="size-4" />
+                            {t('admin.users.actions.delete')}
+                          </DropdownMenuItem>
                         </>
                       ) : null}
                     </DataTableRowActions>
@@ -248,6 +370,69 @@ export function UsersTable({
           })}
         />
       ) : null}
+
+      <DataTableBulkActions
+        selectedCount={selectedUsers.length}
+        onClearSelection={clearSelection}
+        entityName={t('admin.users.bulk.entityName')}
+      >
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button type="button" variant="outline" size="sm">
+              <RefreshCw className="size-4" />
+              {t('admin.users.bulk.status')}
+              <ChevronDown className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {STATUS_ACTIONS.map((action) => {
+              const StatusIcon = action.icon
+
+              return (
+                <DropdownMenuItem
+                  key={action.status}
+                  onSelect={() => openBulkStatus(action.status)}
+                >
+                  <StatusIcon className="size-4" />
+                  {t(action.labelKey)}
+                </DropdownMenuItem>
+              )
+            })}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <Button
+          type="button"
+          variant="destructive"
+          size="sm"
+          onClick={openBulkDelete}
+        >
+          <Trash2 className="size-4" />
+          {t('admin.users.bulk.delete')}
+        </Button>
+      </DataTableBulkActions>
+
+      <UserBulkStatusDialog
+        open={bulkStatusTarget !== null}
+        ids={bulkStatusTarget?.ids ?? []}
+        status={bulkStatusTarget?.status ?? 'active'}
+        onOpenChange={(open) => {
+          if (!open) {
+            setBulkStatusTarget(null)
+          }
+        }}
+        onCompleted={clearSelection}
+      />
+
+      <UserBulkDeleteDialog
+        open={bulkDeleteTarget !== null}
+        ids={bulkDeleteTarget?.ids ?? []}
+        onOpenChange={(open) => {
+          if (!open) {
+            setBulkDeleteTarget(null)
+          }
+        }}
+        onCompleted={clearSelection}
+      />
     </div>
   )
 }
