@@ -1,13 +1,3 @@
-export {
-  DataTable,
-  DataTableBody,
-  DataTableCell,
-  DataTableHead,
-  DataTableHeader,
-  DataTableHeaderRow,
-  DataTableRow,
-} from './data-table'
-export type { DataTableHeadSortDirection } from './data-table'
 export { DataTablePagination } from './data-table-pagination'
 export type { DataTablePaginationLabels } from './data-table-pagination'
 export { DataTableRowActions } from './data-table-row-actions'

@@ -449,6 +449,80 @@ describe('TanStackDataTable', () => {
     ).toEqual(['Linus', 'Ada'])
   })
 
+  it('maps active, inactive and non-sortable columns to aria-sort', () => {
+    const columns: TanStackDataTableColumn<Person>[] = [
+      {
+        id: 'name',
+        header: 'Name',
+        label: 'Name',
+        enableHiding: false,
+        sortable: true,
+        cell: (person) => person.name,
+      },
+      {
+        id: 'email',
+        header: 'Email',
+        label: 'Email',
+        enableHiding: false,
+        sortable: true,
+        cell: (person) => person.email,
+      },
+      {
+        id: 'role',
+        header: 'Role',
+        label: 'Role',
+        enableHiding: false,
+        cell: (person) => person.role,
+      },
+    ]
+
+    const renderSortedTable = (sortBy: string, sortOrder: 'asc' | 'desc') => (
+      <TanStackDataTable
+        data={people}
+        columns={columns}
+        getRowId={(person) => person.id}
+        emptyText="No people"
+        pagination={{
+          page: 1,
+          pageSize: 20,
+          pageCount: 1,
+          total: people.length,
+          onPageChange: vi.fn(),
+        }}
+        sorting={{
+          sortBy,
+          sortOrder,
+          onSortChange: vi.fn(),
+        }}
+      />
+    )
+
+    const { rerender } = render(renderSortedTable('name', 'asc'))
+
+    expect(screen.getByRole('columnheader', { name: 'Name' })).toHaveAttribute(
+      'aria-sort',
+      'ascending',
+    )
+    expect(screen.getByRole('columnheader', { name: 'Email' })).toHaveAttribute(
+      'aria-sort',
+      'none',
+    )
+    expect(
+      screen.getByRole('columnheader', { name: 'Role' }),
+    ).not.toHaveAttribute('aria-sort')
+
+    rerender(renderSortedTable('email', 'desc'))
+
+    expect(screen.getByRole('columnheader', { name: 'Name' })).toHaveAttribute(
+      'aria-sort',
+      'none',
+    )
+    expect(screen.getByRole('columnheader', { name: 'Email' })).toHaveAttribute(
+      'aria-sort',
+      'descending',
+    )
+  })
+
   it('renders the selected users in the bulk action slot', async () => {
     const user = userEvent.setup()
 

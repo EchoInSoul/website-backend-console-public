@@ -2,19 +2,18 @@ import { useCallback, useMemo, useState } from 'react'
 import { useTable } from '@tanstack/react-table'
 import { Checkbox } from '#/components/ui/checkbox'
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '#/components/ui/table'
+import {
   TableToolbar,
   TableToolbarActions,
 } from '#/components/ui/table-toolbar'
 import { cn } from '#/lib/utils'
-import {
-  DataTable,
-  DataTableBody,
-  DataTableCell,
-  DataTableHead,
-  DataTableHeader,
-  DataTableHeaderRow,
-  DataTableRow,
-} from './data-table'
 import { DataTableBulkActions } from './data-table-bulk-actions'
 import { DataTableColumnHeader } from './data-table-column-header'
 import { DataTablePagination } from './data-table-pagination'
@@ -55,6 +54,22 @@ function getColumnLabel<TData>(column: TanStackDataTableColumn<TData>) {
   }
 
   return typeof column.header === 'string' ? column.header : column.id
+}
+
+function getAriaSort(sortDirection: 'asc' | 'desc' | false | undefined) {
+  if (sortDirection === 'asc') {
+    return 'ascending'
+  }
+
+  if (sortDirection === 'desc') {
+    return 'descending'
+  }
+
+  if (sortDirection === false) {
+    return 'none'
+  }
+
+  return undefined
 }
 
 function createSelectionColumn<TData extends RowData>(
@@ -296,88 +311,98 @@ export function TanStackDataTable<TData extends RowData>({
         </TableToolbar>
       ) : null}
 
-      <DataTable className={className} tableClassName={tableClassName}>
-        <DataTableHeader>
-          {table.getHeaderGroups().map((headerGroup) => (
-            <DataTableHeaderRow key={headerGroup.id}>
-              {headerGroup.headers.map((header) => {
-                const columnStyle = columnStyles.get(header.column.id)
-                const isSortable = columnStyle?.sortable === true
-                const sortDirection =
-                  sorting && isSortable && sorting.sortBy === header.column.id
-                    ? sorting.sortOrder
-                    : false
-
-                return (
-                  <DataTableHead
-                    key={header.id}
-                    colSpan={header.colSpan}
-                    sortDirection={isSortable ? sortDirection : undefined}
-                    className={cn(
-                      header.column.id === SELECTION_COLUMN_ID && 'w-10',
-                      columnStyle?.headClassName,
-                    )}
-                  >
-                    {header.isPlaceholder ? null : sorting && isSortable ? (
-                      <DataTableColumnHeader
-                        title={
-                          columnLabels.get(header.column.id) ?? header.column.id
-                        }
-                        sortDirection={sortDirection}
-                        onSort={(direction) => {
-                          if (
-                            sorting.sortBy === header.column.id &&
-                            sorting.sortOrder === direction
-                          ) {
-                            return
-                          }
-
-                          sorting.onSortChange(header.column.id, direction)
-                        }}
-                        onResetSorting={sorting.onResetSorting}
-                      />
-                    ) : (
-                      <table.FlexRender header={header} />
-                    )}
-                  </DataTableHead>
-                )
-              })}
-            </DataTableHeaderRow>
-          ))}
-        </DataTableHeader>
-        <DataTableBody>
-          {rows.length === 0 ? (
-            <DataTableRow>
-              <DataTableCell
-                colSpan={visibleColumnCount}
-                className="h-24 text-center text-muted-foreground"
-              >
-                {emptyText}
-              </DataTableCell>
-            </DataTableRow>
-          ) : (
-            rows.map((row) => (
-              <DataTableRow key={row.id}>
-                {row.getVisibleCells().map((cell) => {
-                  const columnStyle = columnStyles.get(cell.column.id)
+      <div
+        data-slot="data-table"
+        className={cn('overflow-hidden rounded-md border', className)}
+      >
+        <Table className={tableClassName}>
+          <TableHeader>
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow key={headerGroup.id} className="group/row">
+                {headerGroup.headers.map((header) => {
+                  const columnStyle = columnStyles.get(header.column.id)
+                  const isSortable = columnStyle?.sortable === true
+                  const sortDirection =
+                    sorting && isSortable && sorting.sortBy === header.column.id
+                      ? sorting.sortOrder
+                      : false
 
                   return (
-                    <DataTableCell
-                      key={cell.id}
+                    <TableHead
+                      key={header.id}
+                      colSpan={header.colSpan}
+                      aria-sort={
+                        isSortable ? getAriaSort(sortDirection) : undefined
+                      }
                       className={cn(
-                        cell.column.id === SELECTION_COLUMN_ID && 'w-10',
-                        columnStyle?.cellClassName,
+                        'bg-background px-3 group-hover/row:bg-muted',
+                        header.column.id === SELECTION_COLUMN_ID && 'w-10',
+                        columnStyle?.headClassName,
                       )}
                     >
-                      <table.FlexRender cell={cell} />
-                    </DataTableCell>
+                      {header.isPlaceholder ? null : sorting && isSortable ? (
+                        <DataTableColumnHeader
+                          title={
+                            columnLabels.get(header.column.id) ??
+                            header.column.id
+                          }
+                          sortDirection={sortDirection}
+                          onSort={(direction) => {
+                            if (
+                              sorting.sortBy === header.column.id &&
+                              sorting.sortOrder === direction
+                            ) {
+                              return
+                            }
+
+                            sorting.onSortChange(header.column.id, direction)
+                          }}
+                          onResetSorting={sorting.onResetSorting}
+                        />
+                      ) : (
+                        <table.FlexRender header={header} />
+                      )}
+                    </TableHead>
                   )
                 })}
-              </DataTableRow>
-            ))
-          )}
-        </DataTableBody>
-      </DataTable>
+              </TableRow>
+            ))}
+          </TableHeader>
+          <TableBody>
+            {rows.length === 0 ? (
+              <TableRow className="group/row h-11">
+                <TableCell
+                  colSpan={visibleColumnCount}
+                  className="bg-background px-3 py-1.5 h-24 text-center text-muted-foreground group-hover/row:bg-muted"
+                >
+                  {emptyText}
+                </TableCell>
+              </TableRow>
+            ) : (
+              rows.map((row) => (
+                <TableRow key={row.id} className="group/row h-11">
+                  {row.getVisibleCells().map((cell) => {
+                    const columnStyle = columnStyles.get(cell.column.id)
+
+                    return (
+                      <TableCell
+                        key={cell.id}
+                        className={cn(
+                          'bg-background px-3 py-1.5 group-hover/row:bg-muted',
+                          cell.column.id === SELECTION_COLUMN_ID && 'w-10',
+                          columnStyle?.cellClassName,
+                        )}
+                      >
+                        <table.FlexRender cell={cell} />
+                      </TableCell>
+                    )
+                  })}
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
 
       {pagination && pagination.total > 0 && data.length > 0 ? (
         <DataTablePagination
