@@ -276,9 +276,6 @@
         "saved": "Nickname saved."
       },
       "actions": {
-        "edit": "Edit",
-        "save": "Save",
-        "saving": "Saving…",
         "changeAvatar": "Change avatar",
         "selectAvatarFile": "Select avatar file",
         "removeAvatar": "Remove avatar",
@@ -383,12 +380,7 @@
   },
   "form": {
     "unsavedChanges": {
-      "message": "You have unsaved changes",
-      "discard": "Discard changes",
-      "save": "Save changes",
-      "saving": "Saving...",
-      "discardTitle": "Discard changes?",
-      "discardDescription": "Your unsaved changes will be lost. Are you sure you want to discard them?"
+      "save": "Save changes"
     }
   }
 }
