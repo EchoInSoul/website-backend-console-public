@@ -44,6 +44,21 @@ describe('AccountSecurityPage', () => {
       screen.getByRole('heading', { level: 2, name: '账户凭据' }),
     ).toBeInTheDocument()
     expect(
+      screen.getByRole('heading', { level: 1, name: '账户安全' }),
+    ).toHaveClass('select-none')
+    expect(
+      screen.getByRole('heading', { level: 2, name: '账户凭据' }),
+    ).toHaveClass('select-none')
+    expect(
+      document.querySelector('[data-slot="settings-page-header-layout"]'),
+    ).toBeNull()
+    expect(
+      screen
+        .getByRole('heading', { level: 1, name: '账户安全' })
+        .closest('header'),
+    ).toHaveClass('mb-8')
+    expect(document.querySelector('section')).not.toHaveClass('mt-8')
+    expect(
       screen.queryByText('管理当前账户使用的邮箱地址和登录密码。'),
     ).not.toBeInTheDocument()
 

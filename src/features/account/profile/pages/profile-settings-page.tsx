@@ -72,7 +72,7 @@ export function ProfileSettingsPage() {
   return (
     <div className="mx-auto w-full max-w-[1120px] px-4 py-6">
       <SettingsPageHeader
-        className="[&>h1]:sr-only"
+        titleSrOnly
         title={t('account.profile.title')}
         left={
           <SettingsPageHeaderLeft

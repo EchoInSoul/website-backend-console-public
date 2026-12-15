@@ -258,9 +258,16 @@ describe('ProfileSettingsPage', () => {
     expect(within(card).getByText('管理员')).toBeInTheDocument()
     expect(within(card).getByText('2023年11月3日 16:26')).toBeInTheDocument()
     expect(
-      screen.getByRole('heading', { level: 2, name: '个人资料' })
-        .firstElementChild,
-    ).toHaveClass('select-none')
+      screen.getByRole('heading', { level: 1, name: '个人资料' }),
+    ).toHaveClass('sr-only')
+    expect(
+      screen.getByRole('heading', { level: 2, name: '个人资料' }),
+    ).toHaveClass('select-none', 'font-medium')
+    expect(
+      screen
+        .getByRole('heading', { level: 1, name: '个人资料' })
+        .closest('header'),
+    ).toHaveClass('mb-14')
     expect(within(card).getByText('昵称')).toBeInTheDocument()
     expect(within(card).getByText('用户名')).toBeInTheDocument()
     expect(within(card).getByText('头像')).toBeInTheDocument()

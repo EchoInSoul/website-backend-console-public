@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Button } from '#/components/ui/button'
+import { SettingsPageHeader } from '#/components/ui/settings'
 import { currentUserQueryOptions } from '#/features/auth'
 import { normalizeApiError } from '#/integrations/api/api-error'
 import { getSessionsErrorMessageKey } from '../lib/session-errors'
@@ -182,15 +183,11 @@ export function AccountSessionsPage({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-6 sm:gap-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">
-          {t('account.sessions.title')}
-        </h1>
-        <p className="text-muted-foreground">
-          {t('account.sessions.description')}
-        </p>
-      </div>
+    <div className="mx-auto flex w-full max-w-7xl flex-col px-4 py-6">
+      <SettingsPageHeader
+        title={t('account.sessions.title')}
+        description={t('account.sessions.description')}
+      />
 
       {content}
     </div>

@@ -20,12 +20,9 @@ export function AccountSecurityPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1120px] px-4 py-6">
-      <SettingsPageHeader title="账户安全" left={null} />
+      <SettingsPageHeader title="账户安全" />
 
-      <SettingsGroup
-        className="mt-14"
-        title={<span className="text-lg font-medium">账户凭据</span>}
-      >
+      <SettingsGroup title="账户凭据">
         <SettingsCard>
           <SettingsCardContent>
             <SettingsRow>

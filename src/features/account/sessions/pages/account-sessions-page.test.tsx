@@ -207,7 +207,15 @@ describe('AccountSessionsPage', () => {
 
     expect(
       screen.getByRole('heading', { level: 1, name: '会话管理' }),
-    ).toBeInTheDocument()
+    ).toHaveClass('select-none')
+    expect(
+      screen
+        .getByRole('heading', { level: 1, name: '会话管理' })
+        .closest('header'),
+    ).toHaveClass('mb-8')
+    expect(
+      screen.getByRole('heading', { level: 1, name: '会话管理' }).parentElement,
+    ).toHaveClass('space-y-1')
     expect(
       screen.getByText('查看并管理已登录此账户的设备。'),
     ).toBeInTheDocument()

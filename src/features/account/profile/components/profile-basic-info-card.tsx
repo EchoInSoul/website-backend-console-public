@@ -273,14 +273,7 @@ export function ProfileBasicInfoCard({
 
   return (
     <>
-      <SettingsGroup
-        className="mt-14"
-        title={
-          <span className="text-lg font-medium select-none">
-            {t('account.profile.title')}
-          </span>
-        }
-      >
+      <SettingsGroup title={t('account.profile.title')}>
         <SettingsCard collapsible defaultOpen>
           <SettingsCardHeader>
             <SettingsCardHeading>
