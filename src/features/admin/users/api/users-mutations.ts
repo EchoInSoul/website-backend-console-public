@@ -8,7 +8,6 @@ import {
   deleteAdminUserAvatar,
   resetAdminUserPassword,
   updateAdminUserProfile,
-  updateAdminUserRole,
   updateAdminUserStatus,
   uploadAdminUserAvatar,
 } from '#/integrations/api/generated/admin/admin'
@@ -21,7 +20,6 @@ import type {
   UpdateAdminUserProfileBody,
   UpdateAdminUserStatusBodyStatus,
   User,
-  UserRole,
 } from '#/integrations/api/generated/model'
 
 function invalidateUsersLists(queryClient: QueryClient) {
@@ -149,30 +147,6 @@ export function useDeleteAdminUserMutation() {
     },
     onError: async (error, userId) => {
       await invalidateWhenUserNotFound(queryClient, error, userId)
-    },
-  })
-}
-
-export function useUpdateAdminUserRoleMutation() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: async ({
-      userId,
-      role,
-    }: {
-      userId: string
-      role: UserRole
-    }): Promise<User> => {
-      const response = await updateAdminUserRole(userId, { role })
-
-      return response.data
-    },
-    onSuccess: async (_user, variables) => {
-      await invalidateAdminUserQueries(queryClient, variables.userId)
-    },
-    onError: async (error, variables) => {
-      await invalidateWhenUserNotFound(queryClient, error, variables.userId)
     },
   })
 }

@@ -25,12 +25,7 @@ import {
 import { Spinner } from '#/components/ui/spinner'
 import { normalizeApiError } from '#/integrations/api/api-error'
 import { useCreateAdminUserMutation } from '../api/users-mutations'
-import {
-  getRoleLabelKey,
-  getStatusLabelKey,
-  USER_ROLE_OPTIONS,
-  USER_STATUS_OPTIONS,
-} from '../lib/user-display'
+import { getStatusLabelKey, USER_STATUS_OPTIONS } from '../lib/user-display'
 import {
   getUsersErrorMessageKey,
   getValidationErrorFieldKeys,
@@ -59,7 +54,6 @@ export function UserCreateDialog({
       email: '',
       nickname: '',
       password: '',
-      role: 'user',
       status: 'active',
     },
   })
@@ -96,7 +90,6 @@ export function UserCreateDialog({
         email: values.email.trim(),
         nickname: values.nickname,
         password: values.password,
-        role: values.role,
         status: values.status,
       })
       toast.success(t('admin.users.create.success'))
@@ -123,7 +116,6 @@ export function UserCreateDialog({
         'email',
         'nickname',
         'password',
-        'role',
         'status',
       ])
 
@@ -244,57 +236,30 @@ export function UserCreateDialog({
             )}
           />
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FormField
-              control={form.control}
-              name="role"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('admin.users.form.role')}</FormLabel>
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <FormControl>
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {USER_ROLE_OPTIONS.map((role) => (
-                        <SelectItem key={role} value={role}>
-                          {t(getRoleLabelKey(role))}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="status"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('admin.users.form.status')}</FormLabel>
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <FormControl>
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {USER_STATUS_OPTIONS.map((status) => (
-                        <SelectItem key={status} value={status}>
-                          {t(getStatusLabelKey(status))}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
+          <FormField
+            control={form.control}
+            name="status"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t('admin.users.form.status')}</FormLabel>
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <FormControl>
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {USER_STATUS_OPTIONS.map((status) => (
+                      <SelectItem key={status} value={status}>
+                        {t(getStatusLabelKey(status))}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
         </form>
       </Form>
     </DialogFrame>

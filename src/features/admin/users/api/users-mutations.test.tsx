@@ -9,7 +9,6 @@ import {
   deleteAdminUserAvatar,
   resetAdminUserPassword,
   updateAdminUserProfile,
-  updateAdminUserRole,
   updateAdminUserStatus,
   uploadAdminUserAvatar,
 } from '#/integrations/api/generated/admin/admin'
@@ -22,7 +21,6 @@ import {
   useDeleteAdminUserMutation,
   useResetAdminUserPasswordMutation,
   useUpdateAdminUserProfileMutation,
-  useUpdateAdminUserRoleMutation,
   useUpdateAdminUserStatusMutation,
   useUploadAdminUserAvatarMutation,
 } from './users-mutations'
@@ -37,7 +35,6 @@ vi.mock('#/integrations/api/generated/admin/admin', () => ({
   deleteAdminUserAvatar: vi.fn(),
   resetAdminUserPassword: vi.fn(),
   updateAdminUserProfile: vi.fn(),
-  updateAdminUserRole: vi.fn(),
   updateAdminUserStatus: vi.fn(),
   uploadAdminUserAvatar: vi.fn(),
 }))
@@ -89,7 +86,7 @@ describe('admin user mutations', () => {
     vi.clearAllMocks()
   })
 
-  it('creates a user with selected role and status and invalidates lists', async () => {
+  it('creates a user with selected status and invalidates lists', async () => {
     vi.mocked(createAdminUser).mockResolvedValue(dataResponse)
     const { queryClient, Wrapper } = createWrapper()
     const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
@@ -100,7 +97,6 @@ describe('admin user mutations', () => {
       email: 'neo@example.com',
       nickname: 'Neo',
       password: 'Abcdefg!',
-      role: 'admin',
       status: 'disabled',
     } as const
 
@@ -202,34 +198,6 @@ describe('admin user mutations', () => {
     })
     expect(resetAdminUserPassword).toHaveBeenCalledWith(user.id, {
       newPassword: 'Abcdefg!',
-    })
-    expect(invalidateSpy).toHaveBeenCalledWith({
-      queryKey: adminUsersKeys.detail(user.id),
-    })
-    expect(invalidateSpy).toHaveBeenCalledWith({
-      queryKey: adminUsersKeys.lists(),
-    })
-  })
-
-  it('updates role and invalidates detail and list queries', async () => {
-    vi.mocked(updateAdminUserRole).mockResolvedValue({
-      data: { ...user, role: 'admin' },
-    })
-    const { queryClient, Wrapper } = createWrapper()
-    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
-    const { result } = renderHook(() => useUpdateAdminUserRoleMutation(), {
-      wrapper: Wrapper,
-    })
-
-    await act(async () => {
-      await result.current.mutateAsync({
-        userId: user.id,
-        role: 'admin',
-      })
-    })
-
-    expect(updateAdminUserRole).toHaveBeenCalledWith(user.id, {
-      role: 'admin',
     })
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: adminUsersKeys.detail(user.id),

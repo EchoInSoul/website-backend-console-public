@@ -1,10 +1,7 @@
 import { z } from 'zod'
 import { createPasswordSchema } from '#/lib/validation/password'
 import { createUserNicknameSchema } from '#/lib/validation/user-nickname'
-import {
-  CreateAdminUserBodyRole,
-  CreateAdminUserBodyStatus,
-} from '#/integrations/api/generated/model'
+import { CreateAdminUserBodyStatus } from '#/integrations/api/generated/model'
 import type { TFunction } from 'i18next'
 import type { UpdateAdminUserProfileBody } from '#/integrations/api/generated/model'
 
@@ -43,9 +40,6 @@ export function createAdminUserSchema(t: TFunction) {
     email: createEmailSchema(t),
     nickname: createNicknameSchema(t),
     password: createNewPasswordSchema(t),
-    role: z.enum(CreateAdminUserBodyRole, {
-      error: t('admin.users.form.roleInvalid'),
-    }),
     status: z.enum(CreateAdminUserBodyStatus, {
       error: t('admin.users.form.statusInvalid'),
     }),
@@ -54,18 +48,6 @@ export function createAdminUserSchema(t: TFunction) {
 
 export type CreateAdminUserFormValues = z.infer<
   ReturnType<typeof createAdminUserSchema>
->
-
-export function createUpdateAdminUserRoleSchema(t: TFunction) {
-  return z.object({
-    role: z.enum(CreateAdminUserBodyRole, {
-      error: t('admin.users.form.roleInvalid'),
-    }),
-  })
-}
-
-export type UpdateAdminUserRoleFormValues = z.infer<
-  ReturnType<typeof createUpdateAdminUserRoleSchema>
 >
 
 export function createUpdateAdminUserStatusSchema(t: TFunction) {

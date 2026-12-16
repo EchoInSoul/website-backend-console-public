@@ -112,7 +112,9 @@ export function UserDetailSheet({
               </p>
             </div>
           </div>
-          {currentUserId !== undefined && user.id !== currentUserId ? (
+          {currentUserId !== undefined &&
+          user.id !== currentUserId &&
+          user.role === 'user' ? (
             <UserAvatarActions
               userId={user.id}
               hasAvatar={user.avatar !== null}

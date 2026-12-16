@@ -105,10 +105,10 @@ openapi/
 
 - 来源：`http://localhost:3001/api/v1/openapi.json`
 - 获取日期：2026-12-16
-- 后端基线：`5a4abde` 之后的头像业务收口变更（工作区同步）
+- 后端基线：`b4b1666` 之后的管理员权限边界与 Session 管理接口精简变更（工作区同步）
 - 契约版本：OpenAPI 3.1.0 / `info.version` 1.0.0
-- 统计：31 paths / 42 operations
-- SHA256：`f0f6c3fffe6f29b84b02cd4ef4376b6ed80889859c61d45b00590c5be7260811`
+- 统计：26 paths / 36 operations
+- SHA256：`6f8b71f92e180d14909721587b255443f9317d7f66dbb984fddbddb0bc2098ba`
 
 后续更新必须从后端正式契约同步，并同步更新来源、日期与校验记录；不得在前端手工编辑快照来掩盖后端问题。
 

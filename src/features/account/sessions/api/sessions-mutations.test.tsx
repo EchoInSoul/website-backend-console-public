@@ -2,7 +2,6 @@ import { act, renderHook } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { accountKeys } from '#/integrations/account/account-keys'
-import { bulkDeleteAdminSessions } from '#/integrations/api/generated/admin/admin'
 import { deleteCurrentUserSession } from '#/integrations/api/generated/user/user'
 import { sessionsKeys } from './sessions-queries'
 import {
@@ -13,10 +12,6 @@ import type { ReactNode } from 'react'
 
 vi.mock('#/integrations/api/generated/user/user', () => ({
   deleteCurrentUserSession: vi.fn(),
-}))
-
-vi.mock('#/integrations/api/generated/admin/admin', () => ({
-  bulkDeleteAdminSessions: vi.fn(),
 }))
 
 function createWrapper() {
@@ -132,20 +127,23 @@ describe('session mutations', () => {
     expect(invalidateSpy).not.toHaveBeenCalled()
   })
 
-  it('bulk deletes sessions through the admin endpoint and invalidates cached queries', async () => {
-    vi.mocked(bulkDeleteAdminSessions).mockResolvedValue({
-      data: { deletedCount: 2 },
-    })
+  it('bulk deletes sessions through the current-user endpoint and invalidates cached queries', async () => {
+    vi.mocked(deleteCurrentUserSession).mockResolvedValue(undefined)
     const { queryClient, Wrapper } = createWrapper()
     const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
     const { result } = renderHook(
       () => useBulkDeleteCurrentUserSessionsMutation('user-1'),
       { wrapper: Wrapper },
     )
+    let deletedCount: number | undefined
 
-    await act(() => result.current.mutateAsync(['s1', 's2']))
+    await act(async () => {
+      deletedCount = await result.current.mutateAsync(['s1', 's2'])
+    })
 
-    expect(bulkDeleteAdminSessions).toHaveBeenCalledWith({ ids: ['s1', 's2'] })
+    expect(deletedCount).toBe(2)
+    expect(deleteCurrentUserSession).toHaveBeenNthCalledWith(1, 's1')
+    expect(deleteCurrentUserSession).toHaveBeenNthCalledWith(2, 's2')
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: sessionsKeys.lists('user-1'),
     })
@@ -154,10 +152,27 @@ describe('session mutations', () => {
     })
   })
 
-  it('does not invalidate cached queries for bulk delete without a current user', async () => {
-    vi.mocked(bulkDeleteAdminSessions).mockResolvedValue({
-      data: { deletedCount: 1 },
+  it('ignores already-deleted sessions and counts only successful deletions', async () => {
+    vi.mocked(deleteCurrentUserSession)
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(axiosError(404, 'SESSION_NOT_FOUND'))
+    const { Wrapper } = createWrapper()
+    const { result } = renderHook(
+      () => useBulkDeleteCurrentUserSessionsMutation('user-1'),
+      { wrapper: Wrapper },
+    )
+    let deletedCount: number | undefined
+
+    await act(async () => {
+      deletedCount = await result.current.mutateAsync(['s1', 's2'])
     })
+
+    expect(deletedCount).toBe(1)
+    expect(deleteCurrentUserSession).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not invalidate cached queries for bulk delete without a current user', async () => {
+    vi.mocked(deleteCurrentUserSession).mockResolvedValue(undefined)
     const { queryClient, Wrapper } = createWrapper()
     const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries')
     const { result } = renderHook(

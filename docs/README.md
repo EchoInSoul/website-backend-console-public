@@ -124,6 +124,7 @@ Stage 5.5.3 Architecture Guard 已实施：`import/no-restricted-paths` 已接�
 
 ## 7. 修订记录
 
+- 管理员权限边界与 Session 管理接口同步（2026-12-16）：同步 Backend OpenAPI 快照（26 paths / 36 operations）；Console 移除角色修改入口/API、创建用户角色字段，管理员 Session 仅保留指定用户只读查看；会话批量撤销改为调用当前用户单条会话删除接口；管理员用户写操作入口仅对普通用户启用；同步更新 Orval 生成客户端、测试、文案与契约文档。
 - 头像业务与 Console API 同步（2026-12-16）：同步 Backend 头像专用接口（`POST/DELETE /api/v1/user/me/avatar`、`POST/DELETE /api/v1/admin/users/{id}/avatar`）与 OpenAPI 快照（31 paths / 42 operations）；Console 账户资料头像改为直接上传/删除，管理员用户详情增加目标用户头像更换/移除；同步更新 Orval 生成客户端、测试、错误文案与契约文档。
 - 路由按需拆分与文档同步（2026-12-16）：拆分 Auth 认证基础入口与 Login/Register 页面入口，拆分 Users/Sessions 路由配置与页面组件入口；消除 `INEFFECTIVE_DYNAMIC_IMPORT`，首屏主包降至约 580 kB（gzip 约 185 kB）；同步更新规范、架构说明与 OpenAPI 快照统计（29 paths / 38 operations）。`pnpm check:full` 通过（75 个测试文件 / 549 个测试）。
 - TanStackDataTable 与旧 DataTable 清理（2026-12-16）：引入 TanStack Table V9，新增 `TanStackDataTable` 并迁移用户管理、会话管理表格，支持受控服务端分页/排序、行选择与列显隐；移除旧 children 组合式 `DataTable` API；用户管理支持删除账户及状态/删除批量操作。详见 [统一与迁移计划](plans/tanstack-data-table-unification-and-users-migration-plan.md) 与 [旧 API 移除计划](plans/legacy-data-table-removal-plan.md)。

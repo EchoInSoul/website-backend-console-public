@@ -21,7 +21,6 @@ import {
   listAdminUsers,
   resetAdminUserPassword,
   updateAdminUserProfile,
-  updateAdminUserRole,
   updateAdminUserStatus,
   uploadAdminUserAvatar,
 } from '#/integrations/api/generated/admin/admin'
@@ -47,7 +46,6 @@ vi.mock('#/integrations/api/generated/admin/admin', () => ({
   listAdminUsers: vi.fn(),
   resetAdminUserPassword: vi.fn(),
   updateAdminUserProfile: vi.fn(),
-  updateAdminUserRole: vi.fn(),
   updateAdminUserStatus: vi.fn(),
   uploadAdminUserAvatar: vi.fn(),
 }))
@@ -268,7 +266,6 @@ describe('UsersPage', () => {
 
     const actionNames = [
       '查看详情',
-      '更改角色',
       '编辑资料',
       '重置密码',
       '更改状态',
@@ -281,16 +278,18 @@ describe('UsersPage', () => {
         screen.getByRole('menuitem', { name: actionName }),
       ).toBeInTheDocument()
     }
-    expect(screen.getByRole('menuitem', { name: '编辑资料' })).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    )
+    expect(
+      screen.queryByRole('menuitem', { name: '更改角色' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('menuitem', { name: '查看详情' }),
+    ).not.toHaveAttribute('aria-disabled', 'true')
     for (const actionName of actionNames.filter(
-      (candidate) => candidate !== '编辑资料',
+      (candidate) => candidate !== '查看详情',
     )) {
       expect(
         screen.getByRole('menuitem', { name: actionName }),
-      ).not.toHaveAttribute('aria-disabled', 'true')
+      ).toHaveAttribute('aria-disabled', 'true')
     }
     await userEvent.setup().keyboard('{Escape}')
 
@@ -329,13 +328,7 @@ describe('UsersPage', () => {
     expect(
       screen.getByRole('menuitem', { name: '查看详情' }),
     ).not.toHaveAttribute('aria-disabled', 'true')
-    for (const name of [
-      '更改角色',
-      '编辑资料',
-      '重置密码',
-      '更改状态',
-      '删除账户',
-    ]) {
+    for (const name of ['编辑资料', '重置密码', '更改状态', '删除账户']) {
       expect(screen.getByRole('menuitem', { name })).toHaveAttribute(
         'aria-disabled',
         'true',
@@ -499,6 +492,12 @@ describe('UsersPage', () => {
     expect(sheetAvatarFallback?.querySelector('svg')).not.toBeNull()
     expect(within(sheet).getAllByText('管理员').length).toBeGreaterThan(0)
     expect(within(sheet).getAllByText('正常').length).toBeGreaterThan(0)
+    expect(
+      within(sheet).queryByRole('button', { name: '更换头像' }),
+    ).not.toBeInTheDocument()
+    expect(
+      within(sheet).queryByRole('button', { name: '移除头像' }),
+    ).not.toBeInTheDocument()
     expect(getAdminUser).toHaveBeenCalledWith(adminUser.id, {
       signal: expect.any(AbortSignal),
     })
@@ -662,7 +661,7 @@ describe('UsersPage', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('creates a user with selectable role and initial status', async () => {
+  it('creates a user with initial status', async () => {
     vi.mocked(listAdminUsers).mockResolvedValue(listResponse())
     vi.mocked(createAdminUser).mockResolvedValue(userResponse(regularUser))
     const user = userEvent.setup()
@@ -676,17 +675,15 @@ describe('UsersPage', () => {
       within(dialog).getByRole('heading', { name: '创建用户' }),
     ).toBeInTheDocument()
     expect(
-      within(dialog).getByRole('combobox', { name: '角色' }),
-    ).toHaveTextContent('普通用户')
-    expect(
       within(dialog).getByRole('combobox', { name: '初始状态' }),
     ).toHaveTextContent('正常')
+    expect(
+      within(dialog).queryByRole('combobox', { name: '角色' }),
+    ).not.toBeInTheDocument()
 
     await user.type(within(dialog).getByLabelText('邮箱'), 'new@example.com')
     await user.type(within(dialog).getByLabelText('昵称'), 'New User')
     await user.type(within(dialog).getByLabelText('密码'), 'Abcdefg!')
-    await user.click(within(dialog).getByRole('combobox', { name: '角色' }))
-    await user.click(await screen.findByRole('option', { name: '管理员' }))
     await user.click(within(dialog).getByRole('combobox', { name: '初始状态' }))
     await user.click(await screen.findByRole('option', { name: '停用' }))
 
@@ -697,7 +694,6 @@ describe('UsersPage', () => {
         email: 'new@example.com',
         nickname: 'New User',
         password: 'Abcdefg!',
-        role: 'admin',
         status: 'disabled',
       }),
     )
@@ -1060,121 +1056,6 @@ describe('UsersPage', () => {
     const dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('combobox', { name: '状态' }))
     await user.click(await screen.findByRole('option', { name: '停用' }))
-    await user.click(within(dialog).getByRole('button', { name: '确定' }))
-
-    await waitFor(() =>
-      expect(toast.info).toHaveBeenCalledWith('服务暂不可用，请稍后重试。'),
-    )
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
-    expect(toast.success).not.toHaveBeenCalled()
-  })
-
-  it('updates a regular user role through the role dialog and supports cancelling', async () => {
-    vi.mocked(listAdminUsers).mockResolvedValue(listResponse())
-    vi.mocked(updateAdminUserRole).mockResolvedValue(
-      userResponse({ ...regularUser, role: 'admin' }),
-    )
-    const user = userEvent.setup()
-
-    renderPage()
-    await screen.findByText('neo@example.com')
-    await user.click(
-      screen.getByRole('button', { name: '打开 Neo 的用户操作菜单' }),
-    )
-    await user.click(await screen.findByRole('menuitem', { name: '更改角色' }))
-
-    let dialog = await screen.findByRole('dialog')
-    expect(
-      within(dialog).getByRole('heading', { name: '更改角色' }),
-    ).toBeInTheDocument()
-    expect(
-      within(dialog).getByRole('combobox', { name: '角色' }),
-    ).toHaveTextContent('普通用户')
-    expect(within(dialog).getByRole('button', { name: '确定' })).toBeDisabled()
-
-    await user.click(within(dialog).getByRole('combobox', { name: '角色' }))
-    await user.click(await screen.findByRole('option', { name: '管理员' }))
-    expect(within(dialog).getByRole('button', { name: '确定' })).toBeEnabled()
-    await user.click(within(dialog).getByRole('button', { name: '取消' }))
-
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
-    )
-    expect(updateAdminUserRole).not.toHaveBeenCalled()
-
-    await user.click(
-      screen.getByRole('button', { name: '打开 Neo 的用户操作菜单' }),
-    )
-    await user.click(await screen.findByRole('menuitem', { name: '更改角色' }))
-    dialog = await screen.findByRole('dialog')
-    await user.click(within(dialog).getByRole('combobox', { name: '角色' }))
-    await user.click(await screen.findByRole('option', { name: '管理员' }))
-    await user.click(within(dialog).getByRole('button', { name: '确定' }))
-
-    await waitFor(() =>
-      expect(updateAdminUserRole).toHaveBeenCalledWith(regularUser.id, {
-        role: 'admin',
-      }),
-    )
-    await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith('用户角色已更新为管理员。'),
-    )
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
-    )
-  })
-
-  it('updates another administrator role to regular user through the role dialog', async () => {
-    vi.mocked(listAdminUsers).mockResolvedValue(listResponse())
-    vi.mocked(updateAdminUserRole).mockResolvedValue(
-      userResponse({ ...adminUser, role: 'user' }),
-    )
-    const user = userEvent.setup()
-
-    renderPage()
-    await screen.findByText('admin@example.com')
-    await user.click(
-      screen.getByRole('button', { name: '打开 Admin 的用户操作菜单' }),
-    )
-    await user.click(await screen.findByRole('menuitem', { name: '更改角色' }))
-
-    const dialog = await screen.findByRole('dialog')
-    expect(
-      within(dialog).getByRole('combobox', { name: '角色' }),
-    ).toHaveTextContent('管理员')
-    await user.click(within(dialog).getByRole('combobox', { name: '角色' }))
-    await user.click(await screen.findByRole('option', { name: '普通用户' }))
-    await user.click(within(dialog).getByRole('button', { name: '确定' }))
-
-    await waitFor(() =>
-      expect(updateAdminUserRole).toHaveBeenCalledWith(adminUser.id, {
-        role: 'user',
-      }),
-    )
-    await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith('用户角色已更新为普通用户。'),
-    )
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
-    )
-  })
-
-  it('keeps the role dialog open and reports retryable failures', async () => {
-    vi.mocked(listAdminUsers).mockResolvedValue(listResponse())
-    vi.mocked(updateAdminUserRole).mockRejectedValue(
-      axiosError(503, 'DATABASE_UNAVAILABLE'),
-    )
-    const user = userEvent.setup()
-
-    renderPage()
-    await screen.findByText('neo@example.com')
-    await user.click(
-      screen.getByRole('button', { name: '打开 Neo 的用户操作菜单' }),
-    )
-    await user.click(await screen.findByRole('menuitem', { name: '更改角色' }))
-    const dialog = await screen.findByRole('dialog')
-    await user.click(within(dialog).getByRole('combobox', { name: '角色' }))
-    await user.click(await screen.findByRole('option', { name: '管理员' }))
     await user.click(within(dialog).getByRole('button', { name: '确定' }))
 
     await waitFor(() =>

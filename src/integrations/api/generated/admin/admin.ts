@@ -5,16 +5,11 @@
  * OpenAPI spec version: 1.0.0
  */
 import type {
-  AdminSessionListResponse,
-  BulkDeleteAdminSessionsBody,
   BulkDeleteAdminUsersBody,
   BulkDeletedUsersResponse,
-  BulkUpdateAdminUserRoleBody,
   BulkUpdateAdminUserStatusBody,
   BulkUpdatedUsersResponse,
   CreateAdminUserBody,
-  DeletedSessionsResponse,
-  ListAdminSessionsParams,
   ListAdminUserSessionsParams,
   ListAdminUsersParams,
   LoginAdminBody,
@@ -22,7 +17,6 @@ import type {
   ResetAdminUserPasswordBody,
   SessionListResponse,
   UpdateAdminUserProfileBody,
-  UpdateAdminUserRoleBody,
   UpdateAdminUserStatusBody,
   UploadAdminUserAvatarBody,
   UserDataResponse,
@@ -55,16 +49,6 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
     },
       options);
     }
-  export const bulkUpdateAdminUserRole = (
-    bulkUpdateAdminUserRoleBody: BulkUpdateAdminUserRoleBody,
- options?: SecondParameter<typeof customInstance<BulkUpdatedUsersResponse>>,) => {
-      return customInstance<BulkUpdatedUsersResponse>(
-      {url: `/api/v1/admin/users/bulk/role`, method: 'PATCH',
-      headers: {'Content-Type': 'application/json', },
-      data: bulkUpdateAdminUserRoleBody
-    },
-      options);
-    }
   export const bulkDeleteAdminUsers = (
     bulkDeleteAdminUsersBody: BulkDeleteAdminUsersBody,
  options?: SecondParameter<typeof customInstance<BulkDeletedUsersResponse>>,) => {
@@ -72,16 +56,6 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
       {url: `/api/v1/admin/users/bulk/delete`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
       data: bulkDeleteAdminUsersBody
-    },
-      options);
-    }
-  export const bulkDeleteAdminSessions = (
-    bulkDeleteAdminSessionsBody: BulkDeleteAdminSessionsBody,
- options?: SecondParameter<typeof customInstance<DeletedSessionsResponse>>,) => {
-      return customInstance<DeletedSessionsResponse>(
-      {url: `/api/v1/admin/sessions/bulk-delete`, method: 'POST',
-      headers: {'Content-Type': 'application/json', },
-      data: bulkDeleteAdminSessionsBody
     },
       options);
     }
@@ -163,17 +137,6 @@ formData.append(`file`, uploadAdminUserAvatarBody.file);
     },
       options);
     }
-  export const updateAdminUserRole = (
-    id: string,
-    updateAdminUserRoleBody: UpdateAdminUserRoleBody,
- options?: SecondParameter<typeof customInstance<UserDataResponse>>,) => {
-      return customInstance<UserDataResponse>(
-      {url: `/api/v1/admin/users/${id}/role`, method: 'PATCH',
-      headers: {'Content-Type': 'application/json', },
-      data: updateAdminUserRoleBody
-    },
-      options);
-    }
   export const resetAdminUserPassword = (
     id: string,
     resetAdminUserPasswordBody: ResetAdminUserPasswordBody,
@@ -195,37 +158,9 @@ formData.append(`file`, uploadAdminUserAvatarBody.file);
     },
       options);
     }
-  export const deleteAdminUserSessions = (
-    id: string,
- options?: SecondParameter<typeof customInstance<DeletedSessionsResponse>>,) => {
-      return customInstance<DeletedSessionsResponse>(
-      {url: `/api/v1/admin/users/${id}/sessions`, method: 'DELETE'
-    },
-      options);
-    }
-  export const deleteAdminUserSession = (
-    id: string,
-    sessionId: string,
- options?: SecondParameter<typeof customInstance<void>>,) => {
-      return customInstance<void>(
-      {url: `/api/v1/admin/users/${id}/sessions/${sessionId}`, method: 'DELETE'
-    },
-      options);
-    }
-  export const listAdminSessions = (
-    params?: ListAdminSessionsParams,
- options?: SecondParameter<typeof customInstance<AdminSessionListResponse>>,) => {
-      return customInstance<AdminSessionListResponse>(
-      {url: `/api/v1/admin/sessions`, method: 'GET',
-        params
-    },
-      options);
-    }
   export type LoginAdminResult = NonNullable<Awaited<ReturnType<typeof loginAdmin>>>
 export type BulkUpdateAdminUserStatusResult = NonNullable<Awaited<ReturnType<typeof bulkUpdateAdminUserStatus>>>
-export type BulkUpdateAdminUserRoleResult = NonNullable<Awaited<ReturnType<typeof bulkUpdateAdminUserRole>>>
 export type BulkDeleteAdminUsersResult = NonNullable<Awaited<ReturnType<typeof bulkDeleteAdminUsers>>>
-export type BulkDeleteAdminSessionsResult = NonNullable<Awaited<ReturnType<typeof bulkDeleteAdminSessions>>>
 export type CreateAdminUserResult = NonNullable<Awaited<ReturnType<typeof createAdminUser>>>
 export type ListAdminUsersResult = NonNullable<Awaited<ReturnType<typeof listAdminUsers>>>
 export type GetAdminUserResult = NonNullable<Awaited<ReturnType<typeof getAdminUser>>>
@@ -234,9 +169,5 @@ export type DeleteAdminUserResult = NonNullable<Awaited<ReturnType<typeof delete
 export type UploadAdminUserAvatarResult = NonNullable<Awaited<ReturnType<typeof uploadAdminUserAvatar>>>
 export type DeleteAdminUserAvatarResult = NonNullable<Awaited<ReturnType<typeof deleteAdminUserAvatar>>>
 export type UpdateAdminUserStatusResult = NonNullable<Awaited<ReturnType<typeof updateAdminUserStatus>>>
-export type UpdateAdminUserRoleResult = NonNullable<Awaited<ReturnType<typeof updateAdminUserRole>>>
 export type ResetAdminUserPasswordResult = NonNullable<Awaited<ReturnType<typeof resetAdminUserPassword>>>
 export type ListAdminUserSessionsResult = NonNullable<Awaited<ReturnType<typeof listAdminUserSessions>>>
-export type DeleteAdminUserSessionsResult = NonNullable<Awaited<ReturnType<typeof deleteAdminUserSessions>>>
-export type DeleteAdminUserSessionResult = NonNullable<Awaited<ReturnType<typeof deleteAdminUserSession>>>
-export type ListAdminSessionsResult = NonNullable<Awaited<ReturnType<typeof listAdminSessions>>>

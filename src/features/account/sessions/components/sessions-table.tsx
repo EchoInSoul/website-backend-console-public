@@ -113,12 +113,12 @@ function SessionsBulkActions({
     lockRef.current = true
 
     try {
-      const result = await mutation.mutateAsync(ids)
+      const deletedCount = await mutation.mutateAsync(ids)
       clearSelection()
       setRevokeOpen(false)
       toast.success(
         t('account.sessions.bulk.success', {
-          count: result.data.deletedCount,
+          count: deletedCount,
         }),
       )
     } catch (error) {

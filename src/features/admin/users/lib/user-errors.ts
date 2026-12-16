@@ -29,7 +29,7 @@ const USER_ERROR_KEYS: Readonly<Record<string, string>> = {
 }
 
 export type AdminUserFormField =
-  'email' | 'nickname' | 'password' | 'role' | 'status' | 'newPassword'
+  'email' | 'nickname' | 'password' | 'status' | 'newPassword'
 
 const VALIDATION_FIELD_MESSAGE_KEYS: Readonly<
   Record<AdminUserFormField, string>
@@ -37,7 +37,6 @@ const VALIDATION_FIELD_MESSAGE_KEYS: Readonly<
   email: 'admin.users.form.emailInvalid',
   nickname: 'admin.users.form.nicknameInvalid',
   password: 'admin.users.form.passwordInvalid',
-  role: 'admin.users.form.roleInvalid',
   status: 'admin.users.form.statusInvalid',
   newPassword: 'admin.users.form.passwordInvalid',
 }

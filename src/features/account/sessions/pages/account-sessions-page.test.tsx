@@ -12,7 +12,6 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
 import { accountKeys } from '#/integrations/account/account-keys'
-import { bulkDeleteAdminSessions } from '#/integrations/api/generated/admin/admin'
 import {
   deleteCurrentUserSession,
   getCurrentUser,
@@ -35,10 +34,6 @@ vi.mock('#/integrations/api/generated/user/user', () => ({
   getCurrentUser: vi.fn(),
   listCurrentUserSessions: vi.fn(),
   deleteCurrentUserSession: vi.fn(),
-}))
-
-vi.mock('#/integrations/api/generated/admin/admin', () => ({
-  bulkDeleteAdminSessions: vi.fn(),
 }))
 
 vi.mock('sonner', () => ({
@@ -410,12 +405,10 @@ describe('AccountSessionsPage', () => {
     expect(screen.getByRole('button', { name: '撤销会话' })).toBeDisabled()
   })
 
-  it('revokes only non-current selected sessions through the admin bulk endpoint', async () => {
+  it('revokes only non-current selected sessions through the current-user session endpoint', async () => {
     vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
     vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
-    vi.mocked(bulkDeleteAdminSessions).mockResolvedValue({
-      data: { deletedCount: 1 },
-    })
+    vi.mocked(deleteCurrentUserSession).mockResolvedValue(undefined)
     renderPage()
     const userEventInstance = userEvent.setup()
 
@@ -452,9 +445,7 @@ describe('AccountSessionsPage', () => {
     )
 
     await waitFor(() =>
-      expect(bulkDeleteAdminSessions).toHaveBeenCalledWith({
-        ids: ['session-remote'],
-      }),
+      expect(deleteCurrentUserSession).toHaveBeenCalledWith('session-remote'),
     )
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith('已撤销 1 个会话。'),
@@ -464,12 +455,12 @@ describe('AccountSessionsPage', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('uses the server deleted count for the bulk revoke success toast', async () => {
+  it('reports zero revoked sessions when a selected session is already gone', async () => {
     vi.mocked(getCurrentUser).mockResolvedValue(currentUserResponse())
     vi.mocked(listCurrentUserSessions).mockResolvedValue(sessionsResponse())
-    vi.mocked(bulkDeleteAdminSessions).mockResolvedValue({
-      data: { deletedCount: 0 },
-    })
+    vi.mocked(deleteCurrentUserSession).mockRejectedValue(
+      axiosError(404, 'SESSION_NOT_FOUND'),
+    )
     renderPage()
     const userEventInstance = userEvent.setup()
 
@@ -489,9 +480,7 @@ describe('AccountSessionsPage', () => {
     )
 
     await waitFor(() =>
-      expect(bulkDeleteAdminSessions).toHaveBeenCalledWith({
-        ids: ['session-remote'],
-      }),
+      expect(deleteCurrentUserSession).toHaveBeenCalledWith('session-remote'),
     )
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith('已撤销 0 个会话。'),

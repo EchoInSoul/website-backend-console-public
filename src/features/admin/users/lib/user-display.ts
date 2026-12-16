@@ -1,11 +1,9 @@
 import {
-  CreateAdminUserBodyRole,
   CreateAdminUserBodyStatus,
   ListAdminUsersStatus,
 } from '#/integrations/api/generated/model'
 import type { UserRole, UserStatus } from '#/integrations/api/generated/model'
 
-export const USER_ROLE_OPTIONS = Object.values(CreateAdminUserBodyRole)
 export const USER_STATUS_OPTIONS = Object.values(CreateAdminUserBodyStatus)
 export const USER_LIST_STATUS_OPTIONS = Object.values(ListAdminUsersStatus)
 

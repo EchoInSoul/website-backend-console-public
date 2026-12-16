@@ -151,7 +151,6 @@
         "view": "View details",
         "edit": "Edit profile",
         "resetPassword": "Reset password",
-        "changeRole": "Change role",
         "changeStatus": "Change status",
         "setStatusActive": "Set active",
         "setStatusBanned": "Ban account",
@@ -192,14 +191,12 @@
         "confirmPassword": "Confirm password",
         "confirmPasswordMissing": "Please confirm the password.",
         "passwordMismatch": "Passwords do not match.",
-        "role": "Role",
-        "roleInvalid": "Please select a valid role.",
         "status": "Initial status",
         "statusInvalid": "Please select a valid status."
       },
       "create": {
         "title": "Create user",
-        "description": "Create a new console user and choose its role and initial status.",
+        "description": "Create a new console user and choose its initial status.",
         "submit": "Create user",
         "submitting": "Creating…",
         "success": "User created."
@@ -221,13 +218,6 @@
         "submit": "Reset password",
         "submitting": "Resetting…",
         "success": "Password reset and all sessions for this user were revoked."
-      },
-      "roleDialog": {
-        "title": "Change role",
-        "description": "Select a new role for {{name}}.",
-        "submit": "Confirm",
-        "submitting": "Saving…",
-        "success": "User role updated to {{role}}."
       },
       "statusDialog": {
         "title": "Change status",

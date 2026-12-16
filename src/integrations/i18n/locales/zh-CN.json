@@ -151,7 +151,6 @@
         "view": "查看详情",
         "edit": "编辑资料",
         "resetPassword": "重置密码",
-        "changeRole": "更改角色",
         "changeStatus": "更改状态",
         "setStatusActive": "设为正常",
         "setStatusBanned": "封禁账号",
@@ -192,14 +191,12 @@
         "confirmPassword": "确认密码",
         "confirmPasswordMissing": "请确认密码。",
         "passwordMismatch": "两次输入的密码不一致。",
-        "role": "角色",
-        "roleInvalid": "请选择有效的角色。",
         "status": "初始状态",
         "statusInvalid": "请选择有效的状态。"
       },
       "create": {
         "title": "创建用户",
-        "description": "创建新的控制台用户并设置角色和初始状态。",
+        "description": "创建新的控制台用户并设置初始状态。",
         "submit": "创建用户",
         "submitting": "正在创建…",
         "success": "用户已创建。"
@@ -221,13 +218,6 @@
         "submit": "重置密码",
         "submitting": "正在重置…",
         "success": "密码已重置，目标用户的全部会话已撤销。"
-      },
-      "roleDialog": {
-        "title": "更改角色",
-        "description": "为 {{name}} 选择新的角色。",
-        "submit": "确定",
-        "submitting": "正在保存…",
-        "success": "用户角色已更新为{{role}}。"
       },
       "statusDialog": {
         "title": "更改状态",

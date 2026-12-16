@@ -4,7 +4,6 @@
  * Backend API
  * OpenAPI spec version: 1.0.0
  */
-import type { CreateAdminUserBodyRole } from './createAdminUserBodyRole.ts';
 import type { CreateAdminUserBodyStatus } from './createAdminUserBodyStatus.ts';
 
 export type CreateAdminUserBody = {
@@ -21,6 +20,5 @@ export type CreateAdminUserBody = {
      * @pattern ^[A-Za-z0-9!@#$%^&*()\-_=+[\]{};:,.?]+$
      */
   password: string;
-  role?: CreateAdminUserBodyRole;
   status?: CreateAdminUserBodyStatus;
 };

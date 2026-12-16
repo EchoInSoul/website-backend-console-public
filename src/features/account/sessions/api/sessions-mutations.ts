@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { accountKeys } from '#/integrations/account/account-keys'
 import { normalizeApiError } from '#/integrations/api/api-error'
-import { bulkDeleteAdminSessions } from '#/integrations/api/generated/admin/admin'
 import { deleteCurrentUserSession } from '#/integrations/api/generated/user/user'
 import { sessionsKeys } from './sessions-queries'
 import type { QueryClient } from '@tanstack/react-query'
@@ -46,7 +45,24 @@ export function useBulkDeleteCurrentUserSessionsMutation(
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (ids: string[]) => bulkDeleteAdminSessions({ ids }),
+    mutationFn: async (ids: string[]): Promise<number> => {
+      let deletedCount = 0
+
+      for (const sessionId of ids) {
+        try {
+          await deleteCurrentUserSession(sessionId)
+          deletedCount += 1
+        } catch (error) {
+          if (normalizeApiError(error).code === 'SESSION_NOT_FOUND') {
+            continue
+          }
+
+          throw error
+        }
+      }
+
+      return deletedCount
+    },
     onSuccess: async () => {
       if (userId !== null) {
         await invalidateUserSessionQueries(queryClient, userId)

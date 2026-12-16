@@ -25,7 +25,6 @@ import { UserDeleteDialog } from '../components/user-delete-dialog'
 import { UserDetailSheet } from '../components/user-detail-sheet'
 import { UserEditDialog } from '../components/user-edit-dialog'
 import { UserPasswordDialog } from '../components/user-password-dialog'
-import { UserRoleDialog } from '../components/user-role-dialog'
 import { UserStatusDialog } from '../components/user-status-dialog'
 import { UsersTable } from '../components/users-table'
 import {
@@ -215,8 +214,6 @@ export function UsersPage({
   const [editOpen, setEditOpen] = useState(false)
   const [passwordTarget, setPasswordTarget] = useState<User | null>(null)
   const [passwordOpen, setPasswordOpen] = useState(false)
-  const [roleTarget, setRoleTarget] = useState<User | null>(null)
-  const [roleOpen, setRoleOpen] = useState(false)
   const [statusTarget, setStatusTarget] = useState<User | null>(null)
   const [statusOpen, setStatusOpen] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<User | null>(null)
@@ -266,7 +263,7 @@ export function UsersPage({
 
   const handleEditUser = useCallback(
     (user: User) => {
-      if (user.id !== currentUser?.id && user.role !== 'admin') {
+      if (user.id !== currentUser?.id && user.role === 'user') {
         setEditTarget(user)
         setEditOpen(true)
       }
@@ -276,7 +273,7 @@ export function UsersPage({
 
   const handleResetPassword = useCallback(
     (user: User) => {
-      if (user.id !== currentUser?.id) {
+      if (user.id !== currentUser?.id && user.role === 'user') {
         setPasswordTarget(user)
         setPasswordOpen(true)
       }
@@ -284,19 +281,9 @@ export function UsersPage({
     [currentUser?.id],
   )
 
-  const handleEditRole = useCallback(
-    (user: User) => {
-      if (user.id !== currentUser?.id) {
-        setRoleTarget(user)
-        setRoleOpen(true)
-      }
-    },
-    [currentUser?.id],
-  )
-
   const handleEditStatus = useCallback(
     (user: User) => {
-      if (user.id !== currentUser?.id) {
+      if (user.id !== currentUser?.id && user.role === 'user') {
         setStatusTarget(user)
         setStatusOpen(true)
       }
@@ -306,7 +293,7 @@ export function UsersPage({
 
   const handleDeleteUser = useCallback(
     (user: User) => {
-      if (user.id !== currentUser?.id) {
+      if (user.id !== currentUser?.id && user.role === 'user') {
         setDeleteTarget(user)
         setDeleteOpen(true)
       }
@@ -352,7 +339,6 @@ export function UsersPage({
         currentUserId={currentUser?.id}
         onViewUser={handleViewUser}
         onEditUser={handleEditUser}
-        onEditRole={handleEditRole}
         onEditStatus={handleEditStatus}
         onResetPassword={handleResetPassword}
         onDeleteUser={handleDeleteUser}
@@ -400,11 +386,6 @@ export function UsersPage({
         user={passwordTarget}
         open={passwordOpen}
         onOpenChange={setPasswordOpen}
-      />
-      <UserRoleDialog
-        user={roleTarget}
-        open={roleOpen}
-        onOpenChange={setRoleOpen}
       />
       <UserStatusDialog
         user={statusTarget}

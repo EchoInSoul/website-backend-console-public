@@ -8,7 +8,6 @@ import {
   KeyRound,
   Pencil,
   RefreshCw,
-  ShieldCheck,
   Trash2,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -52,7 +51,6 @@ type UsersTableProps = {
   readonly currentUserId?: string
   readonly onViewUser: (user: User) => void
   readonly onEditUser: (user: User) => void
-  readonly onEditRole: (user: User) => void
   readonly onEditStatus: (user: User) => void
   readonly onResetPassword: (user: User) => void
   readonly onDeleteUser: (user: User) => void
@@ -185,7 +183,6 @@ export function UsersTable({
   currentUserId,
   onViewUser,
   onEditUser,
-  onEditRole,
   onEditStatus,
   onResetPassword,
   onDeleteUser,
@@ -282,6 +279,7 @@ export function UsersTable({
         cell: (user) => {
           const displayName = getUserDisplayName(user)
           const isCurrentUser = user.id === currentUserId
+          const canManageTarget = !isCurrentUser && user.role === 'user'
 
           return (
             <DataTableRowActions
@@ -295,22 +293,14 @@ export function UsersTable({
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                disabled={isCurrentUser}
-                onSelect={() => onEditRole(user)}
-              >
-                <ShieldCheck className="size-4" />
-                {t('admin.users.actions.changeRole')}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                disabled={isCurrentUser || user.role === 'admin'}
+                disabled={!canManageTarget}
                 onSelect={() => onEditUser(user)}
               >
                 <Pencil className="size-4" />
                 {t('admin.users.actions.edit')}
               </DropdownMenuItem>
               <DropdownMenuItem
-                disabled={isCurrentUser}
+                disabled={!canManageTarget}
                 onSelect={() => onResetPassword(user)}
               >
                 <KeyRound className="size-4" />
@@ -318,7 +308,7 @@ export function UsersTable({
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                disabled={isCurrentUser}
+                disabled={!canManageTarget}
                 onSelect={() => onEditStatus(user)}
               >
                 <RefreshCw className="size-4" />
@@ -327,7 +317,7 @@ export function UsersTable({
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 variant="destructive"
-                disabled={isCurrentUser}
+                disabled={!canManageTarget}
                 onSelect={() => onDeleteUser(user)}
               >
                 <Trash2 className="size-4" />
@@ -342,7 +332,6 @@ export function UsersTable({
       currentUserId,
       locale,
       onDeleteUser,
-      onEditRole,
       onEditStatus,
       onEditUser,
       onResetPassword,

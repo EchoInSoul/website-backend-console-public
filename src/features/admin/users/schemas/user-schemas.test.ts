@@ -4,7 +4,6 @@ import {
   createAdminUserSchema,
   createEditAdminUserSchema,
   createResetAdminUserPasswordSchema,
-  createUpdateAdminUserRoleSchema,
   createUpdateAdminUserStatusSchema,
   hasActualEmailChange,
 } from './user-schemas'
@@ -14,14 +13,12 @@ const t = ((key: string) => key) as unknown as TFunction
 const createSchema = createAdminUserSchema(t)
 const editSchema = createEditAdminUserSchema(t)
 const resetSchema = createResetAdminUserPasswordSchema(t)
-const updateRoleSchema = createUpdateAdminUserRoleSchema(t)
 const updateStatusSchema = createUpdateAdminUserStatusSchema(t)
 
 const validCreate = {
   email: 'neo@example.com',
   nickname: 'Neo',
   password: 'Abcdefg!',
-  role: 'user',
   status: 'active',
 } as const
 
@@ -34,18 +31,17 @@ function issuesFor(
 }
 
 describe('admin user schemas', () => {
-  it('accepts valid create payloads with selectable role and status', () => {
+  it('accepts valid create payloads with selectable status', () => {
     expect(createSchema.safeParse(validCreate).success).toBe(true)
     expect(
       createSchema.safeParse({
         ...validCreate,
-        role: 'admin',
         status: 'disabled',
       }).success,
     ).toBe(true)
   })
 
-  it('validates create email, nickname, password, role and status', () => {
+  it('validates create email, nickname, password and status', () => {
     const missing = createSchema.safeParse({
       ...validCreate,
       email: '',
@@ -112,25 +108,11 @@ describe('admin user schemas', () => {
       'admin.users.form.passwordType',
     )
 
-    const invalidRole = createSchema.safeParse({
-      ...validCreate,
-      role: 'owner',
-    })
-    expect(issuesFor(invalidRole)).toContain('admin.users.form.roleInvalid')
-
     const invalidStatus = createSchema.safeParse({
       ...validCreate,
       status: 'deleted',
     })
     expect(issuesFor(invalidStatus)).toContain('admin.users.form.statusInvalid')
-  })
-
-  it('validates role update payloads', () => {
-    expect(updateRoleSchema.safeParse({ role: 'user' }).success).toBe(true)
-    expect(updateRoleSchema.safeParse({ role: 'admin' }).success).toBe(true)
-    expect(issuesFor(updateRoleSchema.safeParse({ role: 'owner' }))).toContain(
-      'admin.users.form.roleInvalid',
-    )
   })
 
   it('validates status update payloads', () => {
