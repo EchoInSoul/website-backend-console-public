@@ -57,6 +57,7 @@ vi.mock('some-module')
 - MUST：依赖当前时间或随机数的逻辑必须可注入或可在测试中控制。
 - SHOULD：使用 `vi.setSystemTime`、固定随机种子或 fake timer。
 - MUST：测试之间不共享可变全局状态。
+- MUST：使用 Zustand 等模块单例 Store 时，测试必须通过公开 Store API 或显式重置动作重置状态，并清理浏览器存储、DOM class 与全局 stub；不得依赖测试执行顺序，也不得把生产代码中的 Provider hydration 当作唯一隔离手段。
 
 ## 6. 异步与状态测试
 

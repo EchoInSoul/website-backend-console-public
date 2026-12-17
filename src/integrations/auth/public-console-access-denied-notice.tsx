@@ -1,10 +1,9 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import {
   consumeConsoleAccessDeniedNotice,
-  hasConsoleAccessDeniedNotice,
-  subscribeSessionNotice,
+  useSessionNoticeStore,
 } from './session-notice'
 
 type PublicConsoleAccessDeniedNoticeProps = {
@@ -12,11 +11,7 @@ type PublicConsoleAccessDeniedNoticeProps = {
 }
 
 export function useConsoleAccessDeniedNotice(): boolean {
-  return useSyncExternalStore(
-    subscribeSessionNotice,
-    hasConsoleAccessDeniedNotice,
-    () => false,
-  )
+  return useSessionNoticeStore((state) => state.hasConsoleAccessDeniedNotice)
 }
 
 export function PublicConsoleAccessDeniedNotice({

@@ -72,14 +72,14 @@ export function useNothing() {
 
 当前工作区包含以下基础设施 Hook：
 
-- `src/integrations/i18n/use-locale.ts`：读取 Locale Context。
-- `src/integrations/theme/use-theme.ts`：读取 Theme Context。
+- `src/integrations/i18n/use-locale.ts`：订阅 Locale Zustand Store 的兼容 Hook。
+- `src/integrations/theme/use-theme.ts`：订阅 Theme Zustand Store 的兼容 Hook。
 
 这些 Hook 的规则：
 
-- MUST：Provider 包裹检查失败时给出明确错误，不静默返回 `null` 上下文。
-- MUST：Context 类型明确，不使用隐式 `any`。
-- SHOULD：Context Hook 与 Provider 放在同一职责边界内，位于对应 `integrations/` 目录。
+- MUST：Theme / Locale Hook 保持既有返回结构，通过 Zustand selector 选择原始值或稳定动作引用，不在 selector 中返回新对象。
+- MUST：Provider 仍承担应用级初始化、副作用同步与启动门控；Store 类型明确，不使用隐式 `any`。
+- SHOULD：Store、兼容 Hook 与 Provider 放在同一职责边界内，位于对应 `integrations/` 目录。
 - MUST NOT：不要为 `useTranslation` 增加只返回 `{ t }` 的一行包装 Hook；组件直接使用 `useTranslation`。
 
 ## 8. Hook 归属

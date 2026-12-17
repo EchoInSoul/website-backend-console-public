@@ -1,34 +1,24 @@
 import { useEffect, useState } from 'react'
-import { DEFAULT_THEME, ThemeContext } from './theme-context'
-import type { ResolvedTheme, Theme, ThemeProviderState } from './theme-context'
-
-const THEME_STORAGE_KEY = 'console-theme'
-const DARK_MEDIA_QUERY = '(prefers-color-scheme: dark)'
+import {
+  DARK_MEDIA_QUERY,
+  DEFAULT_THEME,
+  THEME_STORAGE_KEY,
+  useThemeStore,
+} from './theme-store'
+import type { Theme } from './theme-store'
+import type { ReactNode } from 'react'
 
 type ThemeProviderProps = {
-  children: React.ReactNode
+  children: ReactNode
   defaultTheme?: Theme
   storageKey?: string
 }
 
-function readStoredTheme(storageKey: string): Theme | null {
-  if (typeof window === 'undefined') {
+function useHydrateTheme(defaultTheme: Theme, storageKey: string) {
+  useState(() => {
+    useThemeStore.getState().hydrate({ defaultTheme, storageKey })
     return null
-  }
-
-  const value = window.localStorage.getItem(storageKey)
-
-  return value === 'light' || value === 'dark' || value === 'system'
-    ? value
-    : null
-}
-
-function readSystemTheme(): ResolvedTheme {
-  if (typeof window === 'undefined') {
-    return 'light'
-  }
-
-  return window.matchMedia(DARK_MEDIA_QUERY).matches ? 'dark' : 'light'
+  })
 }
 
 export function ThemeProvider({
@@ -36,22 +26,22 @@ export function ThemeProvider({
   defaultTheme = DEFAULT_THEME,
   storageKey = THEME_STORAGE_KEY,
 }: ThemeProviderProps) {
-  const [theme, setThemeState] = useState<Theme>(
-    () => readStoredTheme(storageKey) ?? defaultTheme,
-  )
-  const [systemTheme, setSystemTheme] = useState<ResolvedTheme>(readSystemTheme)
-
+  useHydrateTheme(defaultTheme, storageKey)
+  const theme = useThemeStore((state) => state.theme)
+  const systemTheme = useThemeStore((state) => state.systemTheme)
   const resolvedTheme = theme === 'system' ? systemTheme : theme
 
   useEffect(() => {
-    if (typeof window === 'undefined') {
+    if (
+      typeof window === 'undefined' ||
+      typeof window.matchMedia !== 'function'
+    ) {
       return
     }
 
     const mediaQuery = window.matchMedia(DARK_MEDIA_QUERY)
-
     const handleChange = (event: MediaQueryListEvent) => {
-      setSystemTheme(event.matches ? 'dark' : 'light')
+      useThemeStore.getState().setSystemTheme(event.matches ? 'dark' : 'light')
     }
 
     mediaQuery.addEventListener('change', handleChange)
@@ -73,33 +63,5 @@ export function ThemeProvider({
       ?.setAttribute('content', resolvedTheme === 'dark' ? '#18171d' : '#fff')
   }, [resolvedTheme])
 
-  const setTheme = (next: Theme) => {
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem(storageKey, next)
-    }
-
-    setThemeState(next)
-  }
-
-  const resetTheme = () => {
-    if (typeof window !== 'undefined') {
-      window.localStorage.removeItem(storageKey)
-    }
-
-    setThemeState(defaultTheme)
-  }
-
-  const contextValue: ThemeProviderState = {
-    defaultTheme,
-    resolvedTheme,
-    resetTheme,
-    theme,
-    setTheme,
-  }
-
-  return (
-    <ThemeContext.Provider value={contextValue}>
-      {children}
-    </ThemeContext.Provider>
-  )
+  return <>{children}</>
 }

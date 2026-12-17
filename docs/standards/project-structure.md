@@ -26,10 +26,10 @@ src/
 ├── hooks/                    # 跨 Feature 的通用 Hook（严格控制）
 ├── integrations/
 │   ├── api/                  # Axios 与 API 生成代码集成
-│   ├── auth/                 # 可选：凭据读取/会话适配器（如需要）
-│   ├── i18n/                 # i18next 初始化、Locale Context/Provider、语言资源
+│   ├── auth/                 # 可选：凭据读取/会话适配器与 Session 通知 Store（如需要）
+│   ├── i18n/                 # i18next 初始化、Locale Store/Provider、语言资源
 │   ├── query/                # QueryClient / Provider / 全局 Query 配置
-│   └── theme/                # Theme Context/Provider、useTheme
+│   └── theme/                # Theme Store/Provider、useTheme
 ├── lib/                      # 无业务依赖的纯工具
 ├── app/                      # 可选：应用级组装
 │   ├── layouts/              # 公开区/认证区应用布局（实际需要时创建）
@@ -90,7 +90,7 @@ src/
 
 只放跨多个 Feature 的通用 Hook，例如通用媒体查询或通用浏览器能力封装。只被一个 Feature 使用的 Hook 必须放在该 Feature 内。
 
-基础设施 Hook 不放在这里。`useTheme`、`useLocale` 这类与 Provider / Context 绑定的 Hook 必须和对应基础设施放在一起，位于 `integrations/theme/` 或 `integrations/i18n/`。Context 定义也不能放在 `hooks/`。
+基础设施 Hook 不放在这里。`useTheme`、`useLocale` 这类订阅基础设施 Zustand Store 的兼容 Hook 必须和对应基础设施放在一起，位于 `integrations/theme/` 或 `integrations/i18n/`。Store 定义也不能放在 `hooks/`。
 
 ### `integrations/api/`
 
@@ -102,11 +102,11 @@ src/
 
 ### `integrations/i18n/`
 
-负责 i18next 初始化、Locale Context、Locale Provider、`useLocale` Hook 和语言资源文件。不提供只包装 `useTranslation` 的一行 Hook；语言资源属于基础设施内容，不放入 `lib/`，Context 也不放入 `hooks/`。
+负责 i18next 初始化、Locale Zustand Store、Locale Provider（初始化与启动门控）、`useLocale` Hook 和语言资源文件。不提供只包装 `useTranslation` 的一行 Hook；语言资源属于基础设施内容，不放入 `lib/`，Store 也不放入 `hooks/`。
 
 ### `integrations/theme/`
 
-负责 Theme Context、Theme Provider 和 `useTheme` Hook。主题切换、持久化和 `theme-color` 同步属于基础设施，不放入 `lib/`。
+负责 Theme Zustand Store、Theme Provider（初始化与 DOM/媒体查询副作用同步）和 `useTheme` Hook。主题切换、持久化和 `theme-color` 同步属于基础设施，不放入 `lib/`。
 
 ### `app/providers/`
 
@@ -114,7 +114,7 @@ src/
 
 ### `integrations/auth/`（可选）
 
-仅当 Axios / Router 需要共享无 UI 的凭据或会话适配时建立。该层提供低层接口，不放登录页面、表单或业务交互。凭据存储和刷新策略由认证专项设计，不由目录规范预先指定。
+仅当 Axios / Router 需要共享无 UI 的凭据或会话适配时建立。该层提供低层接口，并承载 Session 通知等无 UI 客户端状态 Store（`session-notice.ts`），不放登录页面、表单或业务交互。凭据存储和刷新策略由认证专项设计，不由目录规范预先指定。
 
 ### `lib/`
 

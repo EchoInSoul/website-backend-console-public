@@ -1,15 +1,11 @@
-import { useContext } from 'react'
-import { LocaleContext } from './locale-context'
-import type { LocaleContextType } from './locale-context'
+import { useLocaleStore } from './locale-store'
+import type { LocaleState } from './locale-store'
 
-export type { LocaleContextType } from './locale-context'
+export type { LocaleState } from './locale-store'
 
-export function useLocale(): LocaleContextType {
-  const context = useContext(LocaleContext)
+export function useLocale(): LocaleState {
+  const locale = useLocaleStore((state) => state.locale)
+  const setLocale = useLocaleStore((state) => state.setLocale)
 
-  if (!context) {
-    throw new Error('useLocale must be used within a LocaleProvider')
-  }
-
-  return context
+  return { locale, setLocale }
 }

@@ -1,33 +1,32 @@
+import { create } from 'zustand'
+
 const SESSION_ESTABLISHED_KEY = 'auth:session-established'
 const SESSION_EXPIRED_NOTICE_KEY = 'auth:session-expired-notice'
 const CONSOLE_ACCESS_DENIED_NOTICE_KEY = 'auth:console-access-denied-notice'
 
-type SessionNoticeListener = () => void
-
-let logoutInProgress = false
-const sessionNoticeListeners = new Set<SessionNoticeListener>()
-
-function notifySessionNotice(): void {
-  for (const listener of [...sessionNoticeListeners]) {
-    try {
-      listener()
-    } catch {
-      // One listener must not block the remaining listeners.
-    }
-  }
-}
-
-export function subscribeSessionNotice(
-  listener: SessionNoticeListener,
-): () => void {
-  sessionNoticeListeners.add(listener)
-
-  return () => {
-    sessionNoticeListeners.delete(listener)
-  }
+type SessionNoticeStoreState = {
+  isSessionEstablished: boolean
+  hasSessionExpiredNotice: boolean
+  hasConsoleAccessDeniedNotice: boolean
+  isLogoutInProgress: boolean
+  markSessionEstablished: () => void
+  clearSessionEstablished: () => void
+  markSessionExpiredNotice: () => void
+  consumeSessionExpiredNotice: () => boolean
+  clearSessionExpiredNotice: () => void
+  markConsoleAccessDeniedNotice: () => void
+  consumeConsoleAccessDeniedNotice: () => boolean
+  clearConsoleAccessDeniedNotice: () => void
+  beginLogout: () => void
+  finishLogout: () => void
+  cancelLogout: () => void
 }
 
 function readStorage(key: string): string | null {
+  if (typeof window === 'undefined') {
+    return null
+  }
+
   try {
     return window.sessionStorage.getItem(key)
   } catch {
@@ -36,6 +35,10 @@ function readStorage(key: string): string | null {
 }
 
 function writeStorage(key: string, value: string): void {
+  if (typeof window === 'undefined') {
+    return
+  }
+
   try {
     window.sessionStorage.setItem(key, value)
   } catch {
@@ -44,6 +47,10 @@ function writeStorage(key: string, value: string): void {
 }
 
 function removeStorage(key: string): void {
+  if (typeof window === 'undefined') {
+    return
+  }
+
   try {
     window.sessionStorage.removeItem(key)
   } catch {
@@ -51,86 +58,154 @@ function removeStorage(key: string): void {
   }
 }
 
+export const useSessionNoticeStore = create<SessionNoticeStoreState>()(
+  (set, get) => ({
+    isSessionEstablished: readStorage(SESSION_ESTABLISHED_KEY) === 'true',
+    hasSessionExpiredNotice:
+      readStorage(SESSION_EXPIRED_NOTICE_KEY) === 'pending',
+    hasConsoleAccessDeniedNotice:
+      readStorage(CONSOLE_ACCESS_DENIED_NOTICE_KEY) === 'pending',
+    isLogoutInProgress: false,
+    markSessionEstablished: () => {
+      writeStorage(SESSION_ESTABLISHED_KEY, 'true')
+
+      if (!get().isSessionEstablished) {
+        set({ isSessionEstablished: true })
+      }
+    },
+    clearSessionEstablished: () => {
+      removeStorage(SESSION_ESTABLISHED_KEY)
+
+      if (get().isSessionEstablished) {
+        set({ isSessionEstablished: false })
+      }
+    },
+    markSessionExpiredNotice: () => {
+      if (get().isLogoutInProgress || !get().isSessionEstablished) {
+        return
+      }
+
+      writeStorage(SESSION_EXPIRED_NOTICE_KEY, 'pending')
+
+      if (!get().hasSessionExpiredNotice) {
+        set({ hasSessionExpiredNotice: true })
+      }
+    },
+    consumeSessionExpiredNotice: () => {
+      if (!get().hasSessionExpiredNotice) {
+        return false
+      }
+
+      removeStorage(SESSION_EXPIRED_NOTICE_KEY)
+      set({ hasSessionExpiredNotice: false })
+
+      return true
+    },
+    clearSessionExpiredNotice: () => {
+      removeStorage(SESSION_EXPIRED_NOTICE_KEY)
+
+      if (get().hasSessionExpiredNotice) {
+        set({ hasSessionExpiredNotice: false })
+      }
+    },
+    markConsoleAccessDeniedNotice: () => {
+      writeStorage(CONSOLE_ACCESS_DENIED_NOTICE_KEY, 'pending')
+
+      if (!get().hasConsoleAccessDeniedNotice) {
+        set({ hasConsoleAccessDeniedNotice: true })
+      }
+    },
+    consumeConsoleAccessDeniedNotice: () => {
+      if (!get().hasConsoleAccessDeniedNotice) {
+        return false
+      }
+
+      removeStorage(CONSOLE_ACCESS_DENIED_NOTICE_KEY)
+      set({ hasConsoleAccessDeniedNotice: false })
+
+      return true
+    },
+    clearConsoleAccessDeniedNotice: () => {
+      removeStorage(CONSOLE_ACCESS_DENIED_NOTICE_KEY)
+
+      if (get().hasConsoleAccessDeniedNotice) {
+        set({ hasConsoleAccessDeniedNotice: false })
+      }
+    },
+    beginLogout: () => {
+      if (!get().isLogoutInProgress) {
+        set({ isLogoutInProgress: true })
+      }
+    },
+    finishLogout: () => {
+      set({ isLogoutInProgress: false })
+      get().clearSessionEstablished()
+      get().clearSessionExpiredNotice()
+    },
+    cancelLogout: () => {
+      if (get().isLogoutInProgress) {
+        set({ isLogoutInProgress: false })
+      }
+    },
+  }),
+)
+
 export function markSessionEstablished(): void {
-  writeStorage(SESSION_ESTABLISHED_KEY, 'true')
+  useSessionNoticeStore.getState().markSessionEstablished()
 }
 
 export function hasEstablishedSession(): boolean {
-  return readStorage(SESSION_ESTABLISHED_KEY) === 'true'
+  return useSessionNoticeStore.getState().isSessionEstablished
 }
 
 export function clearSessionEstablished(): void {
-  removeStorage(SESSION_ESTABLISHED_KEY)
+  useSessionNoticeStore.getState().clearSessionEstablished()
 }
 
 export function markSessionExpiredNotice(): void {
-  if (isLogoutInProgress() || !hasEstablishedSession()) {
-    return
-  }
-
-  writeStorage(SESSION_EXPIRED_NOTICE_KEY, 'pending')
-  notifySessionNotice()
+  useSessionNoticeStore.getState().markSessionExpiredNotice()
 }
 
 export function hasSessionExpiredNotice(): boolean {
-  return readStorage(SESSION_EXPIRED_NOTICE_KEY) === 'pending'
+  return useSessionNoticeStore.getState().hasSessionExpiredNotice
 }
 
 export function consumeSessionExpiredNotice(): boolean {
-  if (!hasSessionExpiredNotice()) {
-    return false
-  }
-
-  removeStorage(SESSION_EXPIRED_NOTICE_KEY)
-  notifySessionNotice()
-
-  return true
+  return useSessionNoticeStore.getState().consumeSessionExpiredNotice()
 }
 
 export function clearSessionExpiredNotice(): void {
-  removeStorage(SESSION_EXPIRED_NOTICE_KEY)
-  notifySessionNotice()
+  useSessionNoticeStore.getState().clearSessionExpiredNotice()
 }
 
 export function markConsoleAccessDeniedNotice(): void {
-  writeStorage(CONSOLE_ACCESS_DENIED_NOTICE_KEY, 'pending')
-  notifySessionNotice()
+  useSessionNoticeStore.getState().markConsoleAccessDeniedNotice()
 }
 
 export function hasConsoleAccessDeniedNotice(): boolean {
-  return readStorage(CONSOLE_ACCESS_DENIED_NOTICE_KEY) === 'pending'
+  return useSessionNoticeStore.getState().hasConsoleAccessDeniedNotice
 }
 
 export function consumeConsoleAccessDeniedNotice(): boolean {
-  if (!hasConsoleAccessDeniedNotice()) {
-    return false
-  }
-
-  removeStorage(CONSOLE_ACCESS_DENIED_NOTICE_KEY)
-  notifySessionNotice()
-
-  return true
+  return useSessionNoticeStore.getState().consumeConsoleAccessDeniedNotice()
 }
 
 export function clearConsoleAccessDeniedNotice(): void {
-  removeStorage(CONSOLE_ACCESS_DENIED_NOTICE_KEY)
-  notifySessionNotice()
+  useSessionNoticeStore.getState().clearConsoleAccessDeniedNotice()
 }
 
 export function beginLogout(): void {
-  logoutInProgress = true
+  useSessionNoticeStore.getState().beginLogout()
 }
 
 export function isLogoutInProgress(): boolean {
-  return logoutInProgress
+  return useSessionNoticeStore.getState().isLogoutInProgress
 }
 
 export function finishLogout(): void {
-  logoutInProgress = false
-  clearSessionEstablished()
-  clearSessionExpiredNotice()
+  useSessionNoticeStore.getState().finishLogout()
 }
 
 export function cancelLogout(): void {
-  logoutInProgress = false
+  useSessionNoticeStore.getState().cancelLogout()
 }

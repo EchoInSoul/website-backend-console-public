@@ -1,6 +1,6 @@
 # 状态管理规范
 
-> 状态：Stage 5.1 规范；Stage 5.3 已完成代码整改
+> 状态：Stage 5.1 规范；Stage 5.3 已完成代码整改；2026-12-17 已接入 Zustand 管理跨页面客户端状态
 >
 > 强制性：MUST / SHOULD 按条目说明
 >
@@ -10,15 +10,15 @@
 
 ## 1. 状态分类
 
-| 状态类型                   | 示例                           | 首选归属                                  |
-| -------------------------- | ------------------------------ | ----------------------------------------- |
-| 服务端数据、缓存、请求状态 | 当前用户、列表、详情、统计     | TanStack Query                            |
-| 路由状态                   | 路径参数、分页、筛选、排序     | TanStack Router Search Params             |
-| 页面局部交互状态           | 弹窗、菜单、输入焦点           | React 本地 state                          |
-| 表单状态                   | 字段值、校验错误、提交中       | 项目表单方案（`react-hook-form` + `zod`） |
-| 跨页面客户端状态           | 主题、语言、经批准的应用级偏好 | 明确的 Provider / 轻量状态方案            |
-| 认证状态                   | 当前用户、Session 恢复状态     | 认证 Feature                              |
-| CSRF 凭证                  | CSRF Token                     | `integrations/auth/csrf-token.ts`         |
+| 状态类型                   | 示例                                         | 首选归属                                   |
+| -------------------------- | -------------------------------------------- | ------------------------------------------ |
+| 服务端数据、缓存、请求状态 | 当前用户、列表、详情、统计                   | TanStack Query                             |
+| 路由状态                   | 路径参数、分页、筛选、排序                   | TanStack Router Search Params              |
+| 页面局部交互状态           | 弹窗、菜单、输入焦点                         | React 本地 state                           |
+| 表单状态                   | 字段值、校验错误、提交中                     | 项目表单方案（`react-hook-form` + `zod`）  |
+| 跨页面客户端状态           | 主题、语言、Session 通知、经批准的应用级偏好 | Zustand Store（对应 `integrations/` 目录） |
+| 认证状态                   | 当前用户、Session 恢复状态                   | 认证 Feature                               |
+| CSRF 凭证                  | CSRF Token                                   | `integrations/auth/csrf-token.ts`          |
 
 - MUST：状态由最接近其生命周期的层管理。
 - MUST NOT：为了“统一”把所有状态放进全局 Store 或 Context。
@@ -77,8 +77,8 @@ const mediaDetailKey = ['media', 'detail', mediaId] as const
   - `resetKey` 变化时 MUST 清空内部行选择，选择范围仅限当前页，不跨页保留。
 - SHOULD：表单使用 `react-hook-form` + `zod` 校验；校验规则与后端契约一致。
 - MUST：表单错误、提交中、成功和失败状态明确。
-- MUST：主题、语言等应用级偏好可以使用轻量 Context + 浏览器存储，但不得复制服务端状态。
-- MUST：`LocaleProvider` / `ThemeProvider` 属于客户端状态；Stage 5.2 已复核其归属，当前位于 `integrations/i18n` 与 `integrations/theme`，应用级组合位于 `app/providers`。
+- MUST：主题、Locale 等应用级偏好通过 Zustand Store 管理，持久化保持既有浏览器存储键与原始值格式，不得复制服务端状态。
+- MUST：`LocaleProvider` / `ThemeProvider` 保留为应用级初始化、副作用同步与启动门控边界；Locale 与 Theme Store 位于 `integrations/i18n` 与 `integrations/theme`，应用级组合位于 `app/providers`。
 
 ## 6. 认证状态与 CSRF
 
@@ -96,6 +96,16 @@ const mediaDetailKey = ['media', 'detail', mediaId] as const
 - MUST：引入状态库前说明现有 Context / Query 无法满足的具体问题。
 - MUST NOT：用全局状态保存表单草稿、页面弹窗或可由 URL 表达的筛选条件。
 - MUST NOT：建立业务数据的第二套缓存。
+
+### 7.1 Zustand 使用规则
+
+- MUST：Zustand 只承接跨页面、非服务端、非 URL、非表单的客户端状态；当前获批范围为主题、Locale 与 Session 通知。
+- MUST：Store 归属对应 `integrations/` 目录（`integrations/theme`、`integrations/i18n`、`integrations/auth`），不新建全局 `src/stores/`，不在 Feature 中建立跨模块共享 Store。
+- MUST：Store selector 返回原始值或稳定引用；需要返回组合对象时使用 `useShallow` 或分字段选择后在兼容 Hook 中组装，避免每次返回新对象导致快照不稳定。
+- MUST：保持既有浏览器存储键与原始字符串格式（如 `console-theme`、`console-locale`、`auth:*`），不改变首屏脚本可读取的值；存储访问必须安全处理不可用环境。
+- MUST：模块单例 Store 在测试之间显式重置，不依赖测试执行顺序；不得在生产代码中加入仅服务于测试的分支。
+- MUST：Theme / Locale 等兼容 Hook 保持既有返回结构，Provider 仍负责初始化、副作用同步与启动门控。
+- MUST NOT：把 TanStack Query 服务端数据、Search Params、表格显隐/行选择、表单状态或页面局部交互状态复制到 Zustand Store。
 
 ## 8. 测试与审查
 
@@ -121,4 +131,5 @@ const mediaDetailKey = ['media', 'detail', mediaId] as const
 - [ ] Loader 没有维护第二份业务数据。
 - [ ] Mutation 精确失效，没有清空整个缓存。
 - [ ] 表单、主题、语言等状态归属正确。
+- [ ] 跨页面客户端状态只进入获批的 Zustand Store，没有复制服务端数据或 URL 状态。
 - [ ] 没有把服务端数据复制到 Context 或本地 state。

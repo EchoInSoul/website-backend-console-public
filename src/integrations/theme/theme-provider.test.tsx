@@ -1,6 +1,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ThemeProvider } from './theme-provider'
+import { DEFAULT_THEME, THEME_STORAGE_KEY, useThemeStore } from './theme-store'
 import { useTheme } from './use-theme'
 
 type ChangeListener = (event: MediaQueryListEvent) => void
@@ -36,6 +37,15 @@ function createMatchMedia(initialDark: boolean) {
   }
 }
 
+function resetThemeStore() {
+  useThemeStore.setState({
+    theme: DEFAULT_THEME,
+    systemTheme: 'light',
+    defaultTheme: DEFAULT_THEME,
+    storageKey: THEME_STORAGE_KEY,
+  })
+}
+
 function ResolvedThemeProbe() {
   const { resolvedTheme, theme } = useTheme()
 
@@ -54,6 +64,7 @@ describe('ThemeProvider', () => {
   beforeEach(() => {
     window.localStorage.clear()
     document.documentElement.className = ''
+    resetThemeStore()
   })
 
   afterEach(() => {
@@ -61,6 +72,7 @@ describe('ThemeProvider', () => {
     vi.unstubAllGlobals()
     window.localStorage.clear()
     document.documentElement.className = ''
+    resetThemeStore()
   })
 
   it('resolves the initial system preference', () => {
@@ -100,7 +112,7 @@ describe('ThemeProvider', () => {
     (storedTheme) => {
       const media = createMatchMedia(false)
       vi.stubGlobal('matchMedia', media.matchMedia)
-      window.localStorage.setItem('console-theme', storedTheme)
+      window.localStorage.setItem(THEME_STORAGE_KEY, storedTheme)
 
       renderProvider()
 

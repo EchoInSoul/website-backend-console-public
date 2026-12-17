@@ -1,10 +1,9 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import {
   consumeSessionExpiredNotice,
-  hasSessionExpiredNotice,
-  subscribeSessionNotice,
+  useSessionNoticeStore,
 } from './session-notice'
 
 type PublicSessionExpiredNoticeProps = {
@@ -12,11 +11,7 @@ type PublicSessionExpiredNoticeProps = {
 }
 
 export function useSessionExpiredNotice(): boolean {
-  return useSyncExternalStore(
-    subscribeSessionNotice,
-    hasSessionExpiredNotice,
-    () => false,
-  )
+  return useSessionNoticeStore((state) => state.hasSessionExpiredNotice)
 }
 
 export function PublicSessionExpiredNotice({

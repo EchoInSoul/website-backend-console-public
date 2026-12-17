@@ -54,6 +54,7 @@
 | [旧 DataTable children API 收敛与移除计划](plans/legacy-data-table-removal-plan.md)                            | 移除旧 children 组合 API，保留共享表格 UI 组件。               |
 | [Console 通用表单 UI 组件计划](plans/console-form-ui-components-plan.md)                                       | Field 与基础控件的设计范围、实施阶段、Form 兼容性及验收边界。  |
 | [Console 未保存更改与悬浮保存栏计划](plans/console-unsaved-changes-and-floating-save-bar-plan.md)              | 已作废（2026-12-15）：相关实现已移除，仅保留作历史记录。       |
+| [Zustand 跨页面客户端状态管理计划](plans/zustand-client-state-management-plan.md)                              | 主题、Locale 与 Session 通知状态迁移到 Zustand；边界与验收。   |
 | [Stage 2 实施计划](plans/stage-2-routing-and-project-standards.md)                                             | 文件路由与项目架构规范化的任务、边界、验收标准与交付物。       |
 | [Stage 2 实施记录](plans/stage-2-implementation-record.md)                                                     | 基线检查、执行结果、验证记录与未解决问题。                     |
 | [Stage 1 实施计划](plans/Stage-1-Engineering-Foundation-Standardization-Implementation-Plan.md)                | 工程基础规范化阶段计划。                                       |
@@ -124,6 +125,7 @@ Stage 5.5.3 Architecture Guard 已实施：`import/no-restricted-paths` 已接�
 
 ## 7. 修订记录
 
+- Zustand 跨页面客户端状态管理实施（2026-12-17）：完成主题、Locale 与 Session 通知状态迁移到 Zustand；删除 Theme/Locale Context，保留 `useTheme` / `useLocale` / `useSessionExpiredNotice` 兼容契约与原有浏览器存储格式；同步更新状态管理、架构、Hooks、项目结构和测试规范；`pnpm typecheck`、`pnpm test`（85 个测试文件 / 604 个测试）、`pnpm api:check`、`pnpm build` 通过。详见 [实施计划](plans/zustand-client-state-management-plan.md)。
 - 管理员权限边界与 Session 管理接口同步（2026-12-16）：同步 Backend OpenAPI 快照（26 paths / 36 operations）；Console 移除角色修改入口/API、创建用户角色字段，管理员 Session 仅保留指定用户只读查看；会话批量撤销改为调用当前用户单条会话删除接口；管理员用户写操作入口仅对普通用户启用；同步更新 Orval 生成客户端、测试、文案与契约文档。
 - 头像业务与 Console API 同步（2026-12-16）：同步 Backend 头像专用接口（`POST/DELETE /api/v1/user/me/avatar`、`POST/DELETE /api/v1/admin/users/{id}/avatar`）与 OpenAPI 快照（31 paths / 42 operations）；Console 账户资料头像改为直接上传/删除，管理员用户详情增加目标用户头像更换/移除；同步更新 Orval 生成客户端、测试、错误文案与契约文档。
 - 路由按需拆分与文档同步（2026-12-16）：拆分 Auth 认证基础入口与 Login/Register 页面入口，拆分 Users/Sessions 路由配置与页面组件入口；消除 `INEFFECTIVE_DYNAMIC_IMPORT`，首屏主包降至约 580 kB（gzip 约 185 kB）；同步更新规范、架构说明与 OpenAPI 快照统计（29 paths / 38 operations）。`pnpm check:full` 通过（75 个测试文件 / 549 个测试）。

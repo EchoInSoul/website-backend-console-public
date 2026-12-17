@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   beginLogout,
   cancelLogout,
@@ -15,22 +15,29 @@ import {
   markConsoleAccessDeniedNotice,
   markSessionEstablished,
   markSessionExpiredNotice,
-  subscribeSessionNotice,
+  useSessionNoticeStore,
 } from './session-notice'
+
+function resetSessionNoticeState() {
+  clearSessionEstablished()
+  clearSessionExpiredNotice()
+  clearConsoleAccessDeniedNotice()
+  cancelLogout()
+  useSessionNoticeStore.setState({
+    isSessionEstablished: false,
+    hasSessionExpiredNotice: false,
+    hasConsoleAccessDeniedNotice: false,
+    isLogoutInProgress: false,
+  })
+}
 
 describe('session notice', () => {
   beforeEach(() => {
-    clearSessionEstablished()
-    clearSessionExpiredNotice()
-    clearConsoleAccessDeniedNotice()
-    cancelLogout()
+    resetSessionNoticeState()
   })
 
   afterEach(() => {
-    clearSessionEstablished()
-    clearSessionExpiredNotice()
-    clearConsoleAccessDeniedNotice()
-    cancelLogout()
+    resetSessionNoticeState()
   })
 
   it('does not create an expired notice without an established session', () => {
@@ -67,16 +74,25 @@ describe('session notice', () => {
     expect(hasSessionExpiredNotice()).toBe(false)
   })
 
-  it('notifies subscribers when the notice state changes', () => {
-    const listener = vi.fn()
-    const unsubscribe = subscribeSessionNotice(listener)
+  it('notifies store subscribers when the expired notice state changes', () => {
+    const changes: boolean[] = []
+    const unsubscribe = useSessionNoticeStore.subscribe(
+      (state, previousState) => {
+        if (
+          state.hasSessionExpiredNotice !==
+          previousState.hasSessionExpiredNotice
+        ) {
+          changes.push(state.hasSessionExpiredNotice)
+        }
+      },
+    )
 
     markSessionEstablished()
     markSessionExpiredNotice()
     consumeSessionExpiredNotice()
     clearSessionExpiredNotice()
 
-    expect(listener).toHaveBeenCalledTimes(3)
+    expect(changes).toEqual([true, false])
 
     unsubscribe()
   })

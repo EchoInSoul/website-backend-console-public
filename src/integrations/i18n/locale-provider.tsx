@@ -1,40 +1,23 @@
 import { useEffect, useState } from 'react'
-import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from './locale-config'
 import { getI18nModule, isI18nInitialized } from './i18n-runtime'
 import { loadI18n } from './i18n-loader'
-import { LocaleContext } from './locale-context'
-import type { Locale } from './locale-config'
+import { useLocaleStore } from './locale-store'
+import type { ReactNode } from 'react'
 
-const LOCALE_STORAGE_KEY = 'console-locale'
-
-type LocaleProviderProps = { children: React.ReactNode }
-
-function readStoredLocale(): Locale {
-  if (typeof window === 'undefined') {
-    return DEFAULT_LOCALE
-  }
-
-  const stored = window.localStorage.getItem(LOCALE_STORAGE_KEY)
-
-  return (SUPPORTED_LOCALES as readonly string[]).includes(stored ?? '')
-    ? (stored as Locale)
-    : DEFAULT_LOCALE
-}
+type LocaleProviderProps = { children: ReactNode }
 
 export function LocaleProvider({ children }: LocaleProviderProps) {
-  const [locale, setLocaleState] = useState<Locale>(() => {
-    const initial = readStoredLocale()
+  const [isReady, setIsReady] = useState(() => {
+    const locale = useLocaleStore.getState().hydrate()
     const i18nModule = getI18nModule()
 
     if (i18nModule && isI18nInitialized()) {
-      void i18nModule.initI18n(initial)
+      void i18nModule.initI18n(locale)
     }
 
-    return initial
+    return getI18nModule() !== null && isI18nInitialized()
   })
-  const [isReady, setIsReady] = useState(
-    () => getI18nModule() !== null && isI18nInitialized(),
-  )
+  const locale = useLocaleStore((state) => state.locale)
 
   useEffect(() => {
     if (isReady) {
@@ -54,23 +37,9 @@ export function LocaleProvider({ children }: LocaleProviderProps) {
     }
   }, [isReady, locale])
 
-  const setLocale = async (next: Locale) => {
-    await loadI18n(next)
-
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem(LOCALE_STORAGE_KEY, next)
-    }
-
-    setLocaleState(next)
-  }
-
   if (!isReady) {
     return null
   }
 
-  return (
-    <LocaleContext.Provider value={{ locale, setLocale }}>
-      {children}
-    </LocaleContext.Provider>
-  )
+  return <>{children}</>
 }

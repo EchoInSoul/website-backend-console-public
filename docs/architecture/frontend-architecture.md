@@ -145,15 +145,17 @@ TanStack Router
 
 ## 6. 状态归属
 
-| 状态类型         | 示例                                        | 归属                                           |
-| ---------------- | ------------------------------------------- | ---------------------------------------------- |
-| 路由状态         | 当前路径、项目 ID、列表页码、可分享筛选条件 | TanStack Router / Search Params                |
-| 服务端状态       | 项目详情、任务列表、成员列表、服务端统计    | TanStack Query                                 |
-| 组件临时状态     | 弹窗打开、下拉菜单展开、当前输入焦点        | 组件本地 State                                 |
-| 表单编辑状态     | 未提交字段、校验错误、提交中状态            | 表单实例 / 对应 Feature                        |
-| 跨页面客户端状态 | 确有必要跨多个页面共享的非服务端状态        | 经过评审的客户端状态方案；不得复制 Query Cache |
+| 状态类型         | 示例                                           | 归属                                                                                            |
+| ---------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| 路由状态         | 当前路径、项目 ID、列表页码、可分享筛选条件    | TanStack Router / Search Params                                                                 |
+| 服务端状态       | 项目详情、任务列表、成员列表、服务端统计       | TanStack Query                                                                                  |
+| 组件临时状态     | 弹窗打开、下拉菜单展开、当前输入焦点           | 组件本地 State                                                                                  |
+| 表单编辑状态     | 未提交字段、校验错误、提交中状态               | 表单实例 / 对应 Feature                                                                         |
+| 跨页面客户端状态 | 主题、Locale、Session 通知等跨页面非服务端状态 | 经过评审的客户端状态方案（当前为对应 `integrations/` 下的 Zustand Store）；不得复制 Query Cache |
 
 不应为了“全局统一”而把所有状态塞进全局 Store。状态应由最接近其真实生命周期的层管理。
+
+当前获批的 Zustand Store 仅限 Theme、Locale 与 Session 通知，分别位于 `integrations/theme`、`integrations/i18n` 与 `integrations/auth`；Store 不承接服务端数据、Router Search Params、表单草稿或页面局部状态。
 
 ## 7. 依赖方向
 
@@ -163,7 +165,7 @@ TanStack Router
 Application composition (Router entry / root route)
    ├── routes/ ───────────────> Feature public interfaces
    ├── app/layouts/ (optional)
-   └── integrations/* providers
+   └── integrations/* providers & stores
 
 Feature modules
    ├──> components/ui
@@ -186,6 +188,7 @@ integrations/* ─────> lib / lower-level integration contracts (when ne
 - `components/ui`、`components/shared`、`hooks`、`lib`、`integrations` 不得依赖具体业务 Feature。
 - `integrations/api` 不得依赖 `features/auth`；如 HTTP 请求需要读取凭据，应依赖稳定、低层的认证凭据接口或 `integrations/auth` adapter。
 - `integrations/query` 不得导入页面或 Feature UI；业务 Query Options 应归属于 Feature。
+- Zustand Store 与对应基础设施放在 `integrations/` 下，不新建全局 `src/stores/`；Feature 不得绕过公开入口直接依赖未经批准的 Store。
 - Feature 间默认不建立直接依赖；需要协作时通过目标 Feature 公开接口，或由上层 Route / App 完成组合。
 - 任何模块依赖不得形成环路。
 
