@@ -55,6 +55,7 @@ vi.mock('#/features/auth', () => ({
     queryKey: mocks.currentUserQueryKey,
     queryFn: mocks.currentUserQueryFn,
   },
+  useCurrentUser: () => ({ data: mocks.currentUser }),
   useLogoutMutation: () => ({
     isPending: mocks.isPending,
     mutateAsync: mocks.mutateAsync,

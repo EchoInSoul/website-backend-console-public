@@ -1,21 +1,17 @@
 import { useRef, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { Outlet, useRouter } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { ConsoleShell } from '#/app/layouts/console-shell'
 import { ConfirmDialog } from '#/components/shared/dialogs/confirm-dialog'
-import { currentUserQueryOptions, useLogoutMutation } from '#/features/auth'
+import { useCurrentUser, useLogoutMutation } from '#/features/auth'
 import { resolveStorageUrl } from '#/integrations/api/storage-url'
 import { i18n } from '#/integrations/i18n/i18n'
 
 export function ConsolePage() {
   const router = useRouter()
   const { t } = useTranslation()
-  const { data: currentUser } = useQuery({
-    ...currentUserQueryOptions,
-    staleTime: 30_000,
-  })
+  const { data: currentUser } = useCurrentUser()
   const logoutMutation = useLogoutMutation()
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false)
   const logoutSubmissionRef = useRef(false)

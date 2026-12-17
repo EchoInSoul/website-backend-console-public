@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { accountKeys } from '#/integrations/account/account-keys'
 import { authKeys } from '#/integrations/auth/auth-keys'
+import { PRIVATE_QUERY_META } from '#/integrations/auth/user-private-queries'
 import {
   clearCsrfToken,
   getCsrfToken,
@@ -165,6 +166,12 @@ describe('auth queries and mutations', () => {
       return { user, csrfToken: 'csrf-token' }
     })
     const { queryClient, Wrapper } = createWrapper()
+    const previousUserPrivateKey =
+      accountKeys.currentUserSessionsSummary('previous-user')
+    queryClient.setQueryDefaults(accountKeys.all, {
+      meta: PRIVATE_QUERY_META,
+    })
+    queryClient.setQueryData(previousUserPrivateKey, { total: 3 })
     const { result } = renderHook(() => useLoginMutation(), {
       wrapper: Wrapper,
     })
@@ -178,6 +185,7 @@ describe('auth queries and mutations', () => {
 
     expect(queryClient.getQueryData(authKeys.currentUser)).toEqual(user)
     expect(queryClient.getQueryData(authKeys.csrf)).toBe(true)
+    expect(queryClient.getQueryData(previousUserPrivateKey)).toBeUndefined()
     expect(getCsrfToken()).toBe('csrf-token')
   })
 
@@ -248,6 +256,9 @@ describe('auth queries and mutations', () => {
     const { queryClient, Wrapper } = createWrapper()
     const accountKey = accountKeys.currentUserSessionsSummary('user-1')
 
+    queryClient.setQueryDefaults(accountKeys.all, {
+      meta: PRIVATE_QUERY_META,
+    })
     queryClient.setQueryData(authKeys.currentUser, user)
     queryClient.setQueryData(authKeys.csrf, true)
     queryClient.setQueryData(accountKey, { total: 2 })
@@ -269,6 +280,9 @@ describe('auth queries and mutations', () => {
     const { queryClient, Wrapper } = createWrapper()
     const accountKey = accountKeys.currentUserSessionsSummary('user-1')
 
+    queryClient.setQueryDefaults(accountKeys.all, {
+      meta: PRIVATE_QUERY_META,
+    })
     queryClient.setQueryData(authKeys.currentUser, user)
     queryClient.setQueryData(authKeys.csrf, true)
     queryClient.setQueryData(accountKey, { total: 2 })

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '#/components/ui/button'
@@ -17,7 +16,7 @@ import {
   TableToolbarActions,
   TableToolbarGroup,
 } from '#/components/ui/table-toolbar'
-import { currentUserQueryOptions } from '#/features/auth'
+import { useCurrentUser } from '#/features/auth'
 import { normalizeApiError } from '#/integrations/api/api-error'
 import { useAdminUsersList } from '../api/users-queries'
 import { UserCreateDialog } from '../components/user-create-dialog'
@@ -226,10 +225,7 @@ export function UsersPage({
     ...(status ? { status } : {}),
   }
   const listQuery = useAdminUsersList(listSearch)
-  const { data: currentUser } = useQuery({
-    ...currentUserQueryOptions,
-    staleTime: 30_000,
-  })
+  const { data: currentUser } = useCurrentUser()
   const listError = listQuery.isError
     ? normalizeApiError(listQuery.error)
     : null

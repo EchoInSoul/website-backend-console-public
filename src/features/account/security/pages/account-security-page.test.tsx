@@ -14,6 +14,7 @@ import { getCurrentUser } from '#/integrations/api/generated/user/user'
 import { initI18n } from '#/integrations/i18n/i18n'
 import { LocaleProvider } from '#/integrations/i18n/locale-provider'
 import { AccountSecurityPage } from './account-security-page'
+import type * as GeneratedUserApi from '#/integrations/api/generated/user/user'
 import type { User, UserResponse } from '#/integrations/api/generated/model'
 
 vi.mock('sonner', () => ({
@@ -22,9 +23,14 @@ vi.mock('sonner', () => ({
   },
 }))
 
-vi.mock('#/integrations/api/generated/user/user', () => ({
-  getCurrentUser: vi.fn(),
-}))
+vi.mock('#/integrations/api/generated/user/user', async (importOriginal) => {
+  const actual = await importOriginal<typeof GeneratedUserApi>()
+
+  return {
+    ...actual,
+    getCurrentUser: vi.fn(),
+  }
+})
 
 const DEMO_NOTICE = '当前为 UI 演示，尚未接入保存接口。'
 

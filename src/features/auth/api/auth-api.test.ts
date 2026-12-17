@@ -29,18 +29,27 @@ import {
   register,
   syncCsrfToken,
 } from './auth-api'
+import type * as GeneratedUserApi from '#/integrations/api/generated/user/user'
+import type * as GeneratedAdminApi from '#/integrations/api/generated/admin/admin'
 import type { AuthUser } from './auth-api'
 
-vi.mock('#/integrations/api/generated/admin/admin', () => ({
-  loginAdmin: vi.fn(),
-}))
+vi.mock('#/integrations/api/generated/admin/admin', async (importOriginal) => {
+  const actual = await importOriginal<typeof GeneratedAdminApi>()
 
-vi.mock('#/integrations/api/generated/user/user', () => ({
-  getCsrfToken: vi.fn(),
-  getCurrentUser: vi.fn(),
-  logoutUser: vi.fn(),
-  registerUser: vi.fn(),
-}))
+  return { ...actual, loginAdmin: vi.fn() }
+})
+
+vi.mock('#/integrations/api/generated/user/user', async (importOriginal) => {
+  const actual = await importOriginal<typeof GeneratedUserApi>()
+
+  return {
+    ...actual,
+    getCsrfToken: vi.fn(),
+    getCurrentUser: vi.fn(),
+    logoutUser: vi.fn(),
+    registerUser: vi.fn(),
+  }
+})
 
 const user: AuthUser = {
   id: 'user-1',

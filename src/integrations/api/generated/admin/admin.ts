@@ -4,12 +4,32 @@
  * Backend API
  * OpenAPI spec version: 1.0.0
  */
+import {
+  useMutation,
+  useQuery
+} from '@tanstack/react-query';
+import type {
+  DataTag,
+  DefinedInitialDataOptions,
+  DefinedUseQueryResult,
+  MutationFunction,
+  QueryClient,
+  QueryFunction,
+  QueryKey,
+  UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
+  UseQueryOptions,
+  UseQueryResult
+} from '@tanstack/react-query';
+
 import type {
   BulkDeleteAdminUsersBody,
   BulkDeletedUsersResponse,
   BulkUpdateAdminUserStatusBody,
   BulkUpdatedUsersResponse,
   CreateAdminUserBody,
+  ErrorResponse,
   ListAdminUserSessionsParams,
   ListAdminUsersParams,
   LoginAdminBody,
@@ -24,150 +44,904 @@ import type {
 } from '../model';
 
 import { customInstance } from '../../orval-mutator.ts';
+import type { ErrorType } from '../../orval-mutator.ts';
 
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
-  export const loginAdmin = (
+
+const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
+  const result = { queryKey } as T & { queryKey: K };
+  for (const key of Object.keys(query)) {
+    // The explicit queryKey always wins, matching the previous
+    // `{ ...query, queryKey }` spread where it was set last.
+    if (key === 'queryKey') continue;
+    Object.defineProperty(result, key, {
+      enumerable: true,
+      configurable: true,
+      get: () => (query as Record<string, unknown>)[key],
+    });
+  }
+  return result;
+};
+
+export const loginAdmin = (
     loginAdminBody: LoginAdminBody,
- options?: SecondParameter<typeof customInstance<LoginResponse>>,) => {
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
       return customInstance<LoginResponse>(
       {url: `/api/v1/admin/auth/login`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: loginAdminBody
+      data: loginAdminBody, signal
     },
       options);
     }
-  export const bulkUpdateAdminUserStatus = (
+
+
+
+
+export const getLoginAdminMutationKey = () => ['loginAdmin'] as const;
+
+export const getLoginAdminMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof loginAdmin>>, TError,LoginAdminMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof loginAdmin>>, TError,LoginAdminMutationVariables, TContext> => {
+
+const mutationKey = getLoginAdminMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof loginAdmin>>, LoginAdminMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  loginAdmin(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LoginAdminMutationResult = NonNullable<Awaited<ReturnType<typeof loginAdmin>>>
+    export type LoginAdminMutationBody = LoginAdminBody
+    export type LoginAdminMutationError = ErrorType<ErrorResponse>
+    export type LoginAdminMutationVariables = {data: LoginAdminBody}
+
+    export const useLoginAdmin = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof loginAdmin>>, TError,LoginAdminMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof loginAdmin>>,
+        TError,
+        LoginAdminMutationVariables,
+        TContext
+      > => {
+      return useMutation(getLoginAdminMutationOptions(options), queryClient);
+    }
+    export const bulkUpdateAdminUserStatus = (
     bulkUpdateAdminUserStatusBody: BulkUpdateAdminUserStatusBody,
- options?: SecondParameter<typeof customInstance<BulkUpdatedUsersResponse>>,) => {
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
       return customInstance<BulkUpdatedUsersResponse>(
       {url: `/api/v1/admin/users/bulk/status`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
-      data: bulkUpdateAdminUserStatusBody
+      data: bulkUpdateAdminUserStatusBody, signal
     },
       options);
     }
-  export const bulkDeleteAdminUsers = (
+
+
+
+
+export const getBulkUpdateAdminUserStatusMutationKey = () => ['bulkUpdateAdminUserStatus'] as const;
+
+export const getBulkUpdateAdminUserStatusMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkUpdateAdminUserStatus>>, TError,BulkUpdateAdminUserStatusMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof bulkUpdateAdminUserStatus>>, TError,BulkUpdateAdminUserStatusMutationVariables, TContext> => {
+
+const mutationKey = getBulkUpdateAdminUserStatusMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof bulkUpdateAdminUserStatus>>, BulkUpdateAdminUserStatusMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  bulkUpdateAdminUserStatus(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BulkUpdateAdminUserStatusMutationResult = NonNullable<Awaited<ReturnType<typeof bulkUpdateAdminUserStatus>>>
+    export type BulkUpdateAdminUserStatusMutationBody = BulkUpdateAdminUserStatusBody
+    export type BulkUpdateAdminUserStatusMutationError = ErrorType<ErrorResponse>
+    export type BulkUpdateAdminUserStatusMutationVariables = {data: BulkUpdateAdminUserStatusBody}
+
+    export const useBulkUpdateAdminUserStatus = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkUpdateAdminUserStatus>>, TError,BulkUpdateAdminUserStatusMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof bulkUpdateAdminUserStatus>>,
+        TError,
+        BulkUpdateAdminUserStatusMutationVariables,
+        TContext
+      > => {
+      return useMutation(getBulkUpdateAdminUserStatusMutationOptions(options), queryClient);
+    }
+    export const bulkDeleteAdminUsers = (
     bulkDeleteAdminUsersBody: BulkDeleteAdminUsersBody,
- options?: SecondParameter<typeof customInstance<BulkDeletedUsersResponse>>,) => {
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
       return customInstance<BulkDeletedUsersResponse>(
       {url: `/api/v1/admin/users/bulk/delete`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: bulkDeleteAdminUsersBody
+      data: bulkDeleteAdminUsersBody, signal
     },
       options);
     }
-  export const createAdminUser = (
+
+
+
+
+export const getBulkDeleteAdminUsersMutationKey = () => ['bulkDeleteAdminUsers'] as const;
+
+export const getBulkDeleteAdminUsersMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkDeleteAdminUsers>>, TError,BulkDeleteAdminUsersMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof bulkDeleteAdminUsers>>, TError,BulkDeleteAdminUsersMutationVariables, TContext> => {
+
+const mutationKey = getBulkDeleteAdminUsersMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof bulkDeleteAdminUsers>>, BulkDeleteAdminUsersMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  bulkDeleteAdminUsers(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BulkDeleteAdminUsersMutationResult = NonNullable<Awaited<ReturnType<typeof bulkDeleteAdminUsers>>>
+    export type BulkDeleteAdminUsersMutationBody = BulkDeleteAdminUsersBody
+    export type BulkDeleteAdminUsersMutationError = ErrorType<ErrorResponse>
+    export type BulkDeleteAdminUsersMutationVariables = {data: BulkDeleteAdminUsersBody}
+
+    export const useBulkDeleteAdminUsers = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkDeleteAdminUsers>>, TError,BulkDeleteAdminUsersMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof bulkDeleteAdminUsers>>,
+        TError,
+        BulkDeleteAdminUsersMutationVariables,
+        TContext
+      > => {
+      return useMutation(getBulkDeleteAdminUsersMutationOptions(options), queryClient);
+    }
+    export const createAdminUser = (
     createAdminUserBody: CreateAdminUserBody,
- options?: SecondParameter<typeof customInstance<UserDataResponse>>,) => {
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
       return customInstance<UserDataResponse>(
       {url: `/api/v1/admin/users`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: createAdminUserBody
+      data: createAdminUserBody, signal
     },
       options);
     }
-  export const listAdminUsers = (
+
+
+
+
+export const getCreateAdminUserMutationKey = () => ['createAdminUser'] as const;
+
+export const getCreateAdminUserMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminUser>>, TError,CreateAdminUserMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAdminUser>>, TError,CreateAdminUserMutationVariables, TContext> => {
+
+const mutationKey = getCreateAdminUserMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAdminUser>>, CreateAdminUserMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAdminUser(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAdminUserMutationResult = NonNullable<Awaited<ReturnType<typeof createAdminUser>>>
+    export type CreateAdminUserMutationBody = CreateAdminUserBody
+    export type CreateAdminUserMutationError = ErrorType<ErrorResponse>
+    export type CreateAdminUserMutationVariables = {data: CreateAdminUserBody}
+
+    export const useCreateAdminUser = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminUser>>, TError,CreateAdminUserMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createAdminUser>>,
+        TError,
+        CreateAdminUserMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAdminUserMutationOptions(options), queryClient);
+    }
+    export const listAdminUsers = (
     params?: ListAdminUsersParams,
- options?: SecondParameter<typeof customInstance<UserListResponse>>,) => {
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
       return customInstance<UserListResponse>(
       {url: `/api/v1/admin/users`, method: 'GET',
-        params
+        params, signal
     },
       options);
     }
-  export const getAdminUser = (
+
+
+
+
+export const getListAdminUsersQueryKey = (params?: ListAdminUsersParams,) => {
+    const queryKey = [
+    `/api/v1/admin/users`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listAdminUsers>>, ErrorType<ErrorResponse>>;
+    }
+
+
+export const getListAdminUsersQueryOptions = <TData = Awaited<ReturnType<typeof listAdminUsers>>, TError = ErrorType<ErrorResponse>>(params?: ListAdminUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminUsers>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminUsersQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminUsers>>> = ({ signal }) => listAdminUsers(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminUsers>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminUsers>>, TError> }
+}
+
+export type ListAdminUsersQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminUsers>>>
+export type ListAdminUsersQueryError = ErrorType<ErrorResponse>
+
+
+export function useListAdminUsers<TData = Awaited<ReturnType<typeof listAdminUsers>>, TError = ErrorType<ErrorResponse>>(
+ params: undefined |  ListAdminUsersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminUsers>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminUsers>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminUsers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminUsers>>, TError> }
+export function useListAdminUsers<TData = Awaited<ReturnType<typeof listAdminUsers>>, TError = ErrorType<ErrorResponse>>(
+ params?: ListAdminUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminUsers>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminUsers>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminUsers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminUsers>>, TError> }
+export function useListAdminUsers<TData = Awaited<ReturnType<typeof listAdminUsers>>, TError = ErrorType<ErrorResponse>>(
+ params?: ListAdminUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminUsers>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminUsers>>, TError> }
+export function useListAdminUsers<TData = Awaited<ReturnType<typeof listAdminUsers>>, TError = ErrorType<ErrorResponse>>(
+ params?: ListAdminUsersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminUsers>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminUsers>>, TError> } {
+
+  const queryOptions = getListAdminUsersQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminUsers>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getAdminUser = (
     id: string,
- options?: SecondParameter<typeof customInstance<UserDataResponse>>,) => {
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
       return customInstance<UserDataResponse>(
-      {url: `/api/v1/admin/users/${id}`, method: 'GET'
+      {url: `/api/v1/admin/users/${id}`, method: 'GET', signal
     },
       options);
     }
-  export const updateAdminUserProfile = (
+
+
+
+
+export const getGetAdminUserQueryKey = (id: string,) => {
+    const queryKey = [
+    `/api/v1/admin/users/${id}`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getAdminUser>>, ErrorType<ErrorResponse>>;
+    }
+
+
+export const getGetAdminUserQueryOptions = <TData = Awaited<ReturnType<typeof getAdminUser>>, TError = ErrorType<ErrorResponse>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminUser>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminUserQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminUser>>> = ({ signal }) => getAdminUser(id, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminUser>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminUser>>, TError> }
+}
+
+export type GetAdminUserQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminUser>>>
+export type GetAdminUserQueryError = ErrorType<ErrorResponse>
+
+
+export function useGetAdminUser<TData = Awaited<ReturnType<typeof getAdminUser>>, TError = ErrorType<ErrorResponse>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminUser>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminUser>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminUser>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminUser>>, TError> }
+export function useGetAdminUser<TData = Awaited<ReturnType<typeof getAdminUser>>, TError = ErrorType<ErrorResponse>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminUser>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminUser>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminUser>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminUser>>, TError> }
+export function useGetAdminUser<TData = Awaited<ReturnType<typeof getAdminUser>>, TError = ErrorType<ErrorResponse>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminUser>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminUser>>, TError> }
+export function useGetAdminUser<TData = Awaited<ReturnType<typeof getAdminUser>>, TError = ErrorType<ErrorResponse>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminUser>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminUser>>, TError> } {
+
+  const queryOptions = getGetAdminUserQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminUser>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const updateAdminUserProfile = (
     id: string,
     updateAdminUserProfileBody: UpdateAdminUserProfileBody,
- options?: SecondParameter<typeof customInstance<UserDataResponse>>,) => {
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
       return customInstance<UserDataResponse>(
       {url: `/api/v1/admin/users/${id}`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
-      data: updateAdminUserProfileBody
+      data: updateAdminUserProfileBody, signal
     },
       options);
     }
-  export const deleteAdminUser = (
+
+
+
+
+export const getUpdateAdminUserProfileMutationKey = () => ['updateAdminUserProfile'] as const;
+
+export const getUpdateAdminUserProfileMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminUserProfile>>, TError,UpdateAdminUserProfileMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminUserProfile>>, TError,UpdateAdminUserProfileMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminUserProfileMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminUserProfile>>, UpdateAdminUserProfileMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateAdminUserProfile(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminUserProfileMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminUserProfile>>>
+    export type UpdateAdminUserProfileMutationBody = UpdateAdminUserProfileBody
+    export type UpdateAdminUserProfileMutationError = ErrorType<ErrorResponse>
+    export type UpdateAdminUserProfileMutationVariables = {id: string;data: UpdateAdminUserProfileBody}
+
+    export const useUpdateAdminUserProfile = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminUserProfile>>, TError,UpdateAdminUserProfileMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminUserProfile>>,
+        TError,
+        UpdateAdminUserProfileMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminUserProfileMutationOptions(options), queryClient);
+    }
+    export const deleteAdminUser = (
     id: string,
- options?: SecondParameter<typeof customInstance<void>>,) => {
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
       return customInstance<void>(
-      {url: `/api/v1/admin/users/${id}`, method: 'DELETE'
+      {url: `/api/v1/admin/users/${id}`, method: 'DELETE', signal
     },
       options);
     }
-  export const uploadAdminUserAvatar = (
+
+
+
+
+export const getDeleteAdminUserMutationKey = () => ['deleteAdminUser'] as const;
+
+export const getDeleteAdminUserMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminUser>>, TError,DeleteAdminUserMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAdminUser>>, TError,DeleteAdminUserMutationVariables, TContext> => {
+
+const mutationKey = getDeleteAdminUserMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAdminUser>>, DeleteAdminUserMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteAdminUser(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAdminUserMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAdminUser>>>
+
+    export type DeleteAdminUserMutationError = ErrorType<ErrorResponse>
+    export type DeleteAdminUserMutationVariables = {id: string}
+
+    export const useDeleteAdminUser = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminUser>>, TError,DeleteAdminUserMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAdminUser>>,
+        TError,
+        DeleteAdminUserMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteAdminUserMutationOptions(options), queryClient);
+    }
+    export const uploadAdminUserAvatar = (
     id: string,
     uploadAdminUserAvatarBody: UploadAdminUserAvatarBody,
- options?: SecondParameter<typeof customInstance<UserDataResponse>>,) => {const formData = new FormData();
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+      const formData = new FormData();
 formData.append(`file`, uploadAdminUserAvatarBody.file);
 
       return customInstance<UserDataResponse>(
       {url: `/api/v1/admin/users/${id}/avatar`, method: 'POST',
       headers: {'Content-Type': 'multipart/form-data', },
-       data: formData
+       data: formData, signal
     },
       options);
     }
-  export const deleteAdminUserAvatar = (
+
+
+
+
+export const getUploadAdminUserAvatarMutationKey = () => ['uploadAdminUserAvatar'] as const;
+
+export const getUploadAdminUserAvatarMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadAdminUserAvatar>>, TError,UploadAdminUserAvatarMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof uploadAdminUserAvatar>>, TError,UploadAdminUserAvatarMutationVariables, TContext> => {
+
+const mutationKey = getUploadAdminUserAvatarMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof uploadAdminUserAvatar>>, UploadAdminUserAvatarMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  uploadAdminUserAvatar(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UploadAdminUserAvatarMutationResult = NonNullable<Awaited<ReturnType<typeof uploadAdminUserAvatar>>>
+    export type UploadAdminUserAvatarMutationBody = UploadAdminUserAvatarBody
+    export type UploadAdminUserAvatarMutationError = ErrorType<ErrorResponse>
+    export type UploadAdminUserAvatarMutationVariables = {id: string;data: UploadAdminUserAvatarBody}
+
+    export const useUploadAdminUserAvatar = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadAdminUserAvatar>>, TError,UploadAdminUserAvatarMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof uploadAdminUserAvatar>>,
+        TError,
+        UploadAdminUserAvatarMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUploadAdminUserAvatarMutationOptions(options), queryClient);
+    }
+    export const deleteAdminUserAvatar = (
     id: string,
- options?: SecondParameter<typeof customInstance<void>>,) => {
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
       return customInstance<void>(
-      {url: `/api/v1/admin/users/${id}/avatar`, method: 'DELETE'
+      {url: `/api/v1/admin/users/${id}/avatar`, method: 'DELETE', signal
     },
       options);
     }
-  export const updateAdminUserStatus = (
+
+
+
+
+export const getDeleteAdminUserAvatarMutationKey = () => ['deleteAdminUserAvatar'] as const;
+
+export const getDeleteAdminUserAvatarMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminUserAvatar>>, TError,DeleteAdminUserAvatarMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAdminUserAvatar>>, TError,DeleteAdminUserAvatarMutationVariables, TContext> => {
+
+const mutationKey = getDeleteAdminUserAvatarMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAdminUserAvatar>>, DeleteAdminUserAvatarMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteAdminUserAvatar(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAdminUserAvatarMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAdminUserAvatar>>>
+
+    export type DeleteAdminUserAvatarMutationError = ErrorType<ErrorResponse>
+    export type DeleteAdminUserAvatarMutationVariables = {id: string}
+
+    export const useDeleteAdminUserAvatar = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminUserAvatar>>, TError,DeleteAdminUserAvatarMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAdminUserAvatar>>,
+        TError,
+        DeleteAdminUserAvatarMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteAdminUserAvatarMutationOptions(options), queryClient);
+    }
+    export const updateAdminUserStatus = (
     id: string,
     updateAdminUserStatusBody: UpdateAdminUserStatusBody,
- options?: SecondParameter<typeof customInstance<UserDataResponse>>,) => {
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
       return customInstance<UserDataResponse>(
       {url: `/api/v1/admin/users/${id}/status`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
-      data: updateAdminUserStatusBody
+      data: updateAdminUserStatusBody, signal
     },
       options);
     }
-  export const resetAdminUserPassword = (
+
+
+
+
+export const getUpdateAdminUserStatusMutationKey = () => ['updateAdminUserStatus'] as const;
+
+export const getUpdateAdminUserStatusMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminUserStatus>>, TError,UpdateAdminUserStatusMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminUserStatus>>, TError,UpdateAdminUserStatusMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminUserStatusMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminUserStatus>>, UpdateAdminUserStatusMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateAdminUserStatus(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminUserStatusMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminUserStatus>>>
+    export type UpdateAdminUserStatusMutationBody = UpdateAdminUserStatusBody
+    export type UpdateAdminUserStatusMutationError = ErrorType<ErrorResponse>
+    export type UpdateAdminUserStatusMutationVariables = {id: string;data: UpdateAdminUserStatusBody}
+
+    export const useUpdateAdminUserStatus = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminUserStatus>>, TError,UpdateAdminUserStatusMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminUserStatus>>,
+        TError,
+        UpdateAdminUserStatusMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminUserStatusMutationOptions(options), queryClient);
+    }
+    export const resetAdminUserPassword = (
     id: string,
     resetAdminUserPasswordBody: ResetAdminUserPasswordBody,
- options?: SecondParameter<typeof customInstance<void>>,) => {
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
       return customInstance<void>(
       {url: `/api/v1/admin/users/${id}/password`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: resetAdminUserPasswordBody
+      data: resetAdminUserPasswordBody, signal
     },
       options);
     }
-  export const listAdminUserSessions = (
+
+
+
+
+export const getResetAdminUserPasswordMutationKey = () => ['resetAdminUserPassword'] as const;
+
+export const getResetAdminUserPasswordMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetAdminUserPassword>>, TError,ResetAdminUserPasswordMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof resetAdminUserPassword>>, TError,ResetAdminUserPasswordMutationVariables, TContext> => {
+
+const mutationKey = getResetAdminUserPasswordMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resetAdminUserPassword>>, ResetAdminUserPasswordMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  resetAdminUserPassword(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResetAdminUserPasswordMutationResult = NonNullable<Awaited<ReturnType<typeof resetAdminUserPassword>>>
+    export type ResetAdminUserPasswordMutationBody = ResetAdminUserPasswordBody
+    export type ResetAdminUserPasswordMutationError = ErrorType<ErrorResponse>
+    export type ResetAdminUserPasswordMutationVariables = {id: string;data: ResetAdminUserPasswordBody}
+
+    export const useResetAdminUserPassword = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetAdminUserPassword>>, TError,ResetAdminUserPasswordMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resetAdminUserPassword>>,
+        TError,
+        ResetAdminUserPasswordMutationVariables,
+        TContext
+      > => {
+      return useMutation(getResetAdminUserPasswordMutationOptions(options), queryClient);
+    }
+    export const listAdminUserSessions = (
     id: string,
     params?: ListAdminUserSessionsParams,
- options?: SecondParameter<typeof customInstance<SessionListResponse>>,) => {
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
       return customInstance<SessionListResponse>(
       {url: `/api/v1/admin/users/${id}/sessions`, method: 'GET',
-        params
+        params, signal
     },
       options);
     }
-  export type LoginAdminResult = NonNullable<Awaited<ReturnType<typeof loginAdmin>>>
-export type BulkUpdateAdminUserStatusResult = NonNullable<Awaited<ReturnType<typeof bulkUpdateAdminUserStatus>>>
-export type BulkDeleteAdminUsersResult = NonNullable<Awaited<ReturnType<typeof bulkDeleteAdminUsers>>>
-export type CreateAdminUserResult = NonNullable<Awaited<ReturnType<typeof createAdminUser>>>
-export type ListAdminUsersResult = NonNullable<Awaited<ReturnType<typeof listAdminUsers>>>
-export type GetAdminUserResult = NonNullable<Awaited<ReturnType<typeof getAdminUser>>>
-export type UpdateAdminUserProfileResult = NonNullable<Awaited<ReturnType<typeof updateAdminUserProfile>>>
-export type DeleteAdminUserResult = NonNullable<Awaited<ReturnType<typeof deleteAdminUser>>>
-export type UploadAdminUserAvatarResult = NonNullable<Awaited<ReturnType<typeof uploadAdminUserAvatar>>>
-export type DeleteAdminUserAvatarResult = NonNullable<Awaited<ReturnType<typeof deleteAdminUserAvatar>>>
-export type UpdateAdminUserStatusResult = NonNullable<Awaited<ReturnType<typeof updateAdminUserStatus>>>
-export type ResetAdminUserPasswordResult = NonNullable<Awaited<ReturnType<typeof resetAdminUserPassword>>>
-export type ListAdminUserSessionsResult = NonNullable<Awaited<ReturnType<typeof listAdminUserSessions>>>
+
+
+
+
+export const getListAdminUserSessionsQueryKey = (id: string,
+    params?: ListAdminUserSessionsParams,) => {
+    const queryKey = [
+    `/api/v1/admin/users/${id}/sessions`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listAdminUserSessions>>, ErrorType<ErrorResponse>>;
+    }
+
+
+export const getListAdminUserSessionsQueryOptions = <TData = Awaited<ReturnType<typeof listAdminUserSessions>>, TError = ErrorType<ErrorResponse>>(id: string,
+    params?: ListAdminUserSessionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminUserSessions>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminUserSessionsQueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminUserSessions>>> = ({ signal }) => listAdminUserSessions(id,params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminUserSessions>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminUserSessions>>, TError> }
+}
+
+export type ListAdminUserSessionsQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminUserSessions>>>
+export type ListAdminUserSessionsQueryError = ErrorType<ErrorResponse>
+
+
+export function useListAdminUserSessions<TData = Awaited<ReturnType<typeof listAdminUserSessions>>, TError = ErrorType<ErrorResponse>>(
+ id: string,
+    params: undefined |  ListAdminUserSessionsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminUserSessions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminUserSessions>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminUserSessions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminUserSessions>>, TError> }
+export function useListAdminUserSessions<TData = Awaited<ReturnType<typeof listAdminUserSessions>>, TError = ErrorType<ErrorResponse>>(
+ id: string,
+    params?: ListAdminUserSessionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminUserSessions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminUserSessions>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminUserSessions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminUserSessions>>, TError> }
+export function useListAdminUserSessions<TData = Awaited<ReturnType<typeof listAdminUserSessions>>, TError = ErrorType<ErrorResponse>>(
+ id: string,
+    params?: ListAdminUserSessionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminUserSessions>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminUserSessions>>, TError> }
+export function useListAdminUserSessions<TData = Awaited<ReturnType<typeof listAdminUserSessions>>, TError = ErrorType<ErrorResponse>>(
+ id: string,
+    params?: ListAdminUserSessionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminUserSessions>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminUserSessions>>, TError> } {
+
+  const queryOptions = getListAdminUserSessionsQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listAdminUserSessions>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+

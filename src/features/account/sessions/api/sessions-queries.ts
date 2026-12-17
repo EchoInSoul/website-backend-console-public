@@ -1,7 +1,11 @@
-import { queryOptions, useQuery } from '@tanstack/react-query'
 import { accountKeys } from '#/integrations/account/account-keys'
-import { listCurrentUserSessions } from '#/integrations/api/generated/user/user'
+import {
+  getListCurrentUserSessionsQueryKey,
+  getListCurrentUserSessionsQueryOptions,
+  useListCurrentUserSessions,
+} from '#/integrations/api/generated/user/user'
 import { ZodSchemas } from '#/integrations/api'
+import { PRIVATE_QUERY_META } from '#/integrations/auth/user-private-queries'
 import type { ListCurrentUserSessionsParams } from '#/integrations/api'
 
 export const SESSIONS_PAGE_SIZE = 20
@@ -27,12 +31,10 @@ export const DEFAULT_SESSIONS_SEARCH: SessionsListSearch = {
 
 export const sessionsKeys = {
   lists: (userId: string | null) =>
-    [...accountKeys.all, 'sessions', 'list', userId] as const,
+    [...getListCurrentUserSessionsQueryKey(), userId] as const,
   list: (userId: string | null, search: SessionsListSearch) =>
     [
-      ...accountKeys.all,
-      'sessions',
-      'list',
+      ...getListCurrentUserSessionsQueryKey(),
       userId,
       {
         page: search.page,
@@ -49,43 +51,42 @@ const currentUserSessionsSummaryParams = {
 } satisfies ListCurrentUserSessionsParams
 
 export function currentUserSessionsSummaryQueryOptions(userId: string | null) {
-  return queryOptions({
-    queryKey: accountKeys.currentUserSessionsSummary(userId),
-    queryFn: async ({ signal }) => {
-      const response = await listCurrentUserSessions(
-        currentUserSessionsSummaryParams,
-        { signal },
-      )
-
-      return response.data
+  return getListCurrentUserSessionsQueryOptions(
+    currentUserSessionsSummaryParams,
+    {
+      query: {
+        queryKey: accountKeys.currentUserSessionsSummary(userId),
+        enabled: userId !== null,
+        meta: PRIVATE_QUERY_META,
+        select: (response) => response.data,
+      },
     },
-    enabled: userId !== null,
-  })
+  )
 }
 
 export function useCurrentUserSessionsSummary(userId: string | null) {
-  return useQuery(currentUserSessionsSummaryQueryOptions(userId))
+  return useListCurrentUserSessions(currentUserSessionsSummaryParams, {
+    query: currentUserSessionsSummaryQueryOptions(userId),
+  })
 }
 
 export function currentUserSessionsListQueryOptions(
   userId: string | null,
   search: SessionsListSearch,
 ) {
-  return queryOptions({
-    queryKey: sessionsKeys.list(userId, search),
-    queryFn: async ({ signal }) => {
-      const response = await listCurrentUserSessions(
-        {
-          page: search.page,
-          sortBy: search.sortBy,
-          sortOrder: search.sortOrder,
-        },
-        { signal },
-      )
+  const params = {
+    page: search.page,
+    sortBy: search.sortBy,
+    sortOrder: search.sortOrder,
+  } satisfies ListCurrentUserSessionsParams
 
-      return response.data
+  return getListCurrentUserSessionsQueryOptions(params, {
+    query: {
+      queryKey: sessionsKeys.list(userId, search),
+      enabled: userId !== null,
+      meta: PRIVATE_QUERY_META,
+      select: (response) => response.data,
     },
-    enabled: userId !== null,
   })
 }
 
@@ -93,5 +94,13 @@ export function useCurrentUserSessionsList(
   userId: string | null,
   search: SessionsListSearch,
 ) {
-  return useQuery(currentUserSessionsListQueryOptions(userId, search))
+  const params = {
+    page: search.page,
+    sortBy: search.sortBy,
+    sortOrder: search.sortOrder,
+  } satisfies ListCurrentUserSessionsParams
+
+  return useListCurrentUserSessions(params, {
+    query: currentUserSessionsListQueryOptions(userId, search),
+  })
 }

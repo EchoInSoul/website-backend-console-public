@@ -1,16 +1,16 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { normalizeApiError } from '#/integrations/api/api-error'
+import { useQueryClient } from '@tanstack/react-query'
 import {
-  bulkDeleteAdminUsers,
-  bulkUpdateAdminUserStatus,
-  createAdminUser,
-  deleteAdminUser,
-  deleteAdminUserAvatar,
-  resetAdminUserPassword,
-  updateAdminUserProfile,
-  updateAdminUserStatus,
-  uploadAdminUserAvatar,
+  useBulkDeleteAdminUsers,
+  useBulkUpdateAdminUserStatus,
+  useCreateAdminUser,
+  useDeleteAdminUser,
+  useDeleteAdminUserAvatar,
+  useResetAdminUserPassword,
+  useUpdateAdminUserProfile,
+  useUpdateAdminUserStatus,
+  useUploadAdminUserAvatar,
 } from '#/integrations/api/generated/admin/admin'
+import { normalizeApiError } from '#/integrations/api/api-error'
 import { adminUsersKeys } from './users-queries'
 import type { QueryClient } from '@tanstack/react-query'
 import type {
@@ -38,6 +38,7 @@ function invalidateAdminUserQueries(
     ...userIds.map((id) =>
       queryClient.invalidateQueries({
         queryKey: adminUsersKeys.detail(id),
+        exact: true,
       }),
     ),
     invalidateUsersLists(queryClient),
@@ -58,185 +59,187 @@ function invalidateWhenUserNotFound(
 
 export function useCreateAdminUserMutation() {
   const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: async (body: CreateAdminUserBody): Promise<User> => {
-      const response = await createAdminUser(body)
-
-      return response.data
-    },
-    onSuccess: async () => {
-      await invalidateUsersLists(queryClient)
+  const mutation = useCreateAdminUser({
+    mutation: {
+      onSuccess: async () => invalidateUsersLists(queryClient),
     },
   })
+
+  return {
+    ...mutation,
+    mutateAsync: async (body: CreateAdminUserBody): Promise<User> =>
+      (await mutation.mutateAsync({ data: body })).data,
+  }
 }
 
 export function useUploadAdminUserAvatarMutation() {
   const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: async ({
-      userId,
-      file,
-    }: {
-      userId: string
-      file: File
-    }): Promise<User> => {
-      const response = await uploadAdminUserAvatar(userId, { file })
-
-      return response.data
-    },
-    onSuccess: async (_user, variables) => {
-      await invalidateAdminUserQueries(queryClient, variables.userId)
-    },
-    onError: async (error, variables) => {
-      await invalidateWhenUserNotFound(queryClient, error, variables.userId)
+  const mutation = useUploadAdminUserAvatar({
+    mutation: {
+      onSuccess: async (_response, variables) =>
+        invalidateAdminUserQueries(queryClient, variables.id),
+      onError: async (error, variables) =>
+        invalidateWhenUserNotFound(queryClient, error, variables.id),
     },
   })
+
+  return {
+    ...mutation,
+    mutateAsync: async (input: { userId: string; file: File }): Promise<User> =>
+      (
+        await mutation.mutateAsync({
+          id: input.userId,
+          data: { file: input.file },
+        })
+      ).data,
+  }
 }
 
 export function useDeleteAdminUserAvatarMutation() {
   const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: async (userId: string): Promise<void> => {
-      await deleteAdminUserAvatar(userId)
-    },
-    onSuccess: async (_data, userId) => {
-      await invalidateAdminUserQueries(queryClient, userId)
-    },
-    onError: async (error, userId) => {
-      await invalidateWhenUserNotFound(queryClient, error, userId)
+  const mutation = useDeleteAdminUserAvatar({
+    mutation: {
+      onSuccess: async (_data, variables) =>
+        invalidateAdminUserQueries(queryClient, variables.id),
+      onError: async (error, variables) =>
+        invalidateWhenUserNotFound(queryClient, error, variables.id),
     },
   })
+
+  return {
+    ...mutation,
+    mutateAsync: (userId: string) => mutation.mutateAsync({ id: userId }),
+  }
 }
 
 export function useUpdateAdminUserProfileMutation() {
   const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: async ({
-      userId,
-      body,
-    }: {
-      userId: string
-      body: UpdateAdminUserProfileBody
-    }): Promise<User> => {
-      const response = await updateAdminUserProfile(userId, body)
-
-      return response.data
-    },
-    onSuccess: async (_user, variables) => {
-      await invalidateAdminUserQueries(queryClient, variables.userId)
-    },
-    onError: async (error, variables) => {
-      await invalidateWhenUserNotFound(queryClient, error, variables.userId)
+  const mutation = useUpdateAdminUserProfile({
+    mutation: {
+      onSuccess: async (_response, variables) =>
+        invalidateAdminUserQueries(queryClient, variables.id),
+      onError: async (error, variables) =>
+        invalidateWhenUserNotFound(queryClient, error, variables.id),
     },
   })
+
+  return {
+    ...mutation,
+    mutateAsync: async (input: {
+      userId: string
+      body: UpdateAdminUserProfileBody
+    }): Promise<User> =>
+      (await mutation.mutateAsync({ id: input.userId, data: input.body })).data,
+  }
 }
 
 export function useDeleteAdminUserMutation() {
   const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: async (userId: string): Promise<void> => {
-      await deleteAdminUser(userId)
-    },
-    onSuccess: async (_data, userId) => {
-      await invalidateAdminUserQueries(queryClient, userId)
-    },
-    onError: async (error, userId) => {
-      await invalidateWhenUserNotFound(queryClient, error, userId)
+  const mutation = useDeleteAdminUser({
+    mutation: {
+      onSuccess: async (_data, variables) =>
+        invalidateAdminUserQueries(queryClient, variables.id),
+      onError: async (error, variables) =>
+        invalidateWhenUserNotFound(queryClient, error, variables.id),
     },
   })
+
+  return {
+    ...mutation,
+    mutateAsync: (userId: string) => mutation.mutateAsync({ id: userId }),
+  }
 }
 
 export function useUpdateAdminUserStatusMutation() {
   const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: async ({
-      userId,
-      status,
-    }: {
-      userId: string
-      status: UpdateAdminUserStatusBodyStatus
-    }): Promise<User> => {
-      const response = await updateAdminUserStatus(userId, { status })
-
-      return response.data
-    },
-    onSuccess: async (_user, variables) => {
-      await invalidateAdminUserQueries(queryClient, variables.userId)
-    },
-    onError: async (error, variables) => {
-      await invalidateWhenUserNotFound(queryClient, error, variables.userId)
+  const mutation = useUpdateAdminUserStatus({
+    mutation: {
+      onSuccess: async (_response, variables) =>
+        invalidateAdminUserQueries(queryClient, variables.id),
+      onError: async (error, variables) =>
+        invalidateWhenUserNotFound(queryClient, error, variables.id),
     },
   })
+
+  return {
+    ...mutation,
+    mutateAsync: async (input: {
+      userId: string
+      status: UpdateAdminUserStatusBodyStatus
+    }): Promise<User> =>
+      (
+        await mutation.mutateAsync({
+          id: input.userId,
+          data: { status: input.status },
+        })
+      ).data,
+  }
 }
 
 export function useBulkUpdateAdminUserStatusMutation() {
   const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: async ({
-      ids,
-      status,
-    }: {
-      ids: readonly string[]
-      status: UpdateAdminUserStatusBodyStatus
-    }): Promise<BulkUpdatedUsersResponse> => {
-      return bulkUpdateAdminUserStatus({ ids: [...ids], status })
-    },
-    onSuccess: async (_response, variables) => {
-      await invalidateAdminUserQueries(queryClient, variables.ids)
-    },
-    onError: async (error, variables) => {
-      if (normalizeApiError(error).code === 'USER_NOT_FOUND') {
-        await invalidateAdminUserQueries(queryClient, variables.ids)
-      }
+  const mutation = useBulkUpdateAdminUserStatus({
+    mutation: {
+      onSuccess: async (_response, variables) =>
+        invalidateAdminUserQueries(queryClient, variables.data.ids),
+      onError: async (error, variables) => {
+        if (normalizeApiError(error).code === 'USER_NOT_FOUND') {
+          await invalidateAdminUserQueries(queryClient, variables.data.ids)
+        }
+      },
     },
   })
+
+  return {
+    ...mutation,
+    mutateAsync: (input: {
+      ids: readonly string[]
+      status: UpdateAdminUserStatusBodyStatus
+    }): Promise<BulkUpdatedUsersResponse> =>
+      mutation.mutateAsync({
+        data: { ids: [...input.ids], status: input.status },
+      }),
+  }
 }
 
 export function useBulkDeleteAdminUsersMutation() {
   const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: async (
-      ids: readonly string[],
-    ): Promise<BulkDeletedUsersResponse> => {
-      return bulkDeleteAdminUsers({ ids: [...ids] })
-    },
-    onSuccess: async (_response, ids) => {
-      await invalidateAdminUserQueries(queryClient, ids)
-    },
-    onError: async (error, ids) => {
-      if (normalizeApiError(error).code === 'USER_NOT_FOUND') {
-        await invalidateAdminUserQueries(queryClient, ids)
-      }
+  const mutation = useBulkDeleteAdminUsers({
+    mutation: {
+      onSuccess: async (_response, variables) =>
+        invalidateAdminUserQueries(queryClient, variables.data.ids),
+      onError: async (error, variables) => {
+        if (normalizeApiError(error).code === 'USER_NOT_FOUND') {
+          await invalidateAdminUserQueries(queryClient, variables.data.ids)
+        }
+      },
     },
   })
+
+  return {
+    ...mutation,
+    mutateAsync: (ids: readonly string[]): Promise<BulkDeletedUsersResponse> =>
+      mutation.mutateAsync({ data: { ids: [...ids] } }),
+  }
 }
 
 export function useResetAdminUserPasswordMutation() {
   const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: async ({
-      userId,
-      newPassword,
-    }: {
-      userId: string
-      newPassword: string
-    }): Promise<void> => {
-      await resetAdminUserPassword(userId, { newPassword })
-    },
-    onSuccess: async (_response, variables) => {
-      await invalidateAdminUserQueries(queryClient, variables.userId)
-    },
-    onError: async (error, variables) => {
-      await invalidateWhenUserNotFound(queryClient, error, variables.userId)
+  const mutation = useResetAdminUserPassword({
+    mutation: {
+      onSuccess: async (_response, variables) =>
+        invalidateAdminUserQueries(queryClient, variables.id),
+      onError: async (error, variables) =>
+        invalidateWhenUserNotFound(queryClient, error, variables.id),
     },
   })
+
+  return {
+    ...mutation,
+    mutateAsync: (input: { userId: string; newPassword: string }) =>
+      mutation.mutateAsync({
+        id: input.userId,
+        data: { newPassword: input.newPassword },
+      }),
+  }
 }

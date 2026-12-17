@@ -3,7 +3,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { accountKeys } from '#/integrations/account/account-keys'
 import { listCurrentUserSessions } from '#/integrations/api/generated/user/user'
-import { clearUserPrivateQueries } from '#/integrations/auth/user-private-queries'
+import { customInstance } from '#/integrations/api/orval-mutator'
+import {
+  clearUserPrivateQueries,
+  PRIVATE_QUERY_META,
+} from '#/integrations/auth/user-private-queries'
 import {
   currentUserSessionsListQueryOptions,
   currentUserSessionsSummaryQueryOptions,
@@ -11,15 +15,23 @@ import {
   useCurrentUserSessionsList,
   useCurrentUserSessionsSummary,
 } from './sessions-queries'
+import type * as GeneratedUserApi from '#/integrations/api/generated/user/user'
 import type {
   Session,
   SessionListResponse,
 } from '#/integrations/api/generated/model'
 import type { ReactNode } from 'react'
 
-vi.mock('#/integrations/api/generated/user/user', () => ({
-  listCurrentUserSessions: vi.fn(),
-}))
+vi.mock('#/integrations/api/orval-mutator', () => ({ customInstance: vi.fn() }))
+
+vi.mock('#/integrations/api/generated/user/user', async (importOriginal) => {
+  const actual = await importOriginal<typeof GeneratedUserApi>()
+
+  return {
+    ...actual,
+    listCurrentUserSessions: vi.fn(),
+  }
+})
 
 const session: Session = {
   id: 'session-1',
@@ -63,6 +75,17 @@ function createWrapper() {
 describe('current user sessions summary query', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.mocked(customInstance).mockImplementation(async (config) => {
+      if (config.url === '/api/v1/user/me/sessions' && config.method === 'GET')
+        return vi.mocked(listCurrentUserSessions)(
+          config.params,
+          undefined,
+          config.signal as AbortSignal | undefined,
+        )
+      throw new Error(
+        'Unmocked generated request: ' + config.method + ' ' + config.url,
+      )
+    })
   })
 
   it('requests the latest activity summary and unwraps response data', async () => {
@@ -78,12 +101,9 @@ describe('current user sessions summary query', () => {
 
     expect(listCurrentUserSessions).toHaveBeenCalledTimes(1)
     expect(listCurrentUserSessions).toHaveBeenCalledWith(
-      {
-        sortBy: 'lastActivityAt',
-        sortOrder: 'desc',
-        page: 1,
-      },
-      { signal: expect.any(AbortSignal) },
+      { sortBy: 'lastActivityAt', sortOrder: 'desc', page: 1 },
+      undefined,
+      expect.any(AbortSignal),
     )
     expect(result.current.data).toEqual(response.data)
     expect(result.current.data?.total).toBe(23)
@@ -91,7 +111,7 @@ describe('current user sessions summary query', () => {
       queryClient.getQueryData(
         accountKeys.currentUserSessionsSummary('user-1'),
       ),
-    ).toEqual(response.data)
+    ).toEqual(response)
   })
 
   it('uses a distinct query key per user', () => {
@@ -147,6 +167,17 @@ describe('current user sessions summary query', () => {
 describe('current user sessions list query', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.mocked(customInstance).mockImplementation(async (config) => {
+      if (config.url === '/api/v1/user/me/sessions' && config.method === 'GET')
+        return vi.mocked(listCurrentUserSessions)(
+          config.params,
+          undefined,
+          config.signal as AbortSignal | undefined,
+        )
+      throw new Error(
+        'Unmocked generated request: ' + config.method + ' ' + config.url,
+      )
+    })
   })
 
   it('requests the list with exact params and passes the AbortSignal', async () => {
@@ -165,9 +196,11 @@ describe('current user sessions list query', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
 
-    expect(listCurrentUserSessions).toHaveBeenCalledWith(search, {
-      signal: expect.any(AbortSignal),
-    })
+    expect(listCurrentUserSessions).toHaveBeenCalledWith(
+      search,
+      undefined,
+      expect.any(AbortSignal),
+    )
     expect(result.current.data).toEqual(response.data)
   })
 
@@ -181,8 +214,6 @@ describe('current user sessions list query', () => {
 
     expect(key).toEqual([
       ...accountKeys.all,
-      'sessions',
-      'list',
       'user-1',
       { page: 2, sortBy: 'lastActivityAt', sortOrder: 'asc' },
     ])
@@ -247,7 +278,7 @@ describe('current user sessions list query', () => {
     expect(result.current.error).toBeInstanceOf(Error)
   })
 
-  it('is cleared by clearUserPrivateQueries together with the summary key', () => {
+  it('is cleared by clearUserPrivateQueries together with the summary key', async () => {
     const queryClient = new QueryClient()
     const listKey = sessionsKeys.list('user-1', {
       page: 1,
@@ -256,10 +287,13 @@ describe('current user sessions list query', () => {
     })
     const summaryKey = accountKeys.currentUserSessionsSummary('user-1')
 
+    queryClient.setQueryDefaults(accountKeys.all, {
+      meta: PRIVATE_QUERY_META,
+    })
     queryClient.setQueryData(listKey, response.data)
     queryClient.setQueryData(summaryKey, response.data)
 
-    clearUserPrivateQueries(queryClient)
+    await clearUserPrivateQueries(queryClient)
 
     expect(queryClient.getQueryData(listKey)).toBeUndefined()
     expect(queryClient.getQueryData(summaryKey)).toBeUndefined()

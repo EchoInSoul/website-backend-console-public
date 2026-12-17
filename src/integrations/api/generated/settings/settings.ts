@@ -4,62 +4,457 @@
  * Backend API
  * OpenAPI spec version: 1.0.0
  */
+import {
+  useMutation,
+  useQuery
+} from '@tanstack/react-query';
 import type {
+  DataTag,
+  DefinedInitialDataOptions,
+  DefinedUseQueryResult,
+  MutationFunction,
+  QueryClient,
+  QueryFunction,
+  QueryKey,
+  UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
+  UseQueryOptions,
+  UseQueryResult
+} from '@tanstack/react-query';
+
+import type {
+  ErrorResponse,
   Settings,
   UpdateAdminSettingsTargetBody
 } from '../model';
 
 import { customInstance } from '../../orval-mutator.ts';
+import type { ErrorType } from '../../orval-mutator.ts';
 
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
-  export const getPublicSettings = (
 
- options?: SecondParameter<typeof customInstance<Settings>>,) => {
+const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
+  const result = { queryKey } as T & { queryKey: K };
+  for (const key of Object.keys(query)) {
+    // The explicit queryKey always wins, matching the previous
+    // `{ ...query, queryKey }` spread where it was set last.
+    if (key === 'queryKey') continue;
+    Object.defineProperty(result, key, {
+      enumerable: true,
+      configurable: true,
+      get: () => (query as Record<string, unknown>)[key],
+    });
+  }
+  return result;
+};
+
+export const getPublicSettings = (
+
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
       return customInstance<Settings>(
-      {url: `/api/v1/settings/public`, method: 'GET'
+      {url: `/api/v1/settings/public`, method: 'GET', signal
     },
       options);
     }
-  export const getPublicSettingsGroup = (
+
+
+
+
+export const getGetPublicSettingsQueryKey = () => {
+    const queryKey = [
+    `/api/v1/settings/public`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getPublicSettings>>, ErrorType<ErrorResponse>>;
+    }
+
+
+export const getGetPublicSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getPublicSettings>>, TError = ErrorType<ErrorResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicSettings>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicSettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicSettings>>> = ({ signal }) => getPublicSettings(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicSettings>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublicSettings>>, TError> }
+}
+
+export type GetPublicSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicSettings>>>
+export type GetPublicSettingsQueryError = ErrorType<ErrorResponse>
+
+
+export function useGetPublicSettings<TData = Awaited<ReturnType<typeof getPublicSettings>>, TError = ErrorType<ErrorResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicSettings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublicSettings>>, TError> }
+export function useGetPublicSettings<TData = Awaited<ReturnType<typeof getPublicSettings>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicSettings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublicSettings>>, TError> }
+export function useGetPublicSettings<TData = Awaited<ReturnType<typeof getPublicSettings>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicSettings>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublicSettings>>, TError> }
+export function useGetPublicSettings<TData = Awaited<ReturnType<typeof getPublicSettings>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicSettings>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublicSettings>>, TError> } {
+
+  const queryOptions = getGetPublicSettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublicSettings>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getPublicSettingsGroup = (
     group: string,
- options?: SecondParameter<typeof customInstance<Settings>>,) => {
-      return customInstance<Settings>(
-      {url: `/api/v1/settings/public/${group}`, method: 'GET'
-    },
-      options);
-    }
-  export const getAdminSettings = (
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
 
- options?: SecondParameter<typeof customInstance<Settings>>,) => {
+
       return customInstance<Settings>(
-      {url: `/api/v1/admin/settings`, method: 'GET'
+      {url: `/api/v1/settings/public/${group}`, method: 'GET', signal
     },
       options);
     }
-  export const getAdminSettingsTarget = (
+
+
+
+
+export const getGetPublicSettingsGroupQueryKey = (group: string,) => {
+    const queryKey = [
+    `/api/v1/settings/public/${group}`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getPublicSettingsGroup>>, ErrorType<ErrorResponse>>;
+    }
+
+
+export const getGetPublicSettingsGroupQueryOptions = <TData = Awaited<ReturnType<typeof getPublicSettingsGroup>>, TError = ErrorType<ErrorResponse>>(group: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicSettingsGroup>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicSettingsGroupQueryKey(group);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicSettingsGroup>>> = ({ signal }) => getPublicSettingsGroup(group, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: group !== null && group !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicSettingsGroup>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublicSettingsGroup>>, TError> }
+}
+
+export type GetPublicSettingsGroupQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicSettingsGroup>>>
+export type GetPublicSettingsGroupQueryError = ErrorType<ErrorResponse>
+
+
+export function useGetPublicSettingsGroup<TData = Awaited<ReturnType<typeof getPublicSettingsGroup>>, TError = ErrorType<ErrorResponse>>(
+ group: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicSettingsGroup>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicSettingsGroup>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicSettingsGroup>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublicSettingsGroup>>, TError> }
+export function useGetPublicSettingsGroup<TData = Awaited<ReturnType<typeof getPublicSettingsGroup>>, TError = ErrorType<ErrorResponse>>(
+ group: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicSettingsGroup>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicSettingsGroup>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicSettingsGroup>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublicSettingsGroup>>, TError> }
+export function useGetPublicSettingsGroup<TData = Awaited<ReturnType<typeof getPublicSettingsGroup>>, TError = ErrorType<ErrorResponse>>(
+ group: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicSettingsGroup>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublicSettingsGroup>>, TError> }
+export function useGetPublicSettingsGroup<TData = Awaited<ReturnType<typeof getPublicSettingsGroup>>, TError = ErrorType<ErrorResponse>>(
+ group: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicSettingsGroup>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublicSettingsGroup>>, TError> } {
+
+  const queryOptions = getGetPublicSettingsGroupQueryOptions(group,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getPublicSettingsGroup>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getAdminSettings = (
+
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
+      return customInstance<Settings>(
+      {url: `/api/v1/admin/settings`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetAdminSettingsQueryKey = () => {
+    const queryKey = [
+    `/api/v1/admin/settings`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getAdminSettings>>, ErrorType<ErrorResponse>>;
+    }
+
+
+export const getGetAdminSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminSettings>>, TError = ErrorType<ErrorResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSettings>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminSettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminSettings>>> = ({ signal }) => getAdminSettings(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminSettings>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminSettings>>, TError> }
+}
+
+export type GetAdminSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminSettings>>>
+export type GetAdminSettingsQueryError = ErrorType<ErrorResponse>
+
+
+export function useGetAdminSettings<TData = Awaited<ReturnType<typeof getAdminSettings>>, TError = ErrorType<ErrorResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSettings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminSettings>>, TError> }
+export function useGetAdminSettings<TData = Awaited<ReturnType<typeof getAdminSettings>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSettings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminSettings>>, TError> }
+export function useGetAdminSettings<TData = Awaited<ReturnType<typeof getAdminSettings>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSettings>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminSettings>>, TError> }
+export function useGetAdminSettings<TData = Awaited<ReturnType<typeof getAdminSettings>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSettings>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminSettings>>, TError> } {
+
+  const queryOptions = getGetAdminSettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminSettings>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getAdminSettingsTarget = (
     target: string,
- options?: SecondParameter<typeof customInstance<Settings>>,) => {
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
       return customInstance<Settings>(
-      {url: `/api/v1/admin/settings/${target}`, method: 'GET'
+      {url: `/api/v1/admin/settings/${target}`, method: 'GET', signal
     },
       options);
     }
-  export const updateAdminSettingsTarget = (
+
+
+
+
+export const getGetAdminSettingsTargetQueryKey = (target: string,) => {
+    const queryKey = [
+    `/api/v1/admin/settings/${target}`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getAdminSettingsTarget>>, ErrorType<ErrorResponse>>;
+    }
+
+
+export const getGetAdminSettingsTargetQueryOptions = <TData = Awaited<ReturnType<typeof getAdminSettingsTarget>>, TError = ErrorType<ErrorResponse>>(target: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSettingsTarget>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminSettingsTargetQueryKey(target);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminSettingsTarget>>> = ({ signal }) => getAdminSettingsTarget(target, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: target !== null && target !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminSettingsTarget>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminSettingsTarget>>, TError> }
+}
+
+export type GetAdminSettingsTargetQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminSettingsTarget>>>
+export type GetAdminSettingsTargetQueryError = ErrorType<ErrorResponse>
+
+
+export function useGetAdminSettingsTarget<TData = Awaited<ReturnType<typeof getAdminSettingsTarget>>, TError = ErrorType<ErrorResponse>>(
+ target: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSettingsTarget>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminSettingsTarget>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminSettingsTarget>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminSettingsTarget>>, TError> }
+export function useGetAdminSettingsTarget<TData = Awaited<ReturnType<typeof getAdminSettingsTarget>>, TError = ErrorType<ErrorResponse>>(
+ target: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSettingsTarget>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdminSettingsTarget>>,
+          TError,
+          Awaited<ReturnType<typeof getAdminSettingsTarget>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminSettingsTarget>>, TError> }
+export function useGetAdminSettingsTarget<TData = Awaited<ReturnType<typeof getAdminSettingsTarget>>, TError = ErrorType<ErrorResponse>>(
+ target: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSettingsTarget>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminSettingsTarget>>, TError> }
+export function useGetAdminSettingsTarget<TData = Awaited<ReturnType<typeof getAdminSettingsTarget>>, TError = ErrorType<ErrorResponse>>(
+ target: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdminSettingsTarget>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminSettingsTarget>>, TError> } {
+
+  const queryOptions = getGetAdminSettingsTargetQueryOptions(target,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getAdminSettingsTarget>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const updateAdminSettingsTarget = (
     target: string,
     updateAdminSettingsTargetBody: UpdateAdminSettingsTargetBody,
- options?: SecondParameter<typeof customInstance<Settings>>,) => {
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
       return customInstance<Settings>(
       {url: `/api/v1/admin/settings/${target}`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
-      data: updateAdminSettingsTargetBody
+      data: updateAdminSettingsTargetBody, signal
     },
       options);
     }
-  export type GetPublicSettingsResult = NonNullable<Awaited<ReturnType<typeof getPublicSettings>>>
-export type GetPublicSettingsGroupResult = NonNullable<Awaited<ReturnType<typeof getPublicSettingsGroup>>>
-export type GetAdminSettingsResult = NonNullable<Awaited<ReturnType<typeof getAdminSettings>>>
-export type GetAdminSettingsTargetResult = NonNullable<Awaited<ReturnType<typeof getAdminSettingsTarget>>>
-export type UpdateAdminSettingsTargetResult = NonNullable<Awaited<ReturnType<typeof updateAdminSettingsTarget>>>
+
+
+
+
+export const getUpdateAdminSettingsTargetMutationKey = () => ['updateAdminSettingsTarget'] as const;
+
+export const getUpdateAdminSettingsTargetMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminSettingsTarget>>, TError,UpdateAdminSettingsTargetMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminSettingsTarget>>, TError,UpdateAdminSettingsTargetMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminSettingsTargetMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminSettingsTarget>>, UpdateAdminSettingsTargetMutationVariables> = (props) => {
+          const {target,data} = props ?? {};
+
+          return  updateAdminSettingsTarget(target,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminSettingsTargetMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminSettingsTarget>>>
+    export type UpdateAdminSettingsTargetMutationBody = UpdateAdminSettingsTargetBody
+    export type UpdateAdminSettingsTargetMutationError = ErrorType<ErrorResponse>
+    export type UpdateAdminSettingsTargetMutationVariables = {target: string;data: UpdateAdminSettingsTargetBody}
+
+    export const useUpdateAdminSettingsTarget = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminSettingsTarget>>, TError,UpdateAdminSettingsTargetMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminSettingsTarget>>,
+        TError,
+        UpdateAdminSettingsTargetMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminSettingsTargetMutationOptions(options), queryClient);
+    }

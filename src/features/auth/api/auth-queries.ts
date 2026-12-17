@@ -6,23 +6,26 @@ export { authKeys } from '#/integrations/auth/auth-keys'
 
 export const currentUserQueryOptions = queryOptions({
   queryKey: authKeys.currentUser,
-  queryFn: fetchCurrentUser,
+  queryFn: ({ signal }) => fetchCurrentUser(signal),
   retry: false,
 })
 
 export function useCurrentUser() {
-  return useQuery(currentUserQueryOptions)
+  return useQuery({
+    ...currentUserQueryOptions,
+    staleTime: 30_000,
+  })
 }
 
-async function syncCsrfSession(): Promise<true> {
-  await syncCsrfToken()
+async function syncCsrfSession(signal: AbortSignal): Promise<true> {
+  await syncCsrfToken(signal)
 
   return true
 }
 
 export const csrfSyncQueryOptions = queryOptions({
   queryKey: authKeys.csrf,
-  queryFn: syncCsrfSession,
+  queryFn: ({ signal }) => syncCsrfSession(signal),
   retry: false,
   staleTime: Infinity,
 })

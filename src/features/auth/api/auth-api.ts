@@ -51,9 +51,11 @@ function parseAuthUserResponse(body: unknown): AuthUser {
   return parsed.data.data.user
 }
 
-export async function fetchCurrentUser(): Promise<AuthUser | null> {
+export async function fetchCurrentUser(
+  signal?: AbortSignal,
+): Promise<AuthUser | null> {
   try {
-    const response = await getCurrentUser()
+    const response = await getCurrentUser(undefined, signal)
     const user = parseAuthUserResponse(response)
 
     markSessionEstablished()
@@ -70,13 +72,17 @@ export async function fetchCurrentUser(): Promise<AuthUser | null> {
   }
 }
 
+export function completeLogin(result: LoginResult): void {
+  beginSession()
+  setCsrfToken(result.csrfToken)
+  clearSessionExpiredNotice()
+  markSessionEstablished()
+}
+
 export async function loginAdmin(input: LoginInput): Promise<LoginResult> {
   const response = await loginAdminRequest(input)
 
-  beginSession()
-  setCsrfToken(response.data.csrfToken)
-  clearSessionExpiredNotice()
-  markSessionEstablished()
+  completeLogin(response.data)
 
   return response.data
 }
@@ -133,9 +139,9 @@ export function logout(): Promise<void> {
   return logoutPromise
 }
 
-export async function syncCsrfToken(): Promise<string> {
+export async function syncCsrfToken(signal?: AbortSignal): Promise<string> {
   const generation = getSessionGeneration()
-  const response = await getCsrfToken()
+  const response = await getCsrfToken(undefined, signal)
 
   if (getSessionGeneration() !== generation) {
     throw new CsrfSessionChangedError()

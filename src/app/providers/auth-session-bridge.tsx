@@ -38,7 +38,7 @@ export function AuthSessionBridge() {
     const currentUserQueryHash = hashKey(authKeys.currentUser)
 
     const unsubscribeAuth = subscribeToAuthInvalidation((source) => {
-      clearUserPrivateQueries(queryClient)
+      void clearUserPrivateQueries(queryClient)
 
       if (source.kind === 'current-user') {
         queryClient.removeQueries({ queryKey: authKeys.csrf })
@@ -79,16 +79,16 @@ export function AuthSessionBridge() {
       roleForbiddenHandledRef.current = true
       adminVerificationStartedAfterRoleForbiddenRef.current = false
 
-      clearUserPrivateQueries(queryClient)
       markConsoleAccessDeniedNotice()
       // Increment the session generation so cached admin route checks and
       // in-flight requests are invalidated, then let the public route re-sync
       // the CSRF token for the still-valid session.
       clearCsrfToken()
-      queryClient.removeQueries({ queryKey: authKeys.csrf })
+      queryClient.removeQueries({ queryKey: authKeys.csrf, exact: true })
 
       navigatingRef.current = true
       void (async () => {
+        await clearUserPrivateQueries(queryClient)
         await queryClient.cancelQueries({
           queryKey: authKeys.currentUser,
           exact: true,

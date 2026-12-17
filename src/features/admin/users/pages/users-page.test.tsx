@@ -36,19 +36,153 @@ import type {
   UserListResponse,
 } from '#/integrations/api/generated/model'
 
-vi.mock('#/integrations/api/generated/admin/admin', () => ({
-  bulkDeleteAdminUsers: vi.fn(),
-  bulkUpdateAdminUserStatus: vi.fn(),
-  createAdminUser: vi.fn(),
-  deleteAdminUser: vi.fn(),
-  deleteAdminUserAvatar: vi.fn(),
-  getAdminUser: vi.fn(),
-  listAdminUsers: vi.fn(),
-  resetAdminUserPassword: vi.fn(),
-  updateAdminUserProfile: vi.fn(),
-  updateAdminUserStatus: vi.fn(),
-  uploadAdminUserAvatar: vi.fn(),
-}))
+vi.mock('#/integrations/api/generated/admin/admin', async () => {
+  const { useMutation, useQuery } = await import('@tanstack/react-query')
+
+  const mockBulkDeleteAdminUsers = vi.fn()
+  const mockBulkUpdateAdminUserStatus = vi.fn()
+  const mockCreateAdminUser = vi.fn()
+  const mockDeleteAdminUser = vi.fn()
+  const mockDeleteAdminUserAvatar = vi.fn()
+  const mockGetAdminUser = vi.fn()
+  const mockListAdminUsers = vi.fn()
+  const mockResetAdminUserPassword = vi.fn()
+  const mockUpdateAdminUserProfile = vi.fn()
+  const mockUpdateAdminUserStatus = vi.fn()
+  const mockUploadAdminUserAvatar = vi.fn()
+
+  const getListAdminUsersQueryKey = (params?: unknown) =>
+    ['admin-users-list', params] as const
+  const getListAdminUsersQueryOptions = (
+    params?: unknown,
+    options?: { query?: object },
+  ) => ({
+    queryKey: getListAdminUsersQueryKey(params),
+    queryFn: ({ signal }: { signal: AbortSignal }) =>
+      mockListAdminUsers(params, { signal }),
+    ...(options?.query as object),
+  })
+  const getGetAdminUserQueryKey = (id: string) =>
+    ['admin-users-detail', id] as const
+  const getGetAdminUserQueryOptions = (
+    id: string,
+    options?: { query?: object },
+  ) => ({
+    queryKey: getGetAdminUserQueryKey(id),
+    queryFn: ({ signal }: { signal: AbortSignal }) =>
+      mockGetAdminUser(id, { signal }),
+    ...(options?.query as object),
+  })
+
+  function useListAdminUsers(params?: unknown, options?: { query?: object }) {
+    return useQuery(getListAdminUsersQueryOptions(params, options) as never)
+  }
+
+  function useGetAdminUser(id: string, options?: { query?: object }) {
+    return useQuery(getGetAdminUserQueryOptions(id, options) as never)
+  }
+
+  function useCreateAdminUser(options?: { mutation?: object }) {
+    return useMutation({
+      mutationFn: (variables: { data: never }) =>
+        mockCreateAdminUser(variables.data),
+      ...(options?.mutation as object),
+    })
+  }
+
+  function useUpdateAdminUserProfile(options?: { mutation?: object }) {
+    return useMutation({
+      mutationFn: (variables: { id: string; data: never }) =>
+        mockUpdateAdminUserProfile(variables.id, variables.data),
+      ...(options?.mutation as object),
+    })
+  }
+
+  function useUpdateAdminUserStatus(options?: { mutation?: object }) {
+    return useMutation({
+      mutationFn: (variables: { id: string; data: never }) =>
+        mockUpdateAdminUserStatus(variables.id, variables.data),
+      ...(options?.mutation as object),
+    })
+  }
+
+  function useResetAdminUserPassword(options?: { mutation?: object }) {
+    return useMutation({
+      mutationFn: (variables: { id: string; data: never }) =>
+        mockResetAdminUserPassword(variables.id, variables.data),
+      ...(options?.mutation as object),
+    })
+  }
+
+  function useDeleteAdminUser(options?: { mutation?: object }) {
+    return useMutation({
+      mutationFn: (variables: { id: string }) =>
+        mockDeleteAdminUser(variables.id),
+      ...(options?.mutation as object),
+    })
+  }
+
+  function useUploadAdminUserAvatar(options?: { mutation?: object }) {
+    return useMutation({
+      mutationFn: (variables: { id: string; data: never }) =>
+        mockUploadAdminUserAvatar(variables.id, variables.data),
+      ...(options?.mutation as object),
+    })
+  }
+
+  function useDeleteAdminUserAvatar(options?: { mutation?: object }) {
+    return useMutation({
+      mutationFn: (variables: { id: string }) =>
+        mockDeleteAdminUserAvatar(variables.id),
+      ...(options?.mutation as object),
+    })
+  }
+
+  function useBulkUpdateAdminUserStatus(options?: { mutation?: object }) {
+    return useMutation({
+      mutationFn: (variables: { data: never }) =>
+        mockBulkUpdateAdminUserStatus(variables.data),
+      ...(options?.mutation as object),
+    })
+  }
+
+  function useBulkDeleteAdminUsers(options?: { mutation?: object }) {
+    return useMutation({
+      mutationFn: (variables: { data: never }) =>
+        mockBulkDeleteAdminUsers(variables.data),
+      ...(options?.mutation as object),
+    })
+  }
+
+  return {
+    bulkDeleteAdminUsers: mockBulkDeleteAdminUsers,
+    bulkUpdateAdminUserStatus: mockBulkUpdateAdminUserStatus,
+    createAdminUser: mockCreateAdminUser,
+    deleteAdminUser: mockDeleteAdminUser,
+    deleteAdminUserAvatar: mockDeleteAdminUserAvatar,
+    getAdminUser: mockGetAdminUser,
+    getGetAdminUserQueryKey,
+    getGetAdminUserQueryOptions,
+    getListAdminUsersQueryKey,
+    getListAdminUsersQueryOptions,
+    listAdminUsers: mockListAdminUsers,
+    resetAdminUserPassword: mockResetAdminUserPassword,
+    updateAdminUserProfile: mockUpdateAdminUserProfile,
+    updateAdminUserStatus: mockUpdateAdminUserStatus,
+    uploadAdminUserAvatar: mockUploadAdminUserAvatar,
+    useBulkDeleteAdminUsers,
+    useBulkUpdateAdminUserStatus,
+    useCreateAdminUser,
+    useDeleteAdminUser,
+    useDeleteAdminUserAvatar,
+    useGetAdminUser,
+    useListAdminUsers,
+    useResetAdminUserPassword,
+    useUpdateAdminUserProfile,
+    useUpdateAdminUserStatus,
+    useUploadAdminUserAvatar,
+  }
+})
 
 vi.mock('sonner', () => ({
   toast: {

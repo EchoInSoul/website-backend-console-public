@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { Pencil } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '#/components/ui/button'
@@ -19,7 +18,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '#/components/ui/tooltip'
-import { currentUserQueryOptions } from '#/features/auth'
+import { useCurrentUser } from '#/features/auth'
 import { ChangeEmailDialog } from '../components/change-email-dialog'
 import { ChangePasswordDialog } from '../components/change-password-dialog'
 
@@ -27,10 +26,7 @@ export function AccountSecurityPage() {
   const { t } = useTranslation()
   const [changeEmailOpen, setChangeEmailOpen] = useState(false)
   const [changePasswordOpen, setChangePasswordOpen] = useState(false)
-  const userQuery = useQuery({
-    ...currentUserQueryOptions,
-    staleTime: 30_000,
-  })
+  const userQuery = useCurrentUser()
   const user = userQuery.isSuccess ? userQuery.data : null
   const displayEmail = user
     ? user.email

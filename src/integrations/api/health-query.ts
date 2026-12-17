@@ -1,9 +1,11 @@
 import { queryOptions } from '@tanstack/react-query'
-import { getHealth } from './generated/health/health'
+import { getGetHealthQueryOptions, getHealth } from './generated/health/health'
 import { normalizeApiError } from './api-error'
 
+const generatedHealthQueryKey = getGetHealthQueryOptions().queryKey
+
 export const healthKeys = {
-  all: ['system', 'health'] as const,
+  all: [...generatedHealthQueryKey, 'health-status'] as const,
 }
 
 export const HEALTH_STALE_TIME = 10_000
@@ -75,12 +77,14 @@ export async function fetchHealthResult(
   signal: AbortSignal,
 ): Promise<HealthResult> {
   try {
-    const response = await getHealth({
+    const response = await getHealth(
+      {
+        // The health endpoint is specified as 200/503. Do not treat other 2xx
+        // statuses as a healthy service.
+        validateStatus: (status) => status === 200,
+      },
       signal,
-      // The health endpoint is specified as 200/503. Do not treat other 2xx
-      // statuses as a healthy service.
-      validateStatus: (status) => status === 200,
-    })
+    )
 
     if (isDegradedResponse(response.data)) {
       return { status: 'unavailable', reason: 'degraded' }

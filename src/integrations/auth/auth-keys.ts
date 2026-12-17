@@ -1,5 +1,12 @@
+import {
+  getGetCsrfTokenQueryOptions,
+  getGetCurrentUserQueryOptions,
+} from '#/integrations/api/generated/user/user'
+
+const currentUserQueryKey = getGetCurrentUserQueryOptions().queryKey
+const csrfQueryKey = getGetCsrfTokenQueryOptions().queryKey
+
 export const authKeys = {
-  all: ['auth'] as const,
-  currentUser: ['auth', 'current-user'] as const,
-  csrf: ['auth', 'csrf'] as const,
+  currentUser: [...currentUserQueryKey, 'auth-user'] as const,
+  csrf: [...csrfQueryKey, 'csrf-sync'] as const,
 }

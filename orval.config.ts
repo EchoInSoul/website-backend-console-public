@@ -14,13 +14,33 @@ export default defineConfig({
     output: {
       target: path.join(generatedDir, 'backend.ts'),
       schemas: path.join(generatedDir, 'model'),
-      client: 'axios-functions',
+      client: 'react-query',
+      httpClient: 'axios',
       mode: 'tags-split',
       clean: true,
       override: {
         mutator: {
           path: './src/integrations/api/orval-mutator.ts',
           name: 'customInstance',
+        },
+        query: {
+          version: 5,
+          signal: true,
+          shouldExportKeys: true,
+        },
+        operations: {
+          getStorageObject: {
+            query: {
+              useQuery: false,
+              useMutation: false,
+            },
+          },
+          headStorageObject: {
+            query: {
+              useQuery: false,
+              useMutation: false,
+            },
+          },
         },
       },
     },

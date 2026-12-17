@@ -1,9 +1,8 @@
 import { useEffect } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Button } from '#/components/ui/button'
 import { SettingsPageHeader } from '#/components/ui/settings'
-import { currentUserQueryOptions } from '#/features/auth'
+import { useCurrentUser } from '#/features/auth'
 import { normalizeApiError } from '#/integrations/api/api-error'
 import { getSessionsErrorMessageKey } from '../lib/session-errors'
 import { useCurrentUserSessionsList } from '../api/sessions-queries'
@@ -70,10 +69,7 @@ export function AccountSessionsPage({
   onSortChange,
 }: AccountSessionsPageProps) {
   const { t } = useTranslation()
-  const userQuery = useQuery({
-    ...currentUserQueryOptions,
-    staleTime: 30_000,
-  })
+  const userQuery = useCurrentUser()
   const userId = userQuery.isSuccess ? (userQuery.data?.id ?? null) : null
   const listQuery = useCurrentUserSessionsList(userId, {
     page,

@@ -1,5 +1,7 @@
 # Console 全局 API 数据契约与 Schema 统一实施计划
 
+> **当前状态说明：** 本计划记录早期 API 契约统一阶段的实施基线。文中 Axios-only（`axios-functions`）生成策略已由后续的 [Orval + TanStack Query 全项目迁移计划](./orval-react-query-generation-adoption-plan.md)取代；当前以该后续计划和 `docs/architecture/api-integration-architecture.md` 为准。
+
 > 状态：已实施（2026-12-16）
 > 适用范围：E:/full-stack/console
 > 基线日期：2026-12-16

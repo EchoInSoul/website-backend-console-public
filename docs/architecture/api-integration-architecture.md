@@ -34,28 +34,31 @@
 OpenAPI 契约快照 / 同步流程
        │
        ▼
-      Orval
+      Orval 8.53.0
        │
-       ├── TypeScript 请求 / 响应类型
-       └── Axios API 函数（生成代码）
+       ├── TypeScript DTO / Models
+       ├── Axios 请求函数
+       ├── TanStack Query v5 Hooks
+       ├── Query Keys / Query Options
+       └── Mutation Hooks / Mutation Options
                     │
                     ▼
              Axios Instance
-             ├── baseURL
-             ├── credentials
+             ├── baseURL / credentials
              ├── CSRF Header 注入
-             ├── timeout / signal
-             └── transport error normalization
+             ├── timeout / AbortSignal
+             └── AxiosError
                     │
                     ▼
               Independent Backend
 
-Feature API / Query Options
+Feature API Adapter
        │
-       ├── Query Key
-       ├── queryFn -> Orval function -> Axios
-       ├── Mutation
-       └── cache update / invalidation
+       ├── 业务参数规范化 / 用户身份维度
+       ├── Query meta / enabled / select
+       ├── 认证同步 / CSRF / 特殊错误处理
+       ├── Mutation 后置行为 / 缓存失效
+       └── 非 OpenAPI 批量业务流程
                     │
                     ▼
             TanStack Query Cache
@@ -64,29 +67,47 @@ Feature API / Query Options
               Feature UI / Page
 ```
 
+Zod API Schemas 由独立的 Orval 配置生成，不与 Axios / TanStack Query 主生成目录混合。
+
 ## 3. Orval 生成策略
 
-### 3.1 推荐决策
+### 3.1 当前正式决策
 
-**Orval 只生成 API 类型和基于 Axios 的请求函数；不在第一版中生成 React Query Hooks。**
+**Orval 统一生成通用 API 与 TanStack Query v5 基础设施。** 主生成配置使用 Orval 8.53.0 的 `client: 'react-query'`、`httpClient: 'axios'`，并接入项目现有 Axios Mutator；显式启用 Query v5 与 AbortSignal。Zod 继续由独立配置生成。
 
-推荐采用 Orval Axios function client（例如 `axios-functions`）并接入项目自定义 Axios mutator。准确配置项和输出语法必须在安装并锁定 Orval 版本后，以该版本官方文档验证。
+主生成产物包括：
 
-### 3.2 为什么不直接生成 Query Hooks
+- API 请求函数及 TypeScript DTO / Models。
+- 普通 JSON API 对应的 `useQuery` / `useMutation` Hooks。
+- Query Keys、Query Options factory。
+- Mutation Keys、Mutation Options factory。
 
-Orval 支持直接生成 TanStack Query Hooks / Query Options，但本项目当前采用 Feature-Based Architecture，并希望由业务模块掌握：
+36 个 OpenAPI operations 全部保留请求函数和契约类型。`GET /storage/{storage_key}` 与 `HEAD /storage/{storage_key}` 是二进制/元数据传输操作，只保留请求函数，不生成普通 Query / Mutation Hook。
 
-- Query Key 的业务层级和失效范围。
-- 分页、筛选、排序等参数归一化。
-- 详情更新后哪些列表缓存需要失效。
-- 登录/退出时哪些用户私有缓存需要清理。
-- Mutation 的乐观更新及业务后置行为。
+### 3.2 生成代码与业务代码的边界
 
-若将所有 Query Hooks 与 API 代码一起生成，缓存行为会更紧密地受 OpenAPI operation 与生成模板约束。第一版将请求生成和缓存编排分开，便于后续按真实业务优化。
+生成器负责稳定、重复的通用代码；Feature 负责业务语义。Feature 可以在生成产物之上增加适配，但不能复制一套通用请求层。
 
-### 3.3 允许重新评估的条件
+Feature 仍然负责：
 
-如果后续发现手写 Query Options 形成显著重复，且 Orval 的 Query Options factory 能稳定兼容项目选定的 TanStack Query 版本，可以单独提出评估。不得在没有对比生成结果、缓存键策略和迁移成本的情况下直接切换。
+- 分页、筛选、排序等业务参数规范化。
+- 需要用户隔离的 Query Key 追加身份维度。
+- `enabled`、`select`、私有缓存 `meta` 等业务查询选项。
+- 登录成功后的身份与 CSRF 状态同步。
+- 退出、Session 失效和账号切换时的请求取消与私有缓存清理。
+- 特殊错误码、业务副作用、缓存更新与失效策略。
+- OpenAPI 没有对应批量操作时的业务流程编排。
+- 文件上传、下载、Range 和二进制响应的专用处理。
+
+认证当前用户、CSRF 同步和 Health 查询具有额外业务语义，允许使用基于生成 Query Key / Options 的轻量业务 Query Options；这不构成重新手写普通 API Hooks 的理由。
+
+### 3.3 生成器配置与例外
+
+- 主配置：`orval.config.ts`，Orval 8.53.0、React Query v5、Axios、`tags-split`。
+- Axios Mutator：`src/integrations/api/orval-mutator.ts`，统一使用 `axiosInstance`，并导出 `ErrorType<T> = AxiosError<T>`。
+- Zod 配置：`orval.zod.config.ts`，继续使用独立 `generated-zod/` 目录。
+- 生成文件禁止手改；需要业务差异时在 Feature Adapter 中覆盖或包装生成 Options。
+- Storage GET / HEAD 通过 operation-level override 显式排除普通 Query / Mutation Hook。
 
 ## 4. OpenAPI 契约输入与版本管理
 
@@ -123,17 +144,18 @@ openapi/
 
 ### 4.3 生成文件
 
-推荐目标结构（按实际 Orval 输出方式微调）：
+当前目录结构：
 
 ```text
 src/integrations/api/
-├── generated/              # Orval 生成（Axios + TS Models），禁止手改
+├── generated/              # Orval 生成（Axios + TS Models + Query/Mutation Hooks），禁止手改
 ├── generated-zod/          # Orval 生成（Zod API Schemas），禁止手改
 ├── index.ts                # 公共契约入口（类型、枚举、ZodSchemas、helper）
 ├── schema-helpers.ts       # requireApiField / requireAtLeastOneApiField
 ├── axios-instance.ts       # 手写 Axios 实例
-├── orval-mutator.ts        # 手写 Orval mutator
-└── api-error.ts            # 手写错误归一化类型/辅助函数
+├── orval-mutator.ts        # 手写 Orval mutator + AxiosError ErrorType
+├── api-error.ts            # 手写错误归一化类型/辅助函数
+└── health-query.ts         # Health 特殊业务查询适配
 ```
 
 `orval.config.ts` 与 `orval.zod.config.ts` 放项目根目录，必须保持两套生成目录与手写适配代码分离；两个配置分别通过 `ORVAL_OUTPUT_DIR` / `ORVAL_ZOD_OUTPUT_DIR` 支持临时目录校验。
@@ -178,14 +200,14 @@ Orval 自定义 Axios mutator 应：
 - 使用统一 Axios 实例执行请求。
 - 原样透传 `signal`、headers、params、responseType 等必要选项。
 - 对正常 JSON 请求返回符合生成函数类型约定的响应体。
-- 保留 AxiosError 作为错误基础类型，并在错误 Schema 完善后提供准确的响应错误类型。
+- 导出 `ErrorType<T> = AxiosError<T>`，让 Orval 生成的 Query / Mutation Hooks 使用真实的 AxiosError 类型；错误响应 payload 在 OpenAPI Schema 不完整时仍按 `unknown` / 对应契约类型安全处理。
 - 不在 mutator 中做页面导航、Toast 或业务权限判断。
 
 建议默认返回 Axios response 的 `data`，但保留后端 JSON 的实际业务 envelope（例如 `{ data: ... }`），不要在全局拦截器里不分接口地自动剥离 `data`。不同接口目前并非全部使用相同响应包装。
 
 ### 5.4 取消请求
 
-Query 的 queryFn 应把 TanStack Query 提供的 AbortSignal 传递至生成 API 函数，再由 Orval mutator 传递给 Axios。路由切换或查询失效时，确保请求取消链路可用。
+Orval 生成的 Query Hooks / Options 应把 TanStack Query 提供的 AbortSignal 传递至生成 API 函数，再由 Orval Mutator 传递给 Axios。Feature 覆盖 queryFn 时也必须保留该 signal。路由切换、身份切换或查询失效时，确保请求取消链路可用。
 
 ## 6. Cookie Session 与 CSRF
 
@@ -275,23 +297,20 @@ Login CSRF 的当前风险缓解是 JSON Content-Type、浏览器 CORS 预检、
 
 ### 7.2 Query Key
 
-- Query Key 顶层为数组。
-- 任何影响请求结果的参数必须进入 Key。
+- 普通 OpenAPI 操作的基础 Query Key 由 Orval 生成，Feature 不再为同一接口另造一套重复 Key。
+- 任何影响请求结果的参数必须进入 Key；生成的 Query Key 已包含 operation 的请求参数。
 - Key 使用稳定、可序列化的数据。
-- 对同一资源建立可预测的层级前缀，便于精确或前缀失效。
-- 参数进入 Query Key 前先做与请求一致的规范化，避免 `undefined`、默认值与空字符串产生意外缓存分叉。
+- 需要按当前用户隔离的数据，由 Feature 在生成 Key 基础上追加用户 ID 等身份维度。
+- 业务参数进入生成 Hook / Options 前先做与请求一致的规范化，避免 `undefined`、默认值与空字符串产生意外缓存分叉。
+- 生成 Key 的 URL 根节点可用于按资源范围失效；详情类 URL Key 则按实际 operation Key 精确失效。
 
-示例（示意）：
+### 7.3 Generated Hooks 与 Feature Query Options
 
-```ts
-;['admin', 'users', 'list', { page: 1, pageSize: 20, status: 'active' }][
-  ('account', 'current-user')
-][('media', 'detail', mediaId)]
-```
-
-### 7.3 Feature Query Options
-
-每个 Feature 对其查询定义 Query Key、queryFn、enabled 条件和合理的缓存策略。Query Options 应可被组件和 Router Loader 共用，不应在多个页面重复构造同一查询。
+- 普通 API 查询优先使用 Orval 生成的 `useXxx` Hook 与 `getXxxQueryOptions` factory。
+- 普通 API Mutation 优先使用生成的 `useXxx` Hook 与 `getXxxMutationOptions` factory。
+- Feature Adapter 只增加业务所需的参数转换、`enabled`、`select`、身份维度、私有缓存 `meta` 和缓存失效行为。
+- Query Options factory 必须能在组件和 Router Loader 中复用；Loader 不得调用 React Hook。
+- 认证当前用户、CSRF 同步、Health 和非 OpenAPI 批量流程允许保留业务专用 Query / Mutation，因为它们包含普通生成 Hook 无法表达的状态转换或流程语义。
 
 ### 7.4 Router Loader 协作
 
@@ -299,11 +318,12 @@ Router Loader 可以调用 QueryClient 预取，但不应把同一份服务端�
 
 ### 7.5 Mutation 与缓存失效
 
-- Mutation 归属 Feature。
-- 创建、修改、删除成功后，只更新或失效受影响的 Query Key 范围。
+- 普通 OpenAPI Mutation 使用 Orval 生成的 Mutation Hook / Options；业务副作用和缓存失效仍由 Feature 提供。
+- 创建、修改、删除成功后，只更新或失效受影响的生成 Query Key 范围。
 - 不默认清空整个 Query Cache。
 - 乐观更新必须具备回滚和并发一致性考虑。
-- 登录用户变化、登出、Session 失效时，清理当前用户隔离的数据缓存，避免账户间数据残留。
+- 所有用户私有 Query 使用统一 `meta.authScope = 'private'` 标记；登录用户变化、登出、Session 失效时，先取消匹配请求，再清理私有缓存，避免账户间数据残留和旧请求回写。
+- 当前用户与 CSRF 同步属于认证控制查询，使用明确的认证 Key 并在登出时单独清理。
 
 ## 8. 错误处理
 
@@ -357,14 +377,14 @@ orval.zod.config.ts              # Zod API Schema 生成配置
 src/
 ├── integrations/
 │   ├── api/
-│   │   ├── generated/            # Orval 生成（Axios + TS Models），禁止手改
+│   │   ├── generated/            # Orval 生成（Axios + DTO + Query/Mutation Hooks），禁止手改
 │   │   ├── generated-zod/        # Orval 生成（API Zod Schemas），禁止手改
 │   │   ├── index.ts              # 公共契约入口
 │   │   ├── schema-helpers.ts     # requireApiField / requireAtLeastOneApiField
 │   │   ├── axios-instance.ts     # 手写
-│   │   ├── orval-mutator.ts      # 手写
+│   │   ├── orval-mutator.ts      # 手写，声明 AxiosError ErrorType
 │   │   └── api-error.ts          # 手写
-│   ├── auth/                     # 可选：无 UI 凭据/Session 适配
+│   ├── auth/                     # 无 UI 的 Session / CSRF 适配
 │   └── query/
 │       ├── query-client.ts
 │       └── query-provider.tsx
@@ -378,9 +398,9 @@ src/
     └── media/
 ```
 
-## 11. 不在本规范中提前决定的内容
+## 11. 当前已确定的实现基线
 
-> 以下事项已由 Stage 3 对后端实现的确认覆盖，当前契约以 [当前 API 领域映射](./current-api-domain-map.md) 为准；本节保留“规范阶段不提前决定”的历史边界。
+> 以下内容已在当前 Console 实现中固定；后端契约相关事实仍以 [当前 API 领域映射](./current-api-domain-map.md) 为准。
 
 - Session Cookie 的名称、Domain、SameSite、Secure、HttpOnly、Path 与 Max-Age。
 - CSRF Header 的精确名称和受保护操作清单。
@@ -389,8 +409,8 @@ src/
 - 时间戳是 Unix 秒还是毫秒。
 - 媒体 Range 响应的确切 Header 和 Content-Type。
 - 项目、任务、成员等未来尚未实现的 API。
-- Orval 最终 `mode`、Tag 拆分粒度和准确版本配置（当前已验证配置固定为 `orval.config.ts` 的 `axios-functions` + `tags-split` 与 `orval.zod.config.ts` 的 Zod 4 single 输出）。
-- TanStack Query 默认 staleTime、gcTime、retry 的具体数值。
+- Orval 主配置固定为 Orval 8.53.0、`client: 'react-query'`、`httpClient: 'axios'`、`mode: 'tags-split'`、Query v5 与 AbortSignal；Zod 4 继续由独立 `single` 配置生成。
+- TanStack Query 全局默认 `staleTime` 为 30 秒；具体 Query 可按业务覆盖 retry、enabled 与 staleTime。
 
 这些内容必须从后端实际实现或后续明确决策中获得，禁止凭猜测写成已确认规范。
 

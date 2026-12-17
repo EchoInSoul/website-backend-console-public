@@ -163,7 +163,7 @@ CORS 不是仅靠 OpenAPI Security Scheme 就能完整表达的行为。后端�
 2. 执行 OpenAPI 结构校验。
 3. 检查 breaking changes（删除字段、收窄枚举、变更必填项、路径/方法变化、响应结构变化等）。
 4. 更新前端契约快照。
-5. 运行 `pnpm api:generate` 同时生成 Axios / TypeScript 与 Zod 契约产物。
+5. 运行 `pnpm api:generate`，生成 Axios 请求、TypeScript DTO、TanStack Query Hooks / Keys / Options，以及独立的 Zod 契约产物。
 6. 审查生成代码 diff。
 7. 修正受影响 Feature 和测试。
 8. 执行 `pnpm check`（含格式、Lint、类型、Vitest 与 `api:check`）及必要的 Build。
@@ -177,7 +177,7 @@ Console 使用 Orval 8.53.0 从同一份 `openapi/backend.openapi.json` 生成�
 
 ```text
 src/integrations/api/
-├── generated/        # Axios API 函数与 TypeScript Models（orval.config.ts）
+├── generated/        # Axios 请求、DTO、TanStack Query Hooks / Keys / Options（orval.config.ts）
 ├── generated-zod/    # API Zod Schemas（orval.zod.config.ts）
 ├── index.ts          # 公共契约入口
 └── schema-helpers.ts # API Schema 组合 helper
@@ -185,7 +185,8 @@ src/integrations/api/
 
 生成配置职责：
 
-- `orval.config.ts`：`axios-functions` + `tags-split` + 自定义 mutator，保持既有 API 函数行为与 `clean: true` 清理边界。
+- `orval.config.ts`：`client: 'react-query'`、`httpClient: 'axios'`、`tags-split`、Query v5、AbortSignal 与自定义 Axios Mutator；继续保持 `clean: true` 的生成目录清理边界。Storage GET / HEAD 保留请求函数，但排除普通 Query / Mutation Hook。
+- `src/integrations/api/orval-mutator.ts` 导出 `ErrorType<T> = AxiosError<T>`，确保生成的 Hooks 使用真实 Axios 错误类型，而不是把后端错误响应体误认为运行时异常对象。
 - `orval.zod.config.ts`：`client: 'zod'`、`mode: 'single'`、Zod 4、`generateReusableSchemas`、`strict` 全位置启用。`strict` 让带 `additionalProperties: false` 的请求体与组件生成 `zod.strictObject`。
 - 两个配置使用独立目录，分别支持 `ORVAL_OUTPUT_DIR` / `ORVAL_ZOD_OUTPUT_DIR` 重定向；`pnpm api:check` 在系统临时目录分别重生成并逐文件比较，检查新增、缺失、变化与意外文件，不能互相清理工作区产物。
 - `src/integrations/api/index.ts` 是 Feature 与 Route 的公共契约入口，导出：
@@ -195,7 +196,7 @@ src/integrations/api/
 
 导入边界（由 Architecture Guard 强制）：
 
-- Feature 的 `api/` 适配层可以直接调用 `generated/` 中的请求函数并导入所需 DTO 类型；需要生成的 Zod Schema 时必须从 `#/integrations/api` 获取，不得深层导入 `generated-zod`。
+- Feature 的 `api/` 适配层可以使用 `generated/` 中的请求函数、Query / Mutation Hooks、Keys 与 Options，并导入所需 DTO 类型；需要生成的 Zod Schema 时必须从 `#/integrations/api` 获取，不得深层导入 `generated-zod`。
 - 除 Feature 的 `api/` 适配层和测试文件外，Feature 其余生产代码（`components`、`pages`、`schemas`、`lib`、`hooks`、`utils` 等）以及 `src/routes` 禁止深层导入 `integrations/api/generated` 或 `generated-zod`；统一从 `#/integrations/api` 导入类型、枚举和 Schema。
 - 测试中的 `vi.mock` 应 mock Feature API 适配层，不得用测试豁免掩盖生产代码越界。
 - `generated` 与 `generated-zod` 由 ESLint / Prettier 忽略，禁止格式化或手改；`api:check` 检查生成一致性。

@@ -6,6 +6,7 @@ import { accountKeys } from '#/integrations/account/account-keys'
 import { axiosInstance } from '#/integrations/api/axios-instance'
 import { listCurrentUserSessions } from '#/integrations/api/generated/user/user'
 import { authKeys } from '#/integrations/auth/auth-keys'
+import { PRIVATE_QUERY_META } from '#/integrations/auth/user-private-queries'
 import {
   notifyAuthInvalidated,
   notifyCsrfTokenCleared,
@@ -79,9 +80,14 @@ function authRequiredError(config: Parameters<AxiosAdapter>[0]) {
 }
 
 function createQueryClient() {
-  return new QueryClient({
+  const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
+  queryClient.setQueryDefaults(accountKeys.all, {
+    meta: PRIVATE_QUERY_META,
+  })
+
+  return queryClient
 }
 
 describe('AuthSessionBridge with the real Axios interceptor', () => {

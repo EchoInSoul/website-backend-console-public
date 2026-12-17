@@ -2,6 +2,7 @@ export { useLogoutMutation } from './api/auth-mutations'
 export {
   currentUserQueryOptions,
   csrfSyncQueryOptions,
+  useCurrentUser,
 } from './api/auth-queries'
 export {
   getAdminSessionStatus,

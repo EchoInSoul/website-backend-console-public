@@ -4,6 +4,8 @@
 >
 > 状态：API 基础设施与 P0 契约确认已完成（2026-12-12）；OpenAPI 安全契约补全已完成（2026-12-13）；本计划为历史阶段记录，后续运行时与 UI 已实施
 >
+> 当前生成策略说明：本计划中的 Axios-only / 不生成 React Query Hooks 是 Stage 3 当时的历史决策，已由 [Orval + TanStack Query 全项目迁移计划](./orval-react-query-generation-adoption-plan.md)取代。
+>
 > 前置：Stage 1 工程基础规范；Stage 2 文件路由与 Feature 模块规范
 >
 > 当前契约快照（2026-12-16 管理员权限边界与 Session 管理接口精简后更新）：`openapi/backend.openapi.json`（OpenAPI 3.1.0，26 paths / 36 operations，后端 `b4b1666` 之后的管理员权限边界与 Session 管理接口精简工作区变更）；当前统计见 `docs/architecture/current-api-domain-map.md` §7.1，2026-12-13 补全记录见 §7.5

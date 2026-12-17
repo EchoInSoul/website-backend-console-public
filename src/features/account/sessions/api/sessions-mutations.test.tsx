@@ -3,16 +3,25 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { accountKeys } from '#/integrations/account/account-keys'
 import { deleteCurrentUserSession } from '#/integrations/api/generated/user/user'
+import { customInstance } from '#/integrations/api/orval-mutator'
 import { sessionsKeys } from './sessions-queries'
 import {
   useBulkDeleteCurrentUserSessionsMutation,
   useDeleteCurrentUserSessionMutation,
 } from './sessions-mutations'
+import type * as GeneratedUserApi from '#/integrations/api/generated/user/user'
 import type { ReactNode } from 'react'
 
-vi.mock('#/integrations/api/generated/user/user', () => ({
-  deleteCurrentUserSession: vi.fn(),
-}))
+vi.mock('#/integrations/api/orval-mutator', () => ({ customInstance: vi.fn() }))
+
+vi.mock('#/integrations/api/generated/user/user', async (importOriginal) => {
+  const actual = await importOriginal<typeof GeneratedUserApi>()
+
+  return {
+    ...actual,
+    deleteCurrentUserSession: vi.fn(),
+  }
+})
 
 function createWrapper() {
   const queryClient = new QueryClient({
@@ -50,6 +59,16 @@ function axiosError(status: number, code: string) {
 describe('session mutations', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.mocked(customInstance).mockImplementation(async (config) => {
+      const match = config.url?.match(
+        /^\/api\/v1\/user\/me\/sessions\/([^/]+)$/,
+      )
+      if (match && config.method === 'DELETE')
+        return vi.mocked(deleteCurrentUserSession)(match[1])
+      throw new Error(
+        'Unmocked generated request: ' + config.method + ' ' + config.url,
+      )
+    })
   })
 
   it('deletes a session and invalidates the list and summary queries', async () => {

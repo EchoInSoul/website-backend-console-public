@@ -4,9 +4,29 @@
  * Backend API
  * OpenAPI spec version: 1.0.0
  */
+import {
+  useMutation,
+  useQuery
+} from '@tanstack/react-query';
+import type {
+  DataTag,
+  DefinedInitialDataOptions,
+  DefinedUseQueryResult,
+  MutationFunction,
+  QueryClient,
+  QueryFunction,
+  QueryKey,
+  UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
+  UseQueryOptions,
+  UseQueryResult
+} from '@tanstack/react-query';
+
 import type {
   ChangeCurrentUserPasswordBody,
   CsrfResponse,
+  ErrorResponse,
   ListCurrentUserSessionsParams,
   LoginResponse,
   LoginUserBody,
@@ -18,120 +38,768 @@ import type {
 } from '../model';
 
 import { customInstance } from '../../orval-mutator.ts';
+import type { ErrorType } from '../../orval-mutator.ts';
 
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
-  export const registerUser = (
+
+const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
+  const result = { queryKey } as T & { queryKey: K };
+  for (const key of Object.keys(query)) {
+    // The explicit queryKey always wins, matching the previous
+    // `{ ...query, queryKey }` spread where it was set last.
+    if (key === 'queryKey') continue;
+    Object.defineProperty(result, key, {
+      enumerable: true,
+      configurable: true,
+      get: () => (query as Record<string, unknown>)[key],
+    });
+  }
+  return result;
+};
+
+export const registerUser = (
     registerUserBody: RegisterUserBody,
- options?: SecondParameter<typeof customInstance<UserResponse>>,) => {
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
       return customInstance<UserResponse>(
       {url: `/api/v1/user/auth/register`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: registerUserBody
+      data: registerUserBody, signal
     },
       options);
     }
-  export const loginUser = (
+
+
+
+
+export const getRegisterUserMutationKey = () => ['registerUser'] as const;
+
+export const getRegisterUserMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerUser>>, TError,RegisterUserMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof registerUser>>, TError,RegisterUserMutationVariables, TContext> => {
+
+const mutationKey = getRegisterUserMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof registerUser>>, RegisterUserMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  registerUser(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RegisterUserMutationResult = NonNullable<Awaited<ReturnType<typeof registerUser>>>
+    export type RegisterUserMutationBody = RegisterUserBody
+    export type RegisterUserMutationError = ErrorType<ErrorResponse>
+    export type RegisterUserMutationVariables = {data: RegisterUserBody}
+
+    export const useRegisterUser = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof registerUser>>, TError,RegisterUserMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof registerUser>>,
+        TError,
+        RegisterUserMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRegisterUserMutationOptions(options), queryClient);
+    }
+    export const loginUser = (
     loginUserBody: LoginUserBody,
- options?: SecondParameter<typeof customInstance<LoginResponse>>,) => {
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
       return customInstance<LoginResponse>(
       {url: `/api/v1/user/auth/login`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: loginUserBody
+      data: loginUserBody, signal
     },
       options);
     }
-  export const logoutUser = (
 
- options?: SecondParameter<typeof customInstance<void>>,) => {
+
+
+
+export const getLoginUserMutationKey = () => ['loginUser'] as const;
+
+export const getLoginUserMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof loginUser>>, TError,LoginUserMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof loginUser>>, TError,LoginUserMutationVariables, TContext> => {
+
+const mutationKey = getLoginUserMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof loginUser>>, LoginUserMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  loginUser(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LoginUserMutationResult = NonNullable<Awaited<ReturnType<typeof loginUser>>>
+    export type LoginUserMutationBody = LoginUserBody
+    export type LoginUserMutationError = ErrorType<ErrorResponse>
+    export type LoginUserMutationVariables = {data: LoginUserBody}
+
+    export const useLoginUser = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof loginUser>>, TError,LoginUserMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof loginUser>>,
+        TError,
+        LoginUserMutationVariables,
+        TContext
+      > => {
+      return useMutation(getLoginUserMutationOptions(options), queryClient);
+    }
+    export const logoutUser = (
+
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
       return customInstance<void>(
-      {url: `/api/v1/user/auth/logout`, method: 'POST'
+      {url: `/api/v1/user/auth/logout`, method: 'POST', signal
     },
       options);
     }
-  export const getCurrentUser = (
 
- options?: SecondParameter<typeof customInstance<UserResponse>>,) => {
+
+
+
+export const getLogoutUserMutationKey = () => ['logoutUser'] as const;
+
+export const getLogoutUserMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logoutUser>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof logoutUser>>, TError,void, TContext> => {
+
+const mutationKey = getLogoutUserMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logoutUser>>, void> = () => {
+
+
+          return  logoutUser(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LogoutUserMutationResult = NonNullable<Awaited<ReturnType<typeof logoutUser>>>
+
+    export type LogoutUserMutationError = ErrorType<ErrorResponse>
+
+
+    export const useLogoutUser = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logoutUser>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof logoutUser>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getLogoutUserMutationOptions(options), queryClient);
+    }
+    export const getCurrentUser = (
+
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
       return customInstance<UserResponse>(
-      {url: `/api/v1/user/me`, method: 'GET'
+      {url: `/api/v1/user/me`, method: 'GET', signal
     },
       options);
     }
-  export const updateCurrentUser = (
+
+
+
+
+export const getGetCurrentUserQueryKey = () => {
+    const queryKey = [
+    `/api/v1/user/me`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getCurrentUser>>, ErrorType<ErrorResponse>>;
+    }
+
+
+export const getGetCurrentUserQueryOptions = <TData = Awaited<ReturnType<typeof getCurrentUser>>, TError = ErrorType<ErrorResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCurrentUser>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCurrentUserQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCurrentUser>>> = ({ signal }) => getCurrentUser(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCurrentUser>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCurrentUser>>, TError> }
+}
+
+export type GetCurrentUserQueryResult = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>
+export type GetCurrentUserQueryError = ErrorType<ErrorResponse>
+
+
+export function useGetCurrentUser<TData = Awaited<ReturnType<typeof getCurrentUser>>, TError = ErrorType<ErrorResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCurrentUser>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCurrentUser>>,
+          TError,
+          Awaited<ReturnType<typeof getCurrentUser>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCurrentUser>>, TError> }
+export function useGetCurrentUser<TData = Awaited<ReturnType<typeof getCurrentUser>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCurrentUser>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCurrentUser>>,
+          TError,
+          Awaited<ReturnType<typeof getCurrentUser>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCurrentUser>>, TError> }
+export function useGetCurrentUser<TData = Awaited<ReturnType<typeof getCurrentUser>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCurrentUser>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCurrentUser>>, TError> }
+export function useGetCurrentUser<TData = Awaited<ReturnType<typeof getCurrentUser>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCurrentUser>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCurrentUser>>, TError> } {
+
+  const queryOptions = getGetCurrentUserQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCurrentUser>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const updateCurrentUser = (
     updateCurrentUserBody: UpdateCurrentUserBody,
- options?: SecondParameter<typeof customInstance<UserResponse>>,) => {
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
       return customInstance<UserResponse>(
       {url: `/api/v1/user/me`, method: 'PATCH',
       headers: {'Content-Type': 'application/json', },
-      data: updateCurrentUserBody
+      data: updateCurrentUserBody, signal
     },
       options);
     }
-  export const getCsrfToken = (
 
- options?: SecondParameter<typeof customInstance<CsrfResponse>>,) => {
+
+
+
+export const getUpdateCurrentUserMutationKey = () => ['updateCurrentUser'] as const;
+
+export const getUpdateCurrentUserMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCurrentUser>>, TError,UpdateCurrentUserMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateCurrentUser>>, TError,UpdateCurrentUserMutationVariables, TContext> => {
+
+const mutationKey = getUpdateCurrentUserMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateCurrentUser>>, UpdateCurrentUserMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateCurrentUser(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateCurrentUserMutationResult = NonNullable<Awaited<ReturnType<typeof updateCurrentUser>>>
+    export type UpdateCurrentUserMutationBody = UpdateCurrentUserBody
+    export type UpdateCurrentUserMutationError = ErrorType<ErrorResponse>
+    export type UpdateCurrentUserMutationVariables = {data: UpdateCurrentUserBody}
+
+    export const useUpdateCurrentUser = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCurrentUser>>, TError,UpdateCurrentUserMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateCurrentUser>>,
+        TError,
+        UpdateCurrentUserMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateCurrentUserMutationOptions(options), queryClient);
+    }
+    export const getCsrfToken = (
+
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
       return customInstance<CsrfResponse>(
-      {url: `/api/v1/user/auth/csrf`, method: 'GET'
+      {url: `/api/v1/user/auth/csrf`, method: 'GET', signal
     },
       options);
     }
-  export const changeCurrentUserPassword = (
+
+
+
+
+export const getGetCsrfTokenQueryKey = () => {
+    const queryKey = [
+    `/api/v1/user/auth/csrf`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getCsrfToken>>, ErrorType<ErrorResponse>>;
+    }
+
+
+export const getGetCsrfTokenQueryOptions = <TData = Awaited<ReturnType<typeof getCsrfToken>>, TError = ErrorType<ErrorResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCsrfToken>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCsrfTokenQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCsrfToken>>> = ({ signal }) => getCsrfToken(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCsrfToken>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCsrfToken>>, TError> }
+}
+
+export type GetCsrfTokenQueryResult = NonNullable<Awaited<ReturnType<typeof getCsrfToken>>>
+export type GetCsrfTokenQueryError = ErrorType<ErrorResponse>
+
+
+export function useGetCsrfToken<TData = Awaited<ReturnType<typeof getCsrfToken>>, TError = ErrorType<ErrorResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCsrfToken>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCsrfToken>>,
+          TError,
+          Awaited<ReturnType<typeof getCsrfToken>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCsrfToken>>, TError> }
+export function useGetCsrfToken<TData = Awaited<ReturnType<typeof getCsrfToken>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCsrfToken>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCsrfToken>>,
+          TError,
+          Awaited<ReturnType<typeof getCsrfToken>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCsrfToken>>, TError> }
+export function useGetCsrfToken<TData = Awaited<ReturnType<typeof getCsrfToken>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCsrfToken>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCsrfToken>>, TError> }
+export function useGetCsrfToken<TData = Awaited<ReturnType<typeof getCsrfToken>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCsrfToken>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCsrfToken>>, TError> } {
+
+  const queryOptions = getGetCsrfTokenQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getCsrfToken>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const changeCurrentUserPassword = (
     changeCurrentUserPasswordBody: ChangeCurrentUserPasswordBody,
- options?: SecondParameter<typeof customInstance<void>>,) => {
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
       return customInstance<void>(
       {url: `/api/v1/user/me/password`, method: 'POST',
       headers: {'Content-Type': 'application/json', },
-      data: changeCurrentUserPasswordBody
+      data: changeCurrentUserPasswordBody, signal
     },
       options);
     }
-  export const uploadCurrentUserAvatar = (
+
+
+
+
+export const getChangeCurrentUserPasswordMutationKey = () => ['changeCurrentUserPassword'] as const;
+
+export const getChangeCurrentUserPasswordMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeCurrentUserPassword>>, TError,ChangeCurrentUserPasswordMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof changeCurrentUserPassword>>, TError,ChangeCurrentUserPasswordMutationVariables, TContext> => {
+
+const mutationKey = getChangeCurrentUserPasswordMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof changeCurrentUserPassword>>, ChangeCurrentUserPasswordMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  changeCurrentUserPassword(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChangeCurrentUserPasswordMutationResult = NonNullable<Awaited<ReturnType<typeof changeCurrentUserPassword>>>
+    export type ChangeCurrentUserPasswordMutationBody = ChangeCurrentUserPasswordBody
+    export type ChangeCurrentUserPasswordMutationError = ErrorType<ErrorResponse>
+    export type ChangeCurrentUserPasswordMutationVariables = {data: ChangeCurrentUserPasswordBody}
+
+    export const useChangeCurrentUserPassword = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeCurrentUserPassword>>, TError,ChangeCurrentUserPasswordMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof changeCurrentUserPassword>>,
+        TError,
+        ChangeCurrentUserPasswordMutationVariables,
+        TContext
+      > => {
+      return useMutation(getChangeCurrentUserPasswordMutationOptions(options), queryClient);
+    }
+    export const uploadCurrentUserAvatar = (
     uploadCurrentUserAvatarBody: UploadCurrentUserAvatarBody,
- options?: SecondParameter<typeof customInstance<UserResponse>>,) => {const formData = new FormData();
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+      const formData = new FormData();
 formData.append(`file`, uploadCurrentUserAvatarBody.file);
 
       return customInstance<UserResponse>(
       {url: `/api/v1/user/me/avatar`, method: 'POST',
       headers: {'Content-Type': 'multipart/form-data', },
-       data: formData
+       data: formData, signal
     },
       options);
     }
-  export const deleteCurrentUserAvatar = (
 
- options?: SecondParameter<typeof customInstance<void>>,) => {
+
+
+
+export const getUploadCurrentUserAvatarMutationKey = () => ['uploadCurrentUserAvatar'] as const;
+
+export const getUploadCurrentUserAvatarMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadCurrentUserAvatar>>, TError,UploadCurrentUserAvatarMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof uploadCurrentUserAvatar>>, TError,UploadCurrentUserAvatarMutationVariables, TContext> => {
+
+const mutationKey = getUploadCurrentUserAvatarMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof uploadCurrentUserAvatar>>, UploadCurrentUserAvatarMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  uploadCurrentUserAvatar(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UploadCurrentUserAvatarMutationResult = NonNullable<Awaited<ReturnType<typeof uploadCurrentUserAvatar>>>
+    export type UploadCurrentUserAvatarMutationBody = UploadCurrentUserAvatarBody
+    export type UploadCurrentUserAvatarMutationError = ErrorType<ErrorResponse>
+    export type UploadCurrentUserAvatarMutationVariables = {data: UploadCurrentUserAvatarBody}
+
+    export const useUploadCurrentUserAvatar = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadCurrentUserAvatar>>, TError,UploadCurrentUserAvatarMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof uploadCurrentUserAvatar>>,
+        TError,
+        UploadCurrentUserAvatarMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUploadCurrentUserAvatarMutationOptions(options), queryClient);
+    }
+    export const deleteCurrentUserAvatar = (
+
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
       return customInstance<void>(
-      {url: `/api/v1/user/me/avatar`, method: 'DELETE'
+      {url: `/api/v1/user/me/avatar`, method: 'DELETE', signal
     },
       options);
     }
-  export const listCurrentUserSessions = (
+
+
+
+
+export const getDeleteCurrentUserAvatarMutationKey = () => ['deleteCurrentUserAvatar'] as const;
+
+export const getDeleteCurrentUserAvatarMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCurrentUserAvatar>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteCurrentUserAvatar>>, TError,void, TContext> => {
+
+const mutationKey = getDeleteCurrentUserAvatarMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteCurrentUserAvatar>>, void> = () => {
+
+
+          return  deleteCurrentUserAvatar(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteCurrentUserAvatarMutationResult = NonNullable<Awaited<ReturnType<typeof deleteCurrentUserAvatar>>>
+
+    export type DeleteCurrentUserAvatarMutationError = ErrorType<ErrorResponse>
+
+
+    export const useDeleteCurrentUserAvatar = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCurrentUserAvatar>>, TError,void, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteCurrentUserAvatar>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getDeleteCurrentUserAvatarMutationOptions(options), queryClient);
+    }
+    export const listCurrentUserSessions = (
     params?: ListCurrentUserSessionsParams,
- options?: SecondParameter<typeof customInstance<SessionListResponse>>,) => {
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
       return customInstance<SessionListResponse>(
       {url: `/api/v1/user/me/sessions`, method: 'GET',
-        params
+        params, signal
     },
       options);
     }
-  export const deleteCurrentUserSession = (
+
+
+
+
+export const getListCurrentUserSessionsQueryKey = (params?: ListCurrentUserSessionsParams,) => {
+    const queryKey = [
+    `/api/v1/user/me/sessions`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listCurrentUserSessions>>, ErrorType<ErrorResponse>>;
+    }
+
+
+export const getListCurrentUserSessionsQueryOptions = <TData = Awaited<ReturnType<typeof listCurrentUserSessions>>, TError = ErrorType<ErrorResponse>>(params?: ListCurrentUserSessionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCurrentUserSessions>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCurrentUserSessionsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCurrentUserSessions>>> = ({ signal }) => listCurrentUserSessions(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCurrentUserSessions>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCurrentUserSessions>>, TError> }
+}
+
+export type ListCurrentUserSessionsQueryResult = NonNullable<Awaited<ReturnType<typeof listCurrentUserSessions>>>
+export type ListCurrentUserSessionsQueryError = ErrorType<ErrorResponse>
+
+
+export function useListCurrentUserSessions<TData = Awaited<ReturnType<typeof listCurrentUserSessions>>, TError = ErrorType<ErrorResponse>>(
+ params: undefined |  ListCurrentUserSessionsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCurrentUserSessions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCurrentUserSessions>>,
+          TError,
+          Awaited<ReturnType<typeof listCurrentUserSessions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCurrentUserSessions>>, TError> }
+export function useListCurrentUserSessions<TData = Awaited<ReturnType<typeof listCurrentUserSessions>>, TError = ErrorType<ErrorResponse>>(
+ params?: ListCurrentUserSessionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCurrentUserSessions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCurrentUserSessions>>,
+          TError,
+          Awaited<ReturnType<typeof listCurrentUserSessions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCurrentUserSessions>>, TError> }
+export function useListCurrentUserSessions<TData = Awaited<ReturnType<typeof listCurrentUserSessions>>, TError = ErrorType<ErrorResponse>>(
+ params?: ListCurrentUserSessionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCurrentUserSessions>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCurrentUserSessions>>, TError> }
+export function useListCurrentUserSessions<TData = Awaited<ReturnType<typeof listCurrentUserSessions>>, TError = ErrorType<ErrorResponse>>(
+ params?: ListCurrentUserSessionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCurrentUserSessions>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCurrentUserSessions>>, TError> } {
+
+  const queryOptions = getListCurrentUserSessionsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listCurrentUserSessions>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const deleteCurrentUserSession = (
     sessionId: string,
- options?: SecondParameter<typeof customInstance<void>>,) => {
+ options?: SecondParameter<typeof customInstance>,signal?: AbortSignal
+) => {
+
+
       return customInstance<void>(
-      {url: `/api/v1/user/me/sessions/${sessionId}`, method: 'DELETE'
+      {url: `/api/v1/user/me/sessions/${sessionId}`, method: 'DELETE', signal
     },
       options);
     }
-  export type RegisterUserResult = NonNullable<Awaited<ReturnType<typeof registerUser>>>
-export type LoginUserResult = NonNullable<Awaited<ReturnType<typeof loginUser>>>
-export type LogoutUserResult = NonNullable<Awaited<ReturnType<typeof logoutUser>>>
-export type GetCurrentUserResult = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>
-export type UpdateCurrentUserResult = NonNullable<Awaited<ReturnType<typeof updateCurrentUser>>>
-export type GetCsrfTokenResult = NonNullable<Awaited<ReturnType<typeof getCsrfToken>>>
-export type ChangeCurrentUserPasswordResult = NonNullable<Awaited<ReturnType<typeof changeCurrentUserPassword>>>
-export type UploadCurrentUserAvatarResult = NonNullable<Awaited<ReturnType<typeof uploadCurrentUserAvatar>>>
-export type DeleteCurrentUserAvatarResult = NonNullable<Awaited<ReturnType<typeof deleteCurrentUserAvatar>>>
-export type ListCurrentUserSessionsResult = NonNullable<Awaited<ReturnType<typeof listCurrentUserSessions>>>
-export type DeleteCurrentUserSessionResult = NonNullable<Awaited<ReturnType<typeof deleteCurrentUserSession>>>
+
+
+
+
+export const getDeleteCurrentUserSessionMutationKey = () => ['deleteCurrentUserSession'] as const;
+
+export const getDeleteCurrentUserSessionMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCurrentUserSession>>, TError,DeleteCurrentUserSessionMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteCurrentUserSession>>, TError,DeleteCurrentUserSessionMutationVariables, TContext> => {
+
+const mutationKey = getDeleteCurrentUserSessionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteCurrentUserSession>>, DeleteCurrentUserSessionMutationVariables> = (props) => {
+          const {sessionId} = props ?? {};
+
+          return  deleteCurrentUserSession(sessionId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteCurrentUserSessionMutationResult = NonNullable<Awaited<ReturnType<typeof deleteCurrentUserSession>>>
+
+    export type DeleteCurrentUserSessionMutationError = ErrorType<ErrorResponse>
+    export type DeleteCurrentUserSessionMutationVariables = {sessionId: string}
+
+    export const useDeleteCurrentUserSession = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCurrentUserSession>>, TError,DeleteCurrentUserSessionMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteCurrentUserSession>>,
+        TError,
+        DeleteCurrentUserSessionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteCurrentUserSessionMutationOptions(options), queryClient);
+    }

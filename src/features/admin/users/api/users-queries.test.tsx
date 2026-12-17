@@ -5,6 +5,7 @@ import {
   getAdminUser,
   listAdminUsers,
 } from '#/integrations/api/generated/admin/admin'
+import { customInstance } from '#/integrations/api/orval-mutator'
 import {
   adminUserDetailQueryOptions,
   adminUsersKeys,
@@ -12,6 +13,7 @@ import {
   useAdminUserDetail,
   useAdminUsersList,
 } from './users-queries'
+import type * as GeneratedAdminApi from '#/integrations/api/generated/admin/admin'
 import type { ReactNode } from 'react'
 import type {
   User,
@@ -19,10 +21,17 @@ import type {
   UserListResponse,
 } from '#/integrations/api/generated/model'
 
-vi.mock('#/integrations/api/generated/admin/admin', () => ({
-  getAdminUser: vi.fn(),
-  listAdminUsers: vi.fn(),
-}))
+vi.mock('#/integrations/api/orval-mutator', () => ({ customInstance: vi.fn() }))
+
+vi.mock('#/integrations/api/generated/admin/admin', async (importOriginal) => {
+  const actual = await importOriginal<typeof GeneratedAdminApi>()
+
+  return {
+    ...actual,
+    getAdminUser: vi.fn(),
+    listAdminUsers: vi.fn(),
+  }
+})
 
 const user: User = {
   id: 'user-2',
@@ -67,6 +76,24 @@ function createWrapper() {
 describe('admin users list query', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.mocked(customInstance).mockImplementation(async (config) => {
+      if (config.url === '/api/v1/admin/users' && config.method === 'GET')
+        return vi.mocked(listAdminUsers)(
+          config.params,
+          undefined,
+          config.signal as AbortSignal | undefined,
+        )
+      const match = config.url?.match(/^\/api\/v1\/admin\/users\/([^/]+)$/)
+      if (match && config.method === 'GET')
+        return vi.mocked(getAdminUser)(
+          match[1],
+          undefined,
+          config.signal as AbortSignal | undefined,
+        )
+      throw new Error(
+        'Unmocked generated request: ' + config.method + ' ' + config.url,
+      )
+    })
   })
 
   it('passes normalized params and AbortSignal and unwraps response data', async () => {
@@ -92,7 +119,8 @@ describe('admin users list query', () => {
         search: 'neo',
         status: 'banned',
       },
-      { signal: expect.any(AbortSignal) },
+      undefined,
+      expect.any(AbortSignal),
     )
     expect(result.current.data).toEqual(listResponse.data)
   })
@@ -140,6 +168,24 @@ describe('admin users list query', () => {
 describe('admin user detail query', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.mocked(customInstance).mockImplementation(async (config) => {
+      if (config.url === '/api/v1/admin/users' && config.method === 'GET')
+        return vi.mocked(listAdminUsers)(
+          config.params,
+          undefined,
+          config.signal as AbortSignal | undefined,
+        )
+      const match = config.url?.match(/^\/api\/v1\/admin\/users\/([^/]+)$/)
+      if (match && config.method === 'GET')
+        return vi.mocked(getAdminUser)(
+          match[1],
+          undefined,
+          config.signal as AbortSignal | undefined,
+        )
+      throw new Error(
+        'Unmocked generated request: ' + config.method + ' ' + config.url,
+      )
+    })
   })
 
   it('uses a userId-scoped key, passes AbortSignal and unwraps data', async () => {
@@ -152,9 +198,11 @@ describe('admin user detail query', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
 
-    expect(getAdminUser).toHaveBeenCalledWith(user.id, {
-      signal: expect.any(AbortSignal),
-    })
+    expect(getAdminUser).toHaveBeenCalledWith(
+      user.id,
+      undefined,
+      expect.any(AbortSignal),
+    )
     expect(adminUsersKeys.detail('user-a')).not.toEqual(
       adminUsersKeys.detail('user-b'),
     )

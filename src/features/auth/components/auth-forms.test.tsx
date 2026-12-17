@@ -144,10 +144,10 @@ describe('auth form validation feedback', () => {
     )
 
     await waitFor(() => {
-      expect(loginMock).toHaveBeenCalledWith(
-        { email: 'user@example.com', password: 'Abcdefg/' },
-        expect.any(Object),
-      )
+      expect(loginMock).toHaveBeenCalledWith({
+        email: 'user@example.com',
+        password: 'Abcdefg/',
+      })
     })
     expect(toast.info).not.toHaveBeenCalled()
   })
@@ -299,13 +299,10 @@ describe('auth form submission', () => {
     await waitFor(() =>
       expect(navigateMock).toHaveBeenCalledWith({ to: '/', replace: true }),
     )
-    expect(loginMock).toHaveBeenCalledWith(
-      {
-        email: user.email,
-        password: 'Password!',
-      },
-      expect.any(Object),
-    )
+    expect(loginMock).toHaveBeenCalledWith({
+      email: user.email,
+      password: 'Password!',
+    })
     expect(toast.info).not.toHaveBeenCalled()
     expect(toast.success).toHaveBeenCalledWith('auth.login.success')
   })
@@ -372,14 +369,11 @@ describe('auth form submission', () => {
         replace: true,
       }),
     )
-    expect(registerMock).toHaveBeenCalledWith(
-      {
-        nickname: user.nickname,
-        email: user.email,
-        password: 'Password!',
-      },
-      expect.any(Object),
-    )
+    expect(registerMock).toHaveBeenCalledWith({
+      nickname: user.nickname,
+      email: user.email,
+      password: 'Password!',
+    })
     expect(toast.info).not.toHaveBeenCalled()
     expect(toast.success).toHaveBeenCalledWith('auth.register.success')
   })

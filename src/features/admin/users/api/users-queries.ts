@@ -1,9 +1,13 @@
-import { queryOptions, useQuery } from '@tanstack/react-query'
 import {
-  getAdminUser,
-  listAdminUsers,
+  getGetAdminUserQueryKey,
+  getGetAdminUserQueryOptions,
+  getListAdminUsersQueryKey,
+  getListAdminUsersQueryOptions,
+  useGetAdminUser,
+  useListAdminUsers,
 } from '#/integrations/api/generated/admin/admin'
 import { ZodSchemas } from '#/integrations/api'
+import { PRIVATE_QUERY_META } from '#/integrations/auth/user-private-queries'
 import type {
   ListAdminUsersParams,
   User,
@@ -51,51 +55,47 @@ function toAdminUsersListParams(search: UsersListSearch): ListAdminUsersParams {
 }
 
 export const adminUsersKeys = {
-  all: ['admin', 'users'] as const,
-  lists: () => [...adminUsersKeys.all, 'list'] as const,
+  lists: () => getListAdminUsersQueryKey(),
   list: (search: UsersListSearch) =>
-    [...adminUsersKeys.lists(), toAdminUsersListParams(search)] as const,
-  details: () => [...adminUsersKeys.all, 'detail'] as const,
-  detail: (userId: string | null) =>
-    [...adminUsersKeys.details(), userId] as const,
+    getListAdminUsersQueryKey(toAdminUsersListParams(search)),
+  detail: (userId: string | null) => getGetAdminUserQueryKey(userId ?? ''),
 }
 
 export function adminUsersListQueryOptions(search: UsersListSearch) {
-  const normalizedSearch = normalizeUsersListSearch(search)
+  const params = toAdminUsersListParams(search)
 
-  return queryOptions({
-    queryKey: adminUsersKeys.list(normalizedSearch),
-    queryFn: async ({ signal }): Promise<UserListResponseData> => {
-      const params = toAdminUsersListParams(normalizedSearch)
-      const response = await listAdminUsers(params, { signal })
-
-      return response.data
+  return getListAdminUsersQueryOptions<UserListResponseData>(params, {
+    query: {
+      queryKey: adminUsersKeys.list(search),
+      meta: PRIVATE_QUERY_META,
+      select: (response) => response.data,
     },
   })
 }
 
 export function useAdminUsersList(search: UsersListSearch) {
-  return useQuery(adminUsersListQueryOptions(search))
+  const params = toAdminUsersListParams(search)
+
+  return useListAdminUsers(params, {
+    query: adminUsersListQueryOptions(search),
+  })
 }
 
 export function adminUserDetailQueryOptions(userId: string | null) {
   const hasValidUserId = userId !== null && userId.trim() !== ''
 
-  return queryOptions({
-    queryKey: adminUsersKeys.detail(userId),
-    queryFn: async ({ signal }): Promise<User> => {
-      if (!userId || userId.trim() === '') {
-        throw new Error('A userId is required to load admin user detail.')
-      }
-
-      const response = await getAdminUser(userId, { signal })
-
-      return response.data
+  return getGetAdminUserQueryOptions<User>(userId ?? '', {
+    query: {
+      queryKey: adminUsersKeys.detail(userId),
+      enabled: hasValidUserId,
+      meta: PRIVATE_QUERY_META,
+      select: (response) => response.data,
     },
-    enabled: hasValidUserId,
   })
 }
 
 export function useAdminUserDetail(userId: string | null) {
-  return useQuery(adminUserDetailQueryOptions(userId))
+  return useGetAdminUser(userId ?? '', {
+    query: adminUserDetailQueryOptions(userId),
+  })
 }

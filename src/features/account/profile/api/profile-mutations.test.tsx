@@ -4,23 +4,32 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { authKeys } from '#/integrations/auth/auth-keys'
 import {
   deleteCurrentUserAvatar,
-  updateCurrentUserProfile,
+  updateCurrentUser,
   uploadCurrentUserAvatar,
-} from './profile-api'
+} from '#/integrations/api/generated/user/user'
+import { customInstance } from '#/integrations/api/orval-mutator'
 import {
   useChangeAvatarMutation,
   useRemoveAvatarMutation,
   useUpdateNicknameMutation,
 } from './profile-mutations'
+import type * as GeneratedUserApi from '#/integrations/api/generated/user/user'
 import type { QueryClient as QueryClientType } from '@tanstack/react-query'
 import type { User } from '#/integrations/api/generated/model'
 import type { ReactNode } from 'react'
 
-vi.mock('./profile-api', () => ({
-  deleteCurrentUserAvatar: vi.fn(),
-  updateCurrentUserProfile: vi.fn(),
-  uploadCurrentUserAvatar: vi.fn(),
-}))
+vi.mock('#/integrations/api/orval-mutator', () => ({ customInstance: vi.fn() }))
+
+vi.mock('#/integrations/api/generated/user/user', async (importOriginal) => {
+  const actual = await importOriginal<typeof GeneratedUserApi>()
+
+  return {
+    ...actual,
+    deleteCurrentUserAvatar: vi.fn(),
+    updateCurrentUser: vi.fn(),
+    uploadCurrentUserAvatar: vi.fn(),
+  }
+})
 
 const user: User = {
   id: 'user-1',
@@ -64,11 +73,26 @@ function renderMutationHook<T>(hook: () => T, queryClient: QueryClientType) {
 describe('profile mutations', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.mocked(customInstance).mockImplementation(async (config) => {
+      if (config.url === '/api/v1/user/me' && config.method === 'PATCH')
+        return vi.mocked(updateCurrentUser)(config.data)
+      if (config.url === '/api/v1/user/me/avatar' && config.method === 'POST')
+        return vi.mocked(uploadCurrentUserAvatar)({
+          file: (config.data as FormData).get('file') as File,
+        })
+      if (config.url === '/api/v1/user/me/avatar' && config.method === 'DELETE')
+        return vi.mocked(deleteCurrentUserAvatar)()
+      throw new Error(
+        'Unmocked generated request: ' + config.method + ' ' + config.url,
+      )
+    })
   })
 
   it('updates the nickname and writes the returned user to the current-user cache', async () => {
     const updatedUser: User = { ...user, nickname: '李四' }
-    vi.mocked(updateCurrentUserProfile).mockResolvedValue(updatedUser)
+    vi.mocked(updateCurrentUser).mockResolvedValue({
+      data: { user: updatedUser },
+    })
     const { queryClient } = createWrapper()
     const { result } = renderMutationHook(
       () => useUpdateNicknameMutation(),
@@ -77,9 +101,7 @@ describe('profile mutations', () => {
 
     await act(() => result.current.mutateAsync('李四'))
 
-    expect(updateCurrentUserProfile).toHaveBeenCalledWith({
-      nickname: '李四',
-    })
+    expect(updateCurrentUser).toHaveBeenCalledWith({ nickname: '李四' })
     expect(queryClient.getQueryData(authKeys.currentUser)).toEqual(updatedUser)
   })
 
@@ -89,7 +111,9 @@ describe('profile mutations', () => {
       ...user,
       avatar: { mediaId: 'media-1', url: '/storage/avatars/avatar.png' },
     }
-    vi.mocked(uploadCurrentUserAvatar).mockResolvedValue(updatedUser)
+    vi.mocked(uploadCurrentUserAvatar).mockResolvedValue({
+      data: { user: updatedUser },
+    })
     const { queryClient } = createWrapper()
     const { result } = renderMutationHook(
       () => useChangeAvatarMutation(),
@@ -98,8 +122,8 @@ describe('profile mutations', () => {
 
     await act(() => result.current.mutateAsync(file))
 
-    expect(uploadCurrentUserAvatar).toHaveBeenCalledWith(file)
-    expect(updateCurrentUserProfile).not.toHaveBeenCalled()
+    expect(uploadCurrentUserAvatar).toHaveBeenCalledWith({ file })
+    expect(updateCurrentUser).not.toHaveBeenCalled()
     expect(queryClient.getQueryData(authKeys.currentUser)).toEqual(updatedUser)
   })
 

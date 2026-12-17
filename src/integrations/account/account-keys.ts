@@ -1,5 +1,17 @@
+import { getListCurrentUserSessionsQueryKey } from '#/integrations/api/generated/user/user'
+
+const currentUserSessionsSummaryParams = {
+  sortBy: 'lastActivityAt',
+  sortOrder: 'desc',
+  page: 1,
+} as const
+
 export const accountKeys = {
-  all: ['account'] as const,
+  all: getListCurrentUserSessionsQueryKey(),
   currentUserSessionsSummary: (userId: string | null) =>
-    ['account', 'current-user-sessions-summary', userId] as const,
+    [
+      ...getListCurrentUserSessionsQueryKey(),
+      userId,
+      currentUserSessionsSummaryParams,
+    ] as const,
 }

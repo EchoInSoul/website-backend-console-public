@@ -1,12 +1,18 @@
-import { accountKeys } from '#/integrations/account/account-keys'
-import type { QueryClient } from '@tanstack/react-query'
+import type { Query, QueryClient } from '@tanstack/react-query'
 
-// Feature-owned user-private query roots cleared at auth lifecycle boundaries.
-// Auth keys keep their existing cleanup paths; register shared roots here.
-const userPrivateQueryKeys = [accountKeys.all] as const
+export const PRIVATE_QUERY_META = {
+  authScope: 'private',
+} as const
 
-export function clearUserPrivateQueries(queryClient: QueryClient) {
-  for (const queryKey of userPrivateQueryKeys) {
-    queryClient.removeQueries({ queryKey })
-  }
+function isPrivateQuery(query: Query): boolean {
+  return query.meta?.authScope === PRIVATE_QUERY_META.authScope
+}
+
+export function clearUserPrivateQueries(
+  queryClient: QueryClient,
+): Promise<void> {
+  const cancellation = queryClient.cancelQueries({ predicate: isPrivateQuery })
+  queryClient.removeQueries({ predicate: isPrivateQuery })
+
+  return cancellation.then(() => undefined)
 }

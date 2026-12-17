@@ -30,11 +30,70 @@ import type {
   UserResponse,
 } from '#/integrations/api/generated/model'
 
-vi.mock('#/integrations/api/generated/user/user', () => ({
-  getCurrentUser: vi.fn(),
-  listCurrentUserSessions: vi.fn(),
-  deleteCurrentUserSession: vi.fn(),
-}))
+vi.mock('#/integrations/api/generated/user/user', async () => {
+  const { useMutation, useQuery } = await import('@tanstack/react-query')
+
+  const mockDeleteCurrentUserSession = vi.fn()
+  const mockGetCurrentUser = vi.fn()
+  const mockListCurrentUserSessions = vi.fn()
+
+  const getGetCurrentUserQueryKey = () => ['getCurrentUser'] as const
+  const getGetCurrentUserQueryOptions = (options?: { query?: object }) => ({
+    queryKey: getGetCurrentUserQueryKey(),
+    queryFn: () => mockGetCurrentUser(),
+    ...(options?.query as object),
+  })
+  const getGetCsrfTokenQueryKey = () => ['getCsrfToken'] as const
+  const getGetCsrfTokenQueryOptions = () => ({
+    queryKey: getGetCsrfTokenQueryKey(),
+    queryFn: () => Promise.resolve({ data: { csrfToken: 'test-token' } }),
+  })
+  const getListCurrentUserSessionsQueryKey = (params?: unknown) =>
+    ['current-user-sessions', params] as const
+  const getListCurrentUserSessionsQueryOptions = (
+    params?: unknown,
+    options?: { query?: object },
+  ) => ({
+    queryKey: getListCurrentUserSessionsQueryKey(params),
+    queryFn: ({ signal }: { signal: AbortSignal }) =>
+      mockListCurrentUserSessions(params, { signal }),
+    ...(options?.query as object),
+  })
+  const getDeleteCurrentUserSessionMutationKey = () =>
+    ['deleteCurrentUserSession'] as const
+
+  function useListCurrentUserSessions(
+    params?: unknown,
+    options?: { query?: object },
+  ) {
+    return useQuery(
+      getListCurrentUserSessionsQueryOptions(params, options) as never,
+    )
+  }
+
+  function useDeleteCurrentUserSession(options?: { mutation?: object }) {
+    return useMutation({
+      mutationFn: (variables: { sessionId: string }) =>
+        mockDeleteCurrentUserSession(variables.sessionId),
+      ...(options?.mutation as object),
+    })
+  }
+
+  return {
+    deleteCurrentUserSession: mockDeleteCurrentUserSession,
+    getCurrentUser: mockGetCurrentUser,
+    getDeleteCurrentUserSessionMutationKey,
+    getGetCsrfTokenQueryKey,
+    getGetCsrfTokenQueryOptions,
+    getGetCurrentUserQueryKey,
+    getGetCurrentUserQueryOptions,
+    getListCurrentUserSessionsQueryKey,
+    getListCurrentUserSessionsQueryOptions,
+    listCurrentUserSessions: mockListCurrentUserSessions,
+    useDeleteCurrentUserSession,
+    useListCurrentUserSessions,
+  }
+})
 
 vi.mock('sonner', () => ({
   toast: {

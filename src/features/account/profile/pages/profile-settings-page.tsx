@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query'
 import { Clock, MonitorSmartphone, UserRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Avatar, AvatarFallback, AvatarImage } from '#/components/ui/avatar'
@@ -12,7 +11,7 @@ import {
   formatRelativeSessionTime,
   useCurrentUserSessionsSummary,
 } from '#/features/account/sessions'
-import { currentUserQueryOptions } from '#/features/auth'
+import { useCurrentUser } from '#/features/auth'
 import { resolveStorageUrl } from '#/integrations/api/storage-url'
 import { useLocale } from '#/integrations/i18n/use-locale'
 import { ProfileBasicInfoCard } from '../components/profile-basic-info-card'
@@ -20,10 +19,7 @@ import { ProfileBasicInfoCard } from '../components/profile-basic-info-card'
 export function ProfileSettingsPage() {
   const { t } = useTranslation()
   const { locale } = useLocale()
-  const userQuery = useQuery({
-    ...currentUserQueryOptions,
-    staleTime: 30_000,
-  })
+  const userQuery = useCurrentUser()
   const sessionsUserId = userQuery.isSuccess
     ? (userQuery.data?.id ?? null)
     : null

@@ -1,5 +1,7 @@
 import { axiosInstance } from './axios-instance'
-import type { AxiosRequestConfig } from 'axios'
+import type { AxiosError, AxiosRequestConfig } from 'axios'
+
+export type ErrorType<T = unknown> = AxiosError<T>
 
 export const customInstance = async <T>(
   config: AxiosRequestConfig,
