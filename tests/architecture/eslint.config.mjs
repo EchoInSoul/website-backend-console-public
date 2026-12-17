@@ -3,7 +3,10 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { tanstackConfig } from '@tanstack/eslint-config'
-import { createArchitectureZones } from '../../eslint.architecture.js'
+import {
+  createArchitectureZones,
+  generatedImportPlugin,
+} from '../../eslint.architecture.js'
 
 const fixtureRoot = path.dirname(fileURLToPath(import.meta.url))
 const fixtureSourceRoot = path.join(fixtureRoot, 'fixtures')
@@ -28,7 +31,11 @@ export default [
         tsconfigRootDir: fixtureSourceRoot,
       },
     },
+    plugins: {
+      'console-architecture': generatedImportPlugin,
+    },
     rules: {
+      'console-architecture/no-generated-deep-imports': 'error',
       'import/no-restricted-paths': [
         'error',
         {

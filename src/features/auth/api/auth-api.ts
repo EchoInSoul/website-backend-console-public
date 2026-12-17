@@ -20,12 +20,13 @@ import {
   finishLogout,
   markSessionEstablished,
 } from '#/integrations/auth/session-notice'
+import { ZodSchemas } from '#/integrations/api'
 import type {
   LoginAdminBody,
   LoginResponseData,
   RegisterUserBody,
   User,
-} from '#/integrations/api/generated/model'
+} from '#/integrations/api'
 
 export type AuthUser = User
 export type LoginResult = LoginResponseData
@@ -40,55 +41,20 @@ export class InvalidAuthUserResponseError extends Error {
   }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
-}
+function parseAuthUserResponse(body: unknown): AuthUser {
+  const parsed = ZodSchemas.UserResponse.safeParse(body)
 
-function isAuthUser(value: unknown): value is AuthUser {
-  if (!isRecord(value)) {
-    return false
+  if (!parsed.success) {
+    throw new InvalidAuthUserResponseError()
   }
 
-  if (
-    typeof value.id !== 'string' ||
-    typeof value.username !== 'string' ||
-    typeof value.email !== 'string' ||
-    typeof value.nickname !== 'string' ||
-    (value.role !== 'admin' && value.role !== 'user') ||
-    !['active', 'banned', 'disabled'].includes(
-      typeof value.status === 'string' ? value.status : '',
-    ) ||
-    typeof value.createdAt !== 'number' ||
-    !Number.isFinite(value.createdAt) ||
-    typeof value.updatedAt !== 'number' ||
-    !Number.isFinite(value.updatedAt)
-  ) {
-    return false
-  }
-
-  if (value.avatar !== null) {
-    if (
-      !isRecord(value.avatar) ||
-      typeof value.avatar.mediaId !== 'string' ||
-      typeof value.avatar.url !== 'string'
-    ) {
-      return false
-    }
-  }
-
-  return true
+  return parsed.data.data.user
 }
 
 export async function fetchCurrentUser(): Promise<AuthUser | null> {
   try {
     const response = await getCurrentUser()
-    const body: unknown = response
-    const user =
-      isRecord(body) && isRecord(body.data) ? body.data.user : undefined
-
-    if (!isAuthUser(user)) {
-      throw new InvalidAuthUserResponseError()
-    }
+    const user = parseAuthUserResponse(response)
 
     markSessionEstablished()
 

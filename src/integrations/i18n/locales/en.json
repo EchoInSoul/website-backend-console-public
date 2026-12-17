@@ -107,7 +107,8 @@
       "registrationDisabled": "Registration is currently disabled.",
       "rateLimited": "Too many requests. Please try again later.",
       "failed": "Registration failed. Please try again.",
-      "success": "Registration successful."
+      "success": "Registration successful.",
+      "emailTooLong": "Email must be at most 254 characters."
     }
   },
   "admin": {
@@ -393,7 +394,11 @@
         "newPasswordRequired": "Please enter a new password.",
         "newPasswordTooShort": "New password must be at least 8 characters.",
         "confirmPasswordRequired": "Please enter the new password again.",
-        "passwordMismatch": "The two passwords do not match."
+        "passwordMismatch": "The two passwords do not match.",
+        "currentPasswordTooLong": "Current password must be at most 24 bytes long.",
+        "newPasswordTooLong": "New password must be at most 24 bytes long.",
+        "newPasswordWhitespace": "New password must not contain whitespace.",
+        "newPasswordType": "New password may only contain uppercase letters, lowercase letters, digits and allowed special characters."
       },
       "demoNotice": "This is a UI demo; the save API is not connected yet."
     },

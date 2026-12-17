@@ -1,9 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { z } from 'zod'
 import { DialogFrame } from '#/components/shared/dialogs/dialog-frame'
 import { Button } from '#/components/ui/button'
 import {
@@ -21,7 +19,7 @@ import {
   getRequestErrorMessageKey,
   isNicknameValidationError,
 } from '../lib/profile-errors'
-import { createProfileNicknameSchema } from '../schemas/profile-schemas'
+import { createProfileNicknameResolver } from '../schemas/profile-schemas'
 
 type NicknameFormValues = { nickname: string }
 
@@ -42,12 +40,9 @@ export function EditNicknameDialog({
 }: EditNicknameDialogProps) {
   const { t } = useTranslation()
   const formId = useId()
-  const formSchema = useMemo(
-    () => z.object({ nickname: createProfileNicknameSchema(t) }),
-    [t],
-  )
+  const resolver = useMemo(() => createProfileNicknameResolver(t), [t])
   const form = useForm<NicknameFormValues>({
-    resolver: zodResolver(formSchema),
+    resolver,
     defaultValues: { nickname: '' },
   })
   const wasOpenRef = useRef(false)

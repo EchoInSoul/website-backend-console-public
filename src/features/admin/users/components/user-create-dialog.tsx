@@ -1,5 +1,4 @@
 import { useId, useMemo, useRef, useState } from 'react'
-import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -30,7 +29,7 @@ import {
   getUsersErrorMessageKey,
   getValidationErrorFieldKeys,
 } from '../lib/user-errors'
-import { createAdminUserSchema } from '../schemas/user-schemas'
+import { createAdminUserResolver } from '../schemas/user-schemas'
 import type { CreateAdminUserFormValues } from '../schemas/user-schemas'
 
 type UserCreateDialogProps = {
@@ -47,9 +46,9 @@ export function UserCreateDialog({
   const mutation = useCreateAdminUserMutation()
   const submittingRef = useRef(false)
   const [formError, setFormError] = useState<string | null>(null)
-  const formSchema = useMemo(() => createAdminUserSchema(t), [t])
+  const resolver = useMemo(() => createAdminUserResolver(t), [t])
   const form = useForm<CreateAdminUserFormValues>({
-    resolver: zodResolver(formSchema),
+    resolver,
     defaultValues: {
       email: '',
       nickname: '',

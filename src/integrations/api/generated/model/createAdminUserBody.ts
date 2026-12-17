@@ -7,9 +7,13 @@
 import type { CreateAdminUserBodyStatus } from './createAdminUserBodyStatus.ts';
 
 export type CreateAdminUserBody = {
-  /** @maxLength 254 */
+  /**
+     * Trimmed email address of at most 254 characters; the domain part is normalized to lowercase by the backend.
+     * @maxLength 254
+     */
   email: string;
   /**
+     * Trimmed nickname of 2-20 Unicode code points; letters, numbers, spaces and common name separators are allowed (character rules are enforced by the backend).
      * @minLength 2
      * @maxLength 20
      */
@@ -20,5 +24,6 @@ export type CreateAdminUserBody = {
      * @pattern ^[A-Za-z0-9!@#$%^&*()\-_=+[\]{};:,.?]+$
      */
   password: string;
+  /** Optional; backend defaults to active when omitted */
   status?: CreateAdminUserBodyStatus;
 };

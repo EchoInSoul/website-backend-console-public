@@ -1,34 +1,37 @@
 import { describe, expect, it } from 'vitest'
-import {
-  USER_NICKNAME_MAX_LENGTH,
-  USER_NICKNAME_MIN_LENGTH,
-  createUserNicknameSchema,
-} from './user-nickname'
+import { ZodSchemas, requireApiField } from '#/integrations/api'
+import { createApiNicknameSchema } from './user-nickname'
 
 const messages = {
   missing: 'missing nickname',
   invalid: 'invalid nickname',
 }
-const schema = createUserNicknameSchema(messages)
-
-function parse(value: unknown) {
-  return schema.safeParse(value)
-}
+const schema = createApiNicknameSchema(
+  requireApiField(ZodSchemas.UpdateCurrentUserBody.shape.nickname),
+  messages,
+)
 
 function issuesFor(value: unknown) {
-  const result = parse(value)
+  const result = schema.safeParse(value)
   return result.success ? [] : result.error.issues.map((issue) => issue.message)
 }
 
-describe('createUserNicknameSchema', () => {
-  it('trims valid nicknames and accepts the length boundaries', () => {
-    expect(parse('  张三  ')).toMatchObject({
+describe('createApiNicknameSchema', () => {
+  it('applies generated length constraints after trim and keeps format checks', () => {
+    expect(schema.safeParse('  张三  ')).toMatchObject({
       success: true,
       data: '张三',
     })
-    expect(parse('a'.repeat(USER_NICKNAME_MIN_LENGTH)).success).toBe(true)
-    expect(parse('a'.repeat(USER_NICKNAME_MAX_LENGTH)).success).toBe(true)
-    expect(parse('a'.repeat(USER_NICKNAME_MAX_LENGTH + 1)).success).toBe(false)
+    expect(schema.safeParse('a'.repeat(2)).success).toBe(true)
+    expect(schema.safeParse('a'.repeat(20)).success).toBe(true)
+    expect(schema.safeParse('a'.repeat(21)).success).toBe(false)
+    expect(schema.safeParse('').error?.issues[0]?.message).toBe(
+      messages.missing,
+    )
+    expect(schema.safeParse('a_b').error?.issues[0]?.message).toBe(
+      messages.invalid,
+    )
+    expect(schema.safeParse('  a  ').success).toBe(false)
   })
 
   it('reports the missing message for empty or whitespace-only input', () => {
@@ -50,13 +53,12 @@ describe('createUserNicknameSchema', () => {
       'A1',
       'e\u0301x',
     ]) {
-      expect(parse(value).success, JSON.stringify(value)).toBe(true)
+      expect(schema.safeParse(value).success, JSON.stringify(value)).toBe(true)
     }
   })
 
-  it('rejects invalid length, characters and leading/trailing separators', () => {
+  it('rejects invalid characters and leading/trailing separators', () => {
     for (const value of [
-      'a',
       'a_b',
       'Dev@Home',
       'hi😀',
@@ -66,9 +68,8 @@ describe('createUserNicknameSchema', () => {
       "'Neo",
       'a/b',
       'J.R.',
-      'a'.repeat(USER_NICKNAME_MAX_LENGTH + 1),
     ]) {
-      const result = parse(value)
+      const result = schema.safeParse(value)
       expect(result.success, JSON.stringify(value)).toBe(false)
       if (!result.success) {
         expect(

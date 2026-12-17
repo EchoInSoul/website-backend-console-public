@@ -1,5 +1,4 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -25,11 +24,11 @@ import {
 } from '../lib/user-errors'
 import {
   buildAdminUserProfilePatch,
-  createEditAdminUserSchema,
+  createEditAdminUserResolver,
   hasActualEmailChange,
 } from '../schemas/user-schemas'
 import type { EditAdminUserFormValues } from '../schemas/user-schemas'
-import type { User } from '#/integrations/api/generated/model'
+import type { User } from '#/integrations/api'
 
 type UserEditDialogProps = {
   readonly user: User | null
@@ -49,9 +48,9 @@ export function UserEditDialog({
   const wasOpenRef = useRef(false)
   const lastUserIdRef = useRef<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
-  const formSchema = useMemo(() => createEditAdminUserSchema(t), [t])
+  const resolver = useMemo(() => createEditAdminUserResolver(t), [t])
   const form = useForm<EditAdminUserFormValues>({
-    resolver: zodResolver(formSchema),
+    resolver,
     defaultValues: {
       nickname: '',
       email: '',

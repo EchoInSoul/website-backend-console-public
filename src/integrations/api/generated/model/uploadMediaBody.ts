@@ -6,7 +6,12 @@
  */
 import type { UploadMediaBodyAccess } from './uploadMediaBodyAccess.ts';
 
+/**
+ * Multipart media upload. Allowed extensions: jpg, jpeg, png, gif, webp, mp4, webm, mp3, wav, ogg, m4a, pdf. Declared MIME must match the extension and file bytes are validated. Size limits are configured per media type on the server.
+ */
 export type UploadMediaBody = {
+  /** Single media file; extension, declared MIME, content and size are validated by the server */
   file: Blob | File;
+  /** Optional; backend defaults to public when omitted */
   access?: UploadMediaBodyAccess;
 };

@@ -10,7 +10,7 @@ import {
 import { useLocale } from '#/integrations/i18n/use-locale'
 import { formatSessionTimestamp } from '../lib/format-session-timestamp'
 import type { ReactNode } from 'react'
-import type { Session } from '#/integrations/api/generated/model'
+import type { Session } from '#/integrations/api'
 
 type SessionDetailSheetProps = {
   readonly session: Session | null

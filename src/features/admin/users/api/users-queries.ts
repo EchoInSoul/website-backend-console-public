@@ -3,13 +3,14 @@ import {
   getAdminUser,
   listAdminUsers,
 } from '#/integrations/api/generated/admin/admin'
+import { ZodSchemas } from '#/integrations/api'
 import type {
   ListAdminUsersParams,
   User,
   UserListResponseData,
-} from '#/integrations/api/generated/model'
+} from '#/integrations/api'
 
-export const USERS_PAGE_SIZE = 20
+export const USERS_PAGE_SIZE = ZodSchemas.listAdminUsersQueryPageSizeDefault
 
 export type UsersListStatus = NonNullable<ListAdminUsersParams['status']>
 
@@ -20,7 +21,7 @@ export interface UsersListSearch {
 }
 
 export const DEFAULT_USERS_SEARCH: UsersListSearch = {
-  page: 1,
+  page: ZodSchemas.listAdminUsersQueryPageDefault,
 }
 
 export function normalizeUsersListSearch(
@@ -29,7 +30,10 @@ export function normalizeUsersListSearch(
   const trimmedSearch = search.search?.trim()
 
   return {
-    page: Number.isInteger(search.page) && search.page > 0 ? search.page : 1,
+    page:
+      Number.isInteger(search.page) && search.page > 0
+        ? search.page
+        : DEFAULT_USERS_SEARCH.page,
     ...(trimmedSearch ? { search: trimmedSearch } : {}),
     ...(search.status ? { status: search.status } : {}),
   }

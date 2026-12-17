@@ -25,25 +25,17 @@ export type ListMediaParams = {
   /**
    * @minimum 0
    * @maximum 8639999999999
-   * @nullable
    */
-  createdFrom?: number | null;
+  createdFrom?: number;
   /**
    * @minimum 0
    * @maximum 8639999999999
-   * @nullable
    */
-  createdTo?: number | null;
-  /**
-   * @minimum 0
-   * @nullable
-   */
-  minSize?: number | null;
-  /**
-   * @minimum 0
-   * @nullable
-   */
-  maxSize?: number | null;
+  createdTo?: number;
+  /** @minimum 0 */
+  minSize?: number;
+  /** @minimum 0 */
+  maxSize?: number;
   sortBy?: ListMediaSortBy;
   sortOrder?: ListMediaSortOrder;
 };

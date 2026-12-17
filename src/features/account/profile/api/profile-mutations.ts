@@ -5,7 +5,7 @@ import {
   updateCurrentUserProfile,
   uploadCurrentUserAvatar,
 } from './profile-api'
-import type { User } from '#/integrations/api/generated/model'
+import type { User } from '#/integrations/api'
 
 function useSetCurrentUser() {
   const queryClient = useQueryClient()

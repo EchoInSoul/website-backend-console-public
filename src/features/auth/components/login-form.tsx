@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from '@tanstack/react-router'
-import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
 import { Button } from '#/components/ui/button'
 import {
@@ -18,7 +17,7 @@ import { normalizeApiError } from '#/integrations/api/api-error'
 import { cn } from '#/lib/utils'
 import { usePublicApiUnavailable } from '#/integrations/auth/public-api-status'
 import { useLoginMutation } from '../api/auth-mutations'
-import { createLoginFormSchema } from '../schemas/login-schema'
+import { createLoginFormResolver } from '../schemas/login-schema'
 import { waitMinimumSubmitFeedback } from '../utils/submit-feedback'
 import type { FieldErrors } from 'react-hook-form'
 import type { LoginFormValues } from '../schemas/login-schema'
@@ -52,10 +51,10 @@ export function LoginForm({ className }: LoginFormProps) {
   const loginMutation = useLoginMutation()
   const apiUnavailable = usePublicApiUnavailable()
   const [pending, setPending] = useState(false)
-  const formSchema = useMemo(() => createLoginFormSchema(t), [t])
+  const resolver = useMemo(() => createLoginFormResolver(t), [t])
 
   const form = useForm<LoginFormValues>({
-    resolver: zodResolver(formSchema),
+    resolver,
     defaultValues: {
       email: '',
       password: '',

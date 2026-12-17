@@ -8,6 +8,7 @@ const eslintBin = path.join(root, 'node_modules/eslint/bin/eslint.js')
 const configPath = path.join(root, 'tests/architecture/eslint.config.mjs')
 const fixturesRoot = path.join(root, 'tests/architecture/fixtures')
 const ruleId = 'import/no-restricted-paths'
+const generatedImportRuleId = 'console-architecture/no-generated-deep-imports'
 // Each case launches a separate ESLint process; keep the larger timeout local.
 const ARCHITECTURE_GUARD_TEST_TIMEOUT_MS = 15_000
 
@@ -47,7 +48,11 @@ function lintFixtures(files: string[]) {
   return JSON.parse(output) as LintResult[]
 }
 
-function architectureErrors(results: LintResult[], file: string) {
+function architectureErrors(
+  results: LintResult[],
+  file: string,
+  targetRuleId = ruleId,
+) {
   const result = results.find(
     (item) =>
       path.relative(fixturesRoot, item.filePath).split(path.sep).join('/') ===
@@ -58,7 +63,7 @@ function architectureErrors(results: LintResult[], file: string) {
     throw new Error(`Missing lint result for ${file}`)
   }
 
-  return result.messages.filter((message) => message.ruleId === ruleId)
+  return result.messages.filter((message) => message.ruleId === targetRuleId)
 }
 
 describe('architecture guard', () => {
@@ -95,6 +100,49 @@ describe('architecture guard', () => {
         'src/features/auth/components/login-form.ts',
       ]) {
         expect(architectureErrors(results, file), file).toHaveLength(0)
+      }
+    },
+    ARCHITECTURE_GUARD_TEST_TIMEOUT_MS,
+  )
+
+  it(
+    'allows generated API imports only through the public entry or Feature api adapters',
+    () => {
+      const allowed = [
+        'src/features/auth/api/generated-client.ts',
+        'src/features/auth/api/public-api-types.ts',
+        'src/features/auth/components/allowed-public-api.ts',
+        'src/routes/allowed-public-api.ts',
+      ]
+      const results = lintFixtures(allowed)
+
+      for (const file of allowed) {
+        expect(
+          architectureErrors(results, file, generatedImportRuleId),
+          file,
+        ).toHaveLength(0)
+      }
+    },
+    ARCHITECTURE_GUARD_TEST_TIMEOUT_MS,
+  )
+
+  it(
+    'rejects generated API deep imports from non-api Feature code, routes and generated-zod',
+    () => {
+      const cases = [
+        'src/features/auth/components/forbidden-generated.ts',
+        'src/features/auth/schemas/forbidden-generated-zod.ts',
+        'src/features/auth/lib/forbidden-generated-relative.ts',
+        'src/features/auth/api/forbidden-generated-zod.ts',
+        'src/routes/forbidden-generated.ts',
+      ]
+      const results = lintFixtures(cases)
+
+      for (const file of cases) {
+        expect(
+          architectureErrors(results, file, generatedImportRuleId).length,
+          `${file} should violate ${generatedImportRuleId}`,
+        ).toBeGreaterThan(0)
       }
     },
     ARCHITECTURE_GUARD_TEST_TIMEOUT_MS,

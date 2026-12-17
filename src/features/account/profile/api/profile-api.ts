@@ -3,10 +3,7 @@ import {
   updateCurrentUser,
   uploadCurrentUserAvatar as uploadCurrentUserAvatarRequest,
 } from '#/integrations/api/generated/user/user'
-import type {
-  UpdateCurrentUserBody,
-  User,
-} from '#/integrations/api/generated/model'
+import type { UpdateCurrentUserBody, User } from '#/integrations/api'
 
 export async function updateCurrentUserProfile(
   input: UpdateCurrentUserBody,

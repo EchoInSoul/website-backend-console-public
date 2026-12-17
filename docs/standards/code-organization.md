@@ -36,10 +36,13 @@
 
 ## 3. 类型与 Schema
 
-- API DTO 由 OpenAPI / Orval 生成并维护。
+- API Request / Response / Parameter / Enum 类型与基础 Zod Schema 由 OpenAPI 经 Orval 生成并维护；生成目录 `src/integrations/api/generated` 与 `src/integrations/api/generated-zod` 禁止手改。
+- Feature 与 Route 通过 `#/integrations/api` 公共入口获取生成类型、枚举和 Zod Schema；除 Feature `api/` 适配层和测试外，生产代码不得深层导入生成目录。
 - 业务领域类型放在对应 Feature 的 `types/`；若仅局部使用，直接就近定义。
-- 表单输入校验 Schema 放在对应 Feature 的 `schemas/`；只在单个组件使用时允许就近定义。
-- 领域模型与表单值、API DTO、UI View Model 不应混为同一个类型。
+- 表单输入校验 Schema 放在对应 Feature 的 `schemas/`，并必须以生成的 API Schema 为基础派生（`pick` / `omit` / `extend` / 组合 / `refine`），不得重写 API 基础字段约束；API 字段可选但表单必填时使用 `requireApiField`，`minProperties` Patch 语义使用 `requireAtLeastOneApiField`。
+- 跨 Feature 共享且 OpenAPI 无法直接表达的业务规则放在 `src/lib/validation`；登录与注册密码策略分离，昵称共享规则只补充 trim / pattern 等未在 OpenAPI 表达的语义。
+- 表单错误文案通过 `src/lib/validation/form-schema.ts` 的映射型 resolver 呈现，不在 Feature 重复字段 Schema。
+- 领域模型与表单值、API DTO、UI View Model 不应混为同一个类型；表单提交前显式构造 API DTO，不把 Form Values 整体传入 Mutation。
 - 需要在不同模型之间转换时，通过显式 mapper / adapter 完成，不要在页面中散落转换逻辑。
 - 不要为每个类型单独创建一个文件，文件边界应服务于职责和维护性。
 
@@ -48,9 +51,11 @@
 ### 4.1 API 调用
 
 - Axios 实例只在 `integrations/api/` 维护。
-- Orval 生成代码禁止手动编辑。
+- Orval 生成代码禁止手动编辑；`generated`（Axios + TS Models）与 `generated-zod`（API Zod Schemas）由双配置从同一份 OpenAPI 生成，并由 `pnpm api:check` 逐文件比对。
 - Feature 不得自行创建 Axios 实例或直接在组件中拼接请求 URL。
-- 业务 API 适配可放在对应 Feature 的 `api/`，但不得重复实现生成器已经提供的纯传输能力。
+- 业务 API 适配可放在对应 Feature 的 `api/`，可调用生成请求函数并导入所需 DTO 类型；需要 Schema 时从 `#/integrations/api` 获取，不得深层导入 `generated-zod`。
+- Feature 的 components / pages / schemas / lib / hooks / utils 以及 `src/routes` 不得深层导入生成目录；只通过 `#/integrations/api` 使用类型、枚举与 Schema。
+- 不得重复实现生成器已经提供的纯传输能力，也不得在 Feature 中复制 API DTO 结构。
 
 ### 4.2 Query Options 与 Hooks
 
@@ -135,13 +140,14 @@
 
 代码提交前至少应按仓库现有脚本运行适用检查：
 
-- TypeScript 类型检查。
-- ESLint / 项目 Lint。
-- 单元与组件测试。
+- TypeScript 类型检查（包含生成 Zod 与 Orval Model 的类型兼容断言）。
+- ESLint / 项目 Lint（包含 Architecture Guard 生成目录深层导入边界）。
+- 单元与组件测试（包含生成 Schema 运行时契约测试与 Feature 表单映射测试）。
+- API 生成一致性检查：`pnpm api:check` 同时校验 Axios / TypeScript 与 Zod 两套生成产物。
 - Production Build。
 - 路由生成与生成文件一致性检查（如果项目工具链提供）。
 
-具体命令必须以当前 `package.json` 脚本为准，不得在规范中虚构脚本名称。若当前仓库缺少某项门禁，应在独立实施任务中补齐，不能假设其已经存在。
+具体命令必须以当前 `package.json` 脚本为准，不得在规范中虚构脚本名称。当前统一入口为 `pnpm check`（format、lint、typecheck、test、api:check）和 `pnpm check:full`（再执行 build）；若当前仓库缺少某项门禁，应在独立实施任务中补齐，不能假设其已经存在。
 
 ## 11. 代码评审清单
 

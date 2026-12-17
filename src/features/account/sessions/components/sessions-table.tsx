@@ -42,7 +42,7 @@ import type {
   Session,
   SessionDeviceType,
   SessionListResponseData,
-} from '#/integrations/api/generated/model'
+} from '#/integrations/api'
 
 type SessionsTableProps = {
   readonly userId: string

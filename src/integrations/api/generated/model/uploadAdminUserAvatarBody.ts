@@ -6,5 +6,6 @@
  */
 
 export type UploadAdminUserAvatarBody = {
+  /** Single image file; maximum 2 MiB (2 * 1024 * 1024 bytes); JPEG, PNG, GIF or WebP and file content are validated by the server */
   file: Blob | File;
 };

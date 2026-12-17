@@ -13,8 +13,22 @@ import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const expectedDir = path.join(root, 'src/integrations/api/generated')
 const orvalBin = path.join(root, 'node_modules/orval/dist/bin/orval.mjs')
+
+const targets = [
+  {
+    label: 'API client and models',
+    expectedDir: path.join(root, 'src/integrations/api/generated'),
+    config: './orval.config.ts',
+    tempName: 'generated',
+  },
+  {
+    label: 'API Zod schemas',
+    expectedDir: path.join(root, 'src/integrations/api/generated-zod'),
+    config: './orval.zod.config.ts',
+    tempName: 'generated-zod',
+  },
+]
 
 function normalizeGenerated(content) {
   // Orval derives the mutator import path from the output directory. A temporary
@@ -56,11 +70,38 @@ function collectFiles(dir) {
   return files
 }
 
-if (!existsSync(expectedDir)) {
-  console.error(
-    `Missing generated directory: ${path.relative(root, expectedDir)}`,
-  )
-  process.exit(1)
+function compareDirectory(label, expectedDir, actualDir) {
+  const expected = collectFiles(expectedDir)
+  const actual = collectFiles(actualDir)
+  const problems = []
+
+  for (const [relative, hash] of expected) {
+    if (!actual.has(relative)) {
+      problems.push(`missing: ${relative}`)
+    } else if (actual.get(relative) !== hash) {
+      problems.push(`changed: ${relative}`)
+    }
+  }
+
+  for (const relative of actual.keys()) {
+    if (!expected.has(relative)) {
+      problems.push(`unexpected: ${relative}`)
+    }
+  }
+
+  if (problems.length > 0) {
+    console.error(`${label} is out of date. Run "pnpm api:generate".`)
+    for (const problem of problems.slice(0, 20)) {
+      console.error(`- ${problem}`)
+    }
+    if (problems.length > 20) {
+      console.error(`... and ${problems.length - 20} more`)
+    }
+    return false
+  }
+
+  console.log(`${label} is up to date (${expected.size} files).`)
+  return true
 }
 
 if (!existsSync(orvalBin)) {
@@ -68,54 +109,47 @@ if (!existsSync(orvalBin)) {
   process.exit(1)
 }
 
+for (const target of targets) {
+  if (!existsSync(target.expectedDir)) {
+    console.error(
+      `Missing generated directory: ${path.relative(root, target.expectedDir)}`,
+    )
+    process.exit(1)
+  }
+}
+
 const tempRoot = mkdtempSync(path.join(tmpdir(), 'console-api-check-'))
-const actualDir = path.join(tempRoot, 'generated')
 let exitCode = 0
 
 try {
-  const result = spawnSync(
-    process.execPath,
-    [orvalBin, '--config', './orval.config.ts'],
-    {
-      cwd: root,
-      env: { ...process.env, ORVAL_OUTPUT_DIR: actualDir },
-      stdio: 'inherit',
-    },
-  )
+  for (const target of targets) {
+    const actualDir = path.join(tempRoot, target.tempName)
+    const env = {
+      ...process.env,
+      ORVAL_OUTPUT_DIR: path.join(tempRoot, 'generated'),
+      ORVAL_ZOD_OUTPUT_DIR: path.join(tempRoot, 'generated-zod'),
+      [target.tempName === 'generated'
+        ? 'ORVAL_OUTPUT_DIR'
+        : 'ORVAL_ZOD_OUTPUT_DIR']: actualDir,
+    }
+    const result = spawnSync(
+      process.execPath,
+      [orvalBin, '--config', target.config],
+      {
+        cwd: root,
+        env,
+        stdio: 'inherit',
+      },
+    )
 
-  if (result.status !== 0) {
-    console.error('Orval generation failed.')
-    exitCode = result.status ?? 1
-  } else {
-    const expected = collectFiles(expectedDir)
-    const actual = collectFiles(actualDir)
-    const problems = []
-
-    for (const [relative, hash] of expected) {
-      if (!actual.has(relative)) {
-        problems.push(`missing: ${relative}`)
-      } else if (actual.get(relative) !== hash) {
-        problems.push(`changed: ${relative}`)
-      }
+    if (result.status !== 0) {
+      console.error(`${target.label} generation failed.`)
+      exitCode = result.status ?? 1
+      continue
     }
 
-    for (const relative of actual.keys()) {
-      if (!expected.has(relative)) {
-        problems.push(`unexpected: ${relative}`)
-      }
-    }
-
-    if (problems.length > 0) {
-      console.error('API client is out of date. Run "pnpm api:generate".')
-      for (const problem of problems.slice(0, 20)) {
-        console.error(`- ${problem}`)
-      }
-      if (problems.length > 20) {
-        console.error(`... and ${problems.length - 20} more`)
-      }
+    if (!compareDirectory(target.label, target.expectedDir, actualDir)) {
       exitCode = 1
-    } else {
-      console.log(`API client is up to date (${expected.size} files).`)
     }
   }
 } finally {

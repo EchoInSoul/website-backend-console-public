@@ -1,12 +1,26 @@
 import { describe, expect, it } from 'vitest'
-import { createRegisterFormSchema } from './register-schema'
+import { validateZodForm } from '#/lib/validation/form-schema'
+import {
+  createRegisterFormMessageMapper,
+  createRegisterFormSchema,
+} from './register-schema'
 import type { TFunction } from 'i18next'
 
 const t = ((key: string) => key) as unknown as TFunction
 const schema = createRegisterFormSchema(t)
+const messageMapper = createRegisterFormMessageMapper(t)
+
+function parseValues(values: {
+  nickname: string
+  email: string
+  password: string
+  confirmPassword: string
+}) {
+  return validateZodForm(schema, values, messageMapper)
+}
 
 function parsePassword(password: string) {
-  return schema.safeParse({
+  return parseValues({
     nickname: 'Neo',
     email: 'neo@example.com',
     password,
@@ -77,7 +91,7 @@ describe('register form schema password rules', () => {
 })
 
 function parseNickname(nickname: string) {
-  return schema.safeParse({
+  return parseValues({
     nickname,
     email: 'neo@example.com',
     password: VALID_PASSWORD,
@@ -110,6 +124,71 @@ describe('register form schema nickname rules', () => {
           (issue) => issue.message === 'auth.register.invalidNickname',
         ),
       ).toBe(true)
+    }
+  })
+
+  it('validates email UX format and password confirmation', () => {
+    const badEmail = parseValues({
+      nickname: 'Neo',
+      email: 'not-an-email',
+      password: VALID_PASSWORD,
+      confirmPassword: VALID_PASSWORD,
+    })
+    expect(badEmail.success).toBe(false)
+    if (!badEmail.success) {
+      expect(badEmail.error.issues.map((issue) => issue.message)).toContain(
+        'auth.register.invalidEmail',
+      )
+    }
+
+    const missingEmail = parseValues({
+      nickname: 'Neo',
+      email: '',
+      password: VALID_PASSWORD,
+      confirmPassword: VALID_PASSWORD,
+    })
+    expect(missingEmail.success).toBe(false)
+    if (!missingEmail.success) {
+      expect(missingEmail.error.issues.map((issue) => issue.message)).toContain(
+        'auth.register.missingEmail',
+      )
+    }
+
+    const tooLongEmail = parseValues({
+      nickname: 'Neo',
+      email: `${'a'.repeat(250)}@b.co`,
+      password: VALID_PASSWORD,
+      confirmPassword: VALID_PASSWORD,
+    })
+    expect(tooLongEmail.success).toBe(false)
+    if (!tooLongEmail.success) {
+      expect(tooLongEmail.error.issues.map((issue) => issue.message)).toContain(
+        'auth.register.emailTooLong',
+      )
+    }
+
+    for (const nickname of ['a', 'a'.repeat(21)]) {
+      const invalidNickname = parseNickname(nickname)
+      expect(invalidNickname.success, nickname).toBe(false)
+      if (!invalidNickname.success) {
+        expect(
+          invalidNickname.error.issues.map((issue) => issue.message),
+          nickname,
+        ).toContain('auth.register.invalidNickname')
+      }
+    }
+
+    const mismatch = parseValues({
+      nickname: 'Neo',
+      email: 'neo@example.com',
+      password: VALID_PASSWORD,
+      confirmPassword: 'Different1!',
+    })
+    expect(mismatch.success).toBe(false)
+    if (!mismatch.success) {
+      expect(mismatch.error.issues.map((issue) => issue.message)).toContain(
+        'auth.register.passwordMismatch',
+      )
     }
   })
 })

@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from '@tanstack/react-router'
-import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
 import { Button } from '#/components/ui/button'
 import {
@@ -18,7 +17,7 @@ import { normalizeApiError } from '#/integrations/api/api-error'
 import { cn } from '#/lib/utils'
 import { usePublicApiUnavailable } from '#/integrations/auth/public-api-status'
 import { useRegisterMutation } from '../api/auth-mutations'
-import { createRegisterFormSchema } from '../schemas/register-schema'
+import { createRegisterFormResolver } from '../schemas/register-schema'
 import { waitMinimumSubmitFeedback } from '../utils/submit-feedback'
 import type { FieldErrors } from 'react-hook-form'
 import type { RegisterFormValues } from '../schemas/register-schema'
@@ -53,10 +52,10 @@ export function RegisterForm({ className }: RegisterFormProps) {
   const registerMutation = useRegisterMutation()
   const apiUnavailable = usePublicApiUnavailable()
   const [pending, setPending] = useState(false)
-  const formSchema = useMemo(() => createRegisterFormSchema(t), [t])
+  const resolver = useMemo(() => createRegisterFormResolver(t), [t])
 
   const form = useForm<RegisterFormValues>({
-    resolver: zodResolver(formSchema),
+    resolver,
     defaultValues: {
       nickname: '',
       email: '',

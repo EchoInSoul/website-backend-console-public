@@ -39,26 +39,28 @@
 
 ### 3.2 阶段计划与记录
 
-| 文档                                                                                                           | 说明                                                           |
-| -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| [Stage 5 实施计划](plans/stage-5-code-standards-and-local-quality.md)                                          | 代码规范与本地质量体系的任务、边界、调整意见与验收标准。       |
-| [Stage 3 实施计划](plans/stage-3-openapi-and-api-integration-plan.md)                                          | OpenAPI 契约审查与 API 集成任务、门禁与验收标准。              |
-| [Stage 3 实施记录](plans/stage-3-implementation-record.md)                                                     | 快照基线、文档拆分、契约确认状态与验证记录。                   |
-| [CSRF Interceptor Hardening 计划](plans/csrf-interceptor-hardening-plan.md)                                    | CSRF 401 语义、目标限制、请求体重放与 Session generation       |
-| [Console Sidebar 防误选与防原生拖拽计划](plans/console-sidebar-selection-and-drag-prevention-plan.md)          | 后台侧边栏 Select None、原生拖拽控制、测试与验收范围。         |
-| [Auth Data Layer Hardening 计划](plans/auth-data-layer-hardening-plan.md)                                      | Token 单一数据源、Session 状态、认证失效与登出语义             |
-| [Auth 服务可用性与访问控制计划](plans/auth-service-availability-and-access-control-plan.md)                    | 健康检查、公开页横幅、受保护路由重定向与登录状态验证           |
-| [Console 管理员登录准入与全局访问控制计划](plans/console-admin-login-access-control-plan.md)                   | 后台专用管理员登录、根路由准入、运行期角色撤销及注册回归边界。 |
-| [Console 管理员用户管理真实业务接入计划](plans/admin-users-real-logic-integration-plan.md)                     | 用户列表、详情 Sheet、创建、资料编辑、密码重置与状态管理接入。 |
-| [TanStack Table 统一表格与用户管理迁移计划](plans/tanstack-data-table-unification-and-users-migration-plan.md) | `TanStackDataTable`（V9）设计、用户/会话表格迁移与服务端排序。 |
-| [旧 DataTable children API 收敛与移除计划](plans/legacy-data-table-removal-plan.md)                            | 移除旧 children 组合 API，保留共享表格 UI 组件。               |
-| [Console 通用表单 UI 组件计划](plans/console-form-ui-components-plan.md)                                       | Field 与基础控件的设计范围、实施阶段、Form 兼容性及验收边界。  |
-| [Console 未保存更改与悬浮保存栏计划](plans/console-unsaved-changes-and-floating-save-bar-plan.md)              | 已作废（2026-12-15）：相关实现已移除，仅保留作历史记录。       |
-| [Zustand 跨页面客户端状态管理计划](plans/zustand-client-state-management-plan.md)                              | 主题、Locale 与 Session 通知状态迁移到 Zustand；边界与验收。   |
-| [Stage 2 实施计划](plans/stage-2-routing-and-project-standards.md)                                             | 文件路由与项目架构规范化的任务、边界、验收标准与交付物。       |
-| [Stage 2 实施记录](plans/stage-2-implementation-record.md)                                                     | 基线检查、执行结果、验证记录与未解决问题。                     |
-| [Stage 1 实施计划](plans/Stage-1-Engineering-Foundation-Standardization-Implementation-Plan.md)                | 工程基础规范化阶段计划。                                       |
-| [Stage 1 实施记录](plans/Stage-1-Implementation-Record.md)                                                     | Stage 1 执行、验证与验收记录。                                 |
+| 文档                                                                                                           | 说明                                                                                         |
+| -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| [Stage 5 实施计划](plans/stage-5-code-standards-and-local-quality.md)                                          | 代码规范与本地质量体系的任务、边界、调整意见与验收标准。                                     |
+| [Stage 3 实施计划](plans/stage-3-openapi-and-api-integration-plan.md)                                          | OpenAPI 契约审查与 API 集成任务、门禁与验收标准。                                            |
+| [Stage 3 实施记录](plans/stage-3-implementation-record.md)                                                     | 快照基线、文档拆分、契约确认状态与验证记录。                                                 |
+| [CSRF Interceptor Hardening 计划](plans/csrf-interceptor-hardening-plan.md)                                    | CSRF 401 语义、目标限制、请求体重放与 Session generation                                     |
+| [Console Sidebar 防误选与防原生拖拽计划](plans/console-sidebar-selection-and-drag-prevention-plan.md)          | 后台侧边栏 Select None、原生拖拽控制、测试与验收范围。                                       |
+| [Auth Data Layer Hardening 计划](plans/auth-data-layer-hardening-plan.md)                                      | Token 单一数据源、Session 状态、认证失效与登出语义                                           |
+| [Auth 服务可用性与访问控制计划](plans/auth-service-availability-and-access-control-plan.md)                    | 健康检查、公开页横幅、受保护路由重定向与登录状态验证                                         |
+| [Console 管理员登录准入与全局访问控制计划](plans/console-admin-login-access-control-plan.md)                   | 后台专用管理员登录、根路由准入、运行期角色撤销及注册回归边界。                               |
+| [Console 管理员用户管理真实业务接入计划](plans/admin-users-real-logic-integration-plan.md)                     | 用户列表、详情 Sheet、创建、资料编辑、密码重置与状态管理接入。                               |
+| [TanStack Table 统一表格与用户管理迁移计划](plans/tanstack-data-table-unification-and-users-migration-plan.md) | `TanStackDataTable`（V9）设计、用户/会话表格迁移与服务端排序。                               |
+| [旧 DataTable children API 收敛与移除计划](plans/legacy-data-table-removal-plan.md)                            | 移除旧 children 组合 API，保留共享表格 UI 组件。                                             |
+| [Console 通用表单 UI 组件计划](plans/console-form-ui-components-plan.md)                                       | Field 与基础控件的设计范围、实施阶段、Form 兼容性及验收边界。                                |
+| [Console 未保存更改与悬浮保存栏计划](plans/console-unsaved-changes-and-floating-save-bar-plan.md)              | 已作废（2026-12-15）：相关实现已移除，仅保留作历史记录。                                     |
+| [Zustand 跨页面客户端状态管理计划](plans/zustand-client-state-management-plan.md)                              | 主题、Locale 与 Session 通知状态迁移到 Zustand；边界与验收。                                 |
+| [全局 API Schema 与数据契约统一计划](plans/global-api-schema-and-data-contract-unification-plan.md)            | OpenAPI 双产物（Axios/TS + Zod）、公共契约入口、共享校验与 Feature 迁移、契约门禁。          |
+| [API 契约与运行时校验一致性统一计划](plans/api-contract-runtime-alignment-plan.md)                             | Backend OpenAPI 与运行时字段对齐、Console 字段组合收口、不可表达规则例外与契约测试；已实施。 |
+| [Stage 2 实施计划](plans/stage-2-routing-and-project-standards.md)                                             | 文件路由与项目架构规范化的任务、边界、验收标准与交付物。                                     |
+| [Stage 2 实施记录](plans/stage-2-implementation-record.md)                                                     | 基线检查、执行结果、验证记录与未解决问题。                                                   |
+| [Stage 1 实施计划](plans/Stage-1-Engineering-Foundation-Standardization-Implementation-Plan.md)                | 工程基础规范化阶段计划。                                                                     |
+| [Stage 1 实施记录](plans/Stage-1-Implementation-Record.md)                                                     | Stage 1 执行、验证与验收记录。                                                               |
 
 ### 3.3 报告
 
@@ -125,6 +127,8 @@ Stage 5.5.3 Architecture Guard 已实施：`import/no-restricted-paths` 已接�
 
 ## 7. 修订记录
 
+- API 契约与运行时校验一致性统一（2026-12-17）：按 D-001 至 D-005 完成实施——Backend OpenAPI 补齐注册/登录/昵称/邮箱约束与媒体查询参数非 nullable 修复，新增头像专用 2 MiB 服务端上限，批量 `ids` 补 `uniqueItems: true`；Console 同步快照（SHA-256 `b806394e…ee359`）并重新生成客户端，Register Schema 删除整字段覆盖、共享校验删除 `createUserNicknameSchema` fallback，补齐基础约束/2 MiB 边界/openapi 契约测试；更新契约规范、架构与领域映射文档。Backend 全套检查与测试通过，Console `pnpm check`（86 个测试文件 / 606 个测试）与 `pnpm check:full` 通过。详见 [实施计划](plans/api-contract-runtime-alignment-plan.md)。
+- 全局 API Schema 与数据契约统一（2026-12-16）：Orval 双产物新增 `generated-zod`（Zod 4、single、reusable schemas、strict），`api:generate` / `api:check` 覆盖两套目录；建立 `#/integrations/api` 公共契约入口与 `requireApiField` / `requireAtLeastOneApiField`；共享密码/昵称校验与 Feature Auth、Account、Admin Users Schema 迁移为基于生成 Schema 的组合校验，加入 RHF i18n 错误映射 resolver；Auth `isAuthUser` 改用生成 `UserResponse` Schema；Users/Sessions 路由参数改用生成枚举；新增类型一致性、运行时契约、生成隔离与 Architecture Guard fixtures 测试。详见 [计划](plans/global-api-schema-and-data-contract-unification-plan.md)。
 - Zustand 跨页面客户端状态管理实施（2026-12-17）：完成主题、Locale 与 Session 通知状态迁移到 Zustand；删除 Theme/Locale Context，保留 `useTheme` / `useLocale` / `useSessionExpiredNotice` 兼容契约与原有浏览器存储格式；同步更新状态管理、架构、Hooks、项目结构和测试规范；`pnpm typecheck`、`pnpm test`（85 个测试文件 / 604 个测试）、`pnpm api:check`、`pnpm build` 通过。详见 [实施计划](plans/zustand-client-state-management-plan.md)。
 - 管理员权限边界与 Session 管理接口同步（2026-12-16）：同步 Backend OpenAPI 快照（26 paths / 36 operations）；Console 移除角色修改入口/API、创建用户角色字段，管理员 Session 仅保留指定用户只读查看；会话批量撤销改为调用当前用户单条会话删除接口；管理员用户写操作入口仅对普通用户启用；同步更新 Orval 生成客户端、测试、文案与契约文档。
 - 头像业务与 Console API 同步（2026-12-16）：同步 Backend 头像专用接口（`POST/DELETE /api/v1/user/me/avatar`、`POST/DELETE /api/v1/admin/users/{id}/avatar`）与 OpenAPI 快照（31 paths / 42 operations）；Console 账户资料头像改为直接上传/删除，管理员用户详情增加目标用户头像更换/移除；同步更新 Orval 生成客户端、测试、错误文案与契约文档。

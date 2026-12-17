@@ -1,5 +1,4 @@
 import { useId, useMemo } from 'react'
-import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -14,7 +13,7 @@ import {
   FormMessage,
 } from '#/components/ui/form'
 import { Input } from '#/components/ui/input'
-import { createChangePasswordSchema } from '../schemas/account-security-schemas'
+import { createChangePasswordResolver } from '../schemas/account-security-schemas'
 import type { ChangePasswordFormValues } from '../schemas/account-security-schemas'
 
 type ChangePasswordDialogProps = {
@@ -28,9 +27,9 @@ export function ChangePasswordDialog({
 }: ChangePasswordDialogProps) {
   const { t } = useTranslation()
   const formId = useId()
-  const formSchema = useMemo(() => createChangePasswordSchema(t), [t])
+  const resolver = useMemo(() => createChangePasswordResolver(t), [t])
   const form = useForm<ChangePasswordFormValues>({
-    resolver: zodResolver(formSchema),
+    resolver,
     defaultValues: {
       currentPassword: '',
       newPassword: '',

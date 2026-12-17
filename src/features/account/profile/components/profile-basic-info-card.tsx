@@ -65,7 +65,7 @@ import {
 } from '../lib/profile-errors'
 import { EditNicknameDialog } from './edit-nickname-dialog'
 import type { ChangeEvent } from 'react'
-import type { User } from '#/integrations/api/generated/model'
+import type { User } from '#/integrations/api'
 
 const USERNAME_DISPLAY_LENGTH = 8
 

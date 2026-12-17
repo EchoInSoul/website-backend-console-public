@@ -20,7 +20,7 @@ import type {
   UpdateAdminUserProfileBody,
   UpdateAdminUserStatusBodyStatus,
   User,
-} from '#/integrations/api/generated/model'
+} from '#/integrations/api'
 
 function invalidateUsersLists(queryClient: QueryClient) {
   return queryClient.invalidateQueries({

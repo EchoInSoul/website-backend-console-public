@@ -2,7 +2,7 @@ import { useCallback } from 'react'
 import { createFileRoute, stripSearchParams } from '@tanstack/react-router'
 import { DEFAULT_USERS_SEARCH } from '#/features/admin/users'
 import { UsersPage } from '#/features/admin/users/pages'
-import { ListAdminUsersStatus } from '#/integrations/api/generated/model'
+import { ListAdminUsersStatus, ZodSchemas } from '#/integrations/api'
 import { parseSearchPage, useCanonicalSearch } from '#/routes/-search-params'
 import type { UsersListSearch, UsersListStatus } from '#/features/admin/users'
 
@@ -17,7 +17,7 @@ function parseUsersSearchValue(value: unknown): string | undefined {
 
   const trimmed = value.trim()
 
-  if (!trimmed || trimmed.length > 100) {
+  if (!trimmed || trimmed.length > ZodSchemas.listAdminUsersQuerySearchMax) {
     return undefined
   }
 

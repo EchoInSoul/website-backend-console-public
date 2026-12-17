@@ -1,5 +1,4 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -23,9 +22,9 @@ import {
   getUsersErrorMessageKey,
   getValidationErrorFieldKeys,
 } from '../lib/user-errors'
-import { createResetAdminUserPasswordSchema } from '../schemas/user-schemas'
+import { createResetAdminUserPasswordResolver } from '../schemas/user-schemas'
 import type { ResetAdminUserPasswordFormValues } from '../schemas/user-schemas'
-import type { User } from '#/integrations/api/generated/model'
+import type { User } from '#/integrations/api'
 
 type UserPasswordDialogProps = {
   readonly user: User | null
@@ -44,9 +43,9 @@ export function UserPasswordDialog({
   const submittingRef = useRef(false)
   const wasOpenRef = useRef(false)
   const [formError, setFormError] = useState<string | null>(null)
-  const formSchema = useMemo(() => createResetAdminUserPasswordSchema(t), [t])
+  const resolver = useMemo(() => createResetAdminUserPasswordResolver(t), [t])
   const form = useForm<ResetAdminUserPasswordFormValues>({
-    resolver: zodResolver(formSchema),
+    resolver,
     defaultValues: {
       newPassword: '',
       confirmPassword: '',

@@ -3,7 +3,10 @@
 import { readdirSync } from 'node:fs'
 import { tanstackConfig } from '@tanstack/eslint-config'
 import reactHooks from 'eslint-plugin-react-hooks'
-import { createArchitectureZones } from './eslint.architecture.js'
+import {
+  createArchitectureZones,
+  generatedImportPlugin,
+} from './eslint.architecture.js'
 
 const featureNames = readdirSync(new URL('./src/features', import.meta.url), {
   withFileTypes: true,
@@ -19,6 +22,7 @@ export default [
       'prettier.config.js',
       'src/routeTree.gen.ts',
       'src/integrations/api/generated',
+      'src/integrations/api/generated-zod',
       'tests/architecture',
       'dist',
       'coverage',
@@ -67,7 +71,11 @@ export default [
   },
   {
     files: ['src/**/*.{ts,tsx}'],
+    plugins: {
+      'console-architecture': generatedImportPlugin,
+    },
     rules: {
+      'console-architecture/no-generated-deep-imports': 'error',
       'import/no-restricted-paths': [
         'error',
         { zones: createArchitectureZones(featureNames) },
@@ -77,6 +85,7 @@ export default [
   {
     files: ['src/**/*.test.{ts,tsx}'],
     rules: {
+      'console-architecture/no-generated-deep-imports': 'off',
       'import/no-restricted-paths': 'off',
     },
   },

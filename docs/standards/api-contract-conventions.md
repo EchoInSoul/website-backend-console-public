@@ -163,10 +163,81 @@ CORS 不是仅靠 OpenAPI Security Scheme 就能完整表达的行为。后端�
 2. 执行 OpenAPI 结构校验。
 3. 检查 breaking changes（删除字段、收窄枚举、变更必填项、路径/方法变化、响应结构变化等）。
 4. 更新前端契约快照。
-5. 运行 Orval 生成。
+5. 运行 `pnpm api:generate` 同时生成 Axios / TypeScript 与 Zod 契约产物。
 6. 审查生成代码 diff。
 7. 修正受影响 Feature 和测试。
-8. 执行 TypeScript、Lint、Test、Build。
+8. 执行 `pnpm check`（含格式、Lint、类型、Vitest 与 `api:check`）及必要的 Build。
 9. 将契约变更与对应前端迁移放在可追踪的提交中。
 
 禁止手动改生成结果来“修复”契约变化。若后端契约有问题，应先修后端契约；若只需前端映射，应放在生成目录之外。
+
+## 13. Orval 双产物与公共契约入口
+
+Console 使用 Orval 8.53.0 从同一份 `openapi/backend.openapi.json` 生成两套受控产物，均纳入 Git，禁止手动修改：
+
+```text
+src/integrations/api/
+├── generated/        # Axios API 函数与 TypeScript Models（orval.config.ts）
+├── generated-zod/    # API Zod Schemas（orval.zod.config.ts）
+├── index.ts          # 公共契约入口
+└── schema-helpers.ts # API Schema 组合 helper
+```
+
+生成配置职责：
+
+- `orval.config.ts`：`axios-functions` + `tags-split` + 自定义 mutator，保持既有 API 函数行为与 `clean: true` 清理边界。
+- `orval.zod.config.ts`：`client: 'zod'`、`mode: 'single'`、Zod 4、`generateReusableSchemas`、`strict` 全位置启用。`strict` 让带 `additionalProperties: false` 的请求体与组件生成 `zod.strictObject`。
+- 两个配置使用独立目录，分别支持 `ORVAL_OUTPUT_DIR` / `ORVAL_ZOD_OUTPUT_DIR` 重定向；`pnpm api:check` 在系统临时目录分别重生成并逐文件比较，检查新增、缺失、变化与意外文件，不能互相清理工作区产物。
+- `src/integrations/api/index.ts` 是 Feature 与 Route 的公共契约入口，导出：
+  - 全部生成模型类型与运行时常量枚举（如 `User`、`Session`、`UserRole`、`UserStatus`、`ListAdminUsersStatus` 等）；
+  - `ZodSchemas` 命名空间中的生成 API Zod Schema；
+  - `requireApiField` / `requireAtLeastOneApiField` 组合 helper。
+
+导入边界（由 Architecture Guard 强制）：
+
+- Feature 的 `api/` 适配层可以直接调用 `generated/` 中的请求函数并导入所需 DTO 类型；需要生成的 Zod Schema 时必须从 `#/integrations/api` 获取，不得深层导入 `generated-zod`。
+- 除 Feature 的 `api/` 适配层和测试文件外，Feature 其余生产代码（`components`、`pages`、`schemas`、`lib`、`hooks`、`utils` 等）以及 `src/routes` 禁止深层导入 `integrations/api/generated` 或 `generated-zod`；统一从 `#/integrations/api` 导入类型、枚举和 Schema。
+- 测试中的 `vi.mock` 应 mock Feature API 适配层，不得用测试豁免掩盖生产代码越界。
+- `generated` 与 `generated-zod` 由 ESLint / Prettier 忽略，禁止格式化或手改；`api:check` 检查生成一致性。
+
+## 14. Feature 表单 Schema 与共享校验约定
+
+Feature 表单 Schema 必须以生成的 API Schema 为基础进行 `pick` / `omit` / `extend` / 组合 / `refine`：
+
+- 不重新声明生成 Schema 已覆盖的必填、可选、可空、枚举、`format`、长度、范围和正则约束。
+- API 可选字段用于必填表单字段时，使用 `requireApiField` 只移除外层 optional 包装，保留 nullable 与其他约束；表单默认值由 RHF `defaultValues` 提供，不修改生成的 API Schema。
+- `minProperties` 等 Orval Zod 未生成语义用 `requireAtLeastOneApiField` 或明确的 Patch helper 补足。
+- Form Values 与 API Request DTO 分离：提交前通过显式 mapper 构造只包含 API 允许字段的对象，`confirmPassword`、UI 临时字段不得透传。
+- Shared Validation（`src/lib/validation`）只维护跨 Feature 共用且 OpenAPI 无法直接表达的业务规则：
+  - Password：常量与 24 UTF-8 字节上限。`createExistingPasswordSchema` 用于登录（非空 + 字节上限，不套用新密码强度）；`createWritablePasswordSchema` 用于注册、改密、管理员创建与重置（在生成 Schema 上追加字节上限）。不得重写生成 Schema 已覆盖的 `minLength` / `pattern` / whitespace 规则。
+  - Nickname：OpenAPI 声明 `minLength` / `maxLength` 与描述，不声明 Unicode pattern（D-001）；`createApiNicknameSchema` 在生成 base 上组合 trim 与字符 pattern；Backend 保留服务端字符校验并保持 2-20 字符长度一致。
+  - `avatar-file.ts` 的头像 2 MiB 预检与 Backend 头像专用 `AVATAR_MAX_BYTES = 2 MiB` 服务端限制保持一致（D-002）；不代表普通媒体上传上限，普通媒体继续使用后端 `MEDIA_MAX_*` 配置。
+- i18n 错误呈现：使用 `src/lib/validation/form-schema.ts` 的 `validateZodForm` / `createZodFormResolver` 与每 Feature 的 `createFieldMessageMapper`。Zod 4.6.7 `safeParse()` 返回的普通 issue 不含 `input`，resolver 包装层必须在闭包中捕获本次原始 `values` 并按 `path` 取值映射 `issue.code` / `format`；已有自定义消息的跨字段 refine 保持原样。不得通过重写字段 Schema 来保留文案。
+- UTF-8 字节上限不能用 `string.length` 或 OpenAPI `maxLength` 替代。
+
+## 15. 已验证的生成器差异与契约待办
+
+当前已验证（Orval 8.53.0 / Zod 4.6.7）并纳入契约测试的差异：
+
+| 领域                                                    | 现状                                                                                                                                            | 处理                                                                                                                                                |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `UpdateAdminUserProfileBody` 的 `minProperties: 1`      | Orval Zod 未保留，生成对象接受 `{}`                                                                                                             | `requireAtLeastOneApiField` 恢复至少一个字段的运行时语义，contract test 断言                                                                        |
+| `strict.*: true`                                        | body / query / param / header / response 与 component schema 使用 `zod.strictObject`                                                            | 当前 Console 接受该行为以保留 `additionalProperties: false`，配置固定在 `orval.zod.config.ts`                                                       |
+| Query Parameter 默认值                                  | Zod output 类型包含 default 字段，输入类型可选                                                                                                  | TS 类型一致性测试使用 `z.input` 与 Orval Params 类型比较                                                                                            |
+| `binary` / multipart                                    | 生成 Zod 为 `z.instanceof(Blob)`，TypeScript Model 为 `Blob \| File`                                                                            | 浏览器文件预检保留在 Feature / Shared Validation，类型测试记录该例外                                                                                |
+| Register / 资料 / 管理员昵称与邮箱                      | OpenAPI 已声明 email `format` / `maxLength`、nickname `minLength` / `maxLength` 与 description；登录 email 仅声明长度、不要求格式（D-001）      | Register 删除完整字段覆盖，生成 base 负责格式和长度；`createApiNicknameSchema` 仅追加 trim 与 Unicode pattern；Backend 服务端校验继续作为权威       |
+| `CreateAdminUserBody.status` / `UploadMediaBody.access` | D-003 实验：Orval 会把 OpenAPI `default` 生成为 Zod `.default()`，改变生成 Schema 输入/输出行为；后端运行时默认值仍在实际请求中生效             | 暂不写入 OpenAPI `default`，改由 description 说明后端默认值；Console 表单继续显式提供默认值；生成类型保持 optional                                  |
+| 批量 `ids` 唯一性                                       | OpenAPI 已补 `uniqueItems: true`（D-004）；Orval 8.53.0 生成的 Zod 不包含 uniqueItems 运行时检查                                                | Backend 继续运行时校验精确重复与忽略大小写的重复；contract test 记录生成器限制，前端不依赖 uniqueItems 做运行时去重                                 |
+| Media 查询参数 nullable                                 | 已修复 `createdFrom` / `createdTo` / `minSize` / `maxSize` 曾生成为 `integer \| null` 的偏差；现为 optional integer；trim/coerce 仍为后端归一化 | 生成 Model 与 Zod 不再允许 null；Route/提交层继续显式 trim；query 归一化不作为 OpenAPI 约束                                                         |
+| 头像上传                                                | Backend 头像专用 2 MiB 服务端上限（D-002），OpenAPI description 明确 2 MiB；普通媒体限制不变；额外字段由 `additionalProperties: false` 表达     | Console `avatar-file.ts` 保持 2 MiB，与服务端一致；Backend 上传流程按 `AVATAR_MAX_BYTES` 在服务端校验                                               |
+| 媒体上传                                                | OpenAPI 补 `additionalProperties: false` 与文件扩展名/内容/可配置大小 description；`access` 默认 public 由运行时保证                            | 使用生成 `UploadMediaBody` 等 Schema；MIME、扩展名、文件内容与分类大小校验保留在 Backend 运行时，浏览器预检保留在 Media Feature / Shared Validation |
+| Change Email                                            | `PATCH /api/v1/user/me` 仅接收 nickname，Change Email 对话框为 UI Demo                                                                          | 不虚构 DTO；未来 Backend 新增接口后再同步契约并迁移                                                                                                 |
+| Settings                                                | `additionalProperties` 仍宽泛 (`unknown` / record)；PATCH 动态结构不在本轮强类型化（D-005）                                                     | 保留现有契约并记录例外与测试；后续单独制定 Settings 动态契约方案，不在前端伪造强类型                                                                |
+
+类型一致性测试位于 `src/integrations/api/generated-zod.type.test.ts`，运行时契约测试位于 `src/integrations/api/generated-zod.contract.test.ts`。生成器无法表达的模型必须列入例外清单并附测试，不得以 `unknown`、`any` 或宽泛 `string` 冒充精确类型。
+
+## 16. Media / Settings 未来接入模板
+
+- **Media**：下次接入时从 `#/integrations/api` 引用生成的 `MediaListItem`、`MediaDetail`、`MediaListResponse`、`MediaDetailResponse`、`UploadMediaBody` 及对应 `ZodSchemas`；multipart 表单使用生成 Schema 作为字段结构基础，浏览器 MIME / 大小 / File 预检放在 Media Feature 或 Shared Validation；不得另写一套媒体 DTO。
+- **Settings**：等待 Backend 按稳定设置组提供显式请求 / 响应 schema（必要时 `oneOf` / discriminator）并重新同步 OpenAPI 快照后，由 Orval 生成；在契约补齐前只使用宽泛 `Settings` 类型并记录待办，不手写业务强类型 schema。
+- 新 Feature 的 Query Key、Mutation 与缓存失效仍由 Feature 自行维护；生成器只提供类型、请求函数与 Zod Schema。

@@ -7,6 +7,7 @@
 
 export type UpdateCurrentUserBody = {
   /**
+     * Trimmed nickname of 2-20 Unicode code points; letters, numbers, spaces and common name separators are allowed (character rules are enforced by the backend).
      * @minLength 2
      * @maxLength 20
      */

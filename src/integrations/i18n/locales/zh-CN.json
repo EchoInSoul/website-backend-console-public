@@ -107,7 +107,8 @@
       "registrationDisabled": "当前未开放注册。",
       "rateLimited": "操作过于频繁，请稍后再试。",
       "failed": "注册失败，请稍后重试。",
-      "success": "注册成功。"
+      "success": "注册成功。",
+      "emailTooLong": "邮箱不能超过 254 个字符。"
     }
   },
   "admin": {
@@ -393,7 +394,11 @@
         "newPasswordRequired": "请输入新密码。",
         "newPasswordTooShort": "新密码至少需要 8 个字符。",
         "confirmPasswordRequired": "请再次输入新密码。",
-        "passwordMismatch": "两次输入的新密码不一致。"
+        "passwordMismatch": "两次输入的新密码不一致。",
+        "currentPasswordTooLong": "当前密码不能超过 24 个字节。",
+        "newPasswordTooLong": "新密码不能超过 24 个字节。",
+        "newPasswordWhitespace": "新密码不能包含空白字符。",
+        "newPasswordType": "新密码只能包含大小写字母、数字和允许的特殊字符。"
       },
       "demoNotice": "当前为 UI 演示，尚未接入保存接口。"
     },

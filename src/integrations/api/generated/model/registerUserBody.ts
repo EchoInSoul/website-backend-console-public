@@ -6,7 +6,16 @@
  */
 
 export type RegisterUserBody = {
+  /**
+     * Trimmed nickname of 2-20 Unicode code points; letters, numbers, spaces and common name separators are allowed (character rules are enforced by the backend).
+     * @minLength 2
+     * @maxLength 20
+     */
   nickname: string;
+  /**
+     * Trimmed email address of at most 254 characters; the domain part is normalized to lowercase by the backend.
+     * @maxLength 254
+     */
   email: string;
   /**
      * At least 8 characters; maximum 24 UTF-8 bytes; only ASCII uppercase letters, lowercase letters, digits and allowed special characters (!@#$%^&*()-_=+[]{};:,.?); whitespace and other characters are not allowed

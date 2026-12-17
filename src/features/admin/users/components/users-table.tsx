@@ -39,11 +39,7 @@ import type {
   TanStackDataTableColumn,
   TanStackDataTableSelectionProps,
 } from '#/components/ui/data-table'
-import type {
-  User,
-  UserListResponseData,
-  UserStatus,
-} from '#/integrations/api/generated/model'
+import type { User, UserListResponseData, UserStatus } from '#/integrations/api'
 
 type UsersTableProps = {
   readonly data: UserListResponseData

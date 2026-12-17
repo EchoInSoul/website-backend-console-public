@@ -1,7 +1,8 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { accountKeys } from '#/integrations/account/account-keys'
 import { listCurrentUserSessions } from '#/integrations/api/generated/user/user'
-import type { ListCurrentUserSessionsParams } from '#/integrations/api/generated/model'
+import { ZodSchemas } from '#/integrations/api'
+import type { ListCurrentUserSessionsParams } from '#/integrations/api'
 
 export const SESSIONS_PAGE_SIZE = 20
 
@@ -19,9 +20,9 @@ export interface SessionsListSearch {
 }
 
 export const DEFAULT_SESSIONS_SEARCH: SessionsListSearch = {
-  page: 1,
-  sortBy: 'createdAt',
-  sortOrder: 'desc',
+  page: ZodSchemas.listCurrentUserSessionsQueryPageDefault,
+  sortBy: ZodSchemas.listCurrentUserSessionsQuerySortByDefault,
+  sortOrder: ZodSchemas.listCurrentUserSessionsQuerySortOrderDefault,
 }
 
 export const sessionsKeys = {

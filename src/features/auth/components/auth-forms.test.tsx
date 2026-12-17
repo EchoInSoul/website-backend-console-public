@@ -126,7 +126,8 @@ describe('auth form validation feedback', () => {
     expect(document.querySelector('[data-slot="form-message"]')).toBeNull()
   })
 
-  it('validates login password format before submitting', async () => {
+  it('submits legacy password formats without applying new-password strength rules', async () => {
+    loginMock.mockResolvedValue({ user, csrfToken: 'csrf-token' })
     const userEventInstance = userEvent.setup()
     renderWithQuery(<LoginForm />)
 
@@ -143,7 +144,32 @@ describe('auth form validation feedback', () => {
     )
 
     await waitFor(() => {
-      expect(toast.info).toHaveBeenLastCalledWith('auth.login.passwordType')
+      expect(loginMock).toHaveBeenCalledWith(
+        { email: 'user@example.com', password: 'Abcdefg/' },
+        expect.any(Object),
+      )
+    })
+    expect(toast.info).not.toHaveBeenCalled()
+  })
+
+  it('rejects passwords above 24 UTF-8 bytes before submitting', async () => {
+    const userEventInstance = userEvent.setup()
+    renderWithQuery(<LoginForm />)
+
+    await userEventInstance.type(
+      screen.getByLabelText('auth.login.email'),
+      'user@example.com',
+    )
+    await userEventInstance.type(
+      screen.getByLabelText('auth.login.password'),
+      'A' + 'b'.repeat(23) + '!',
+    )
+    await userEventInstance.click(
+      screen.getByRole('button', { name: 'auth.login.submit' }),
+    )
+
+    await waitFor(() => {
+      expect(toast.info).toHaveBeenLastCalledWith('auth.login.passwordTooLong')
     })
     expect(loginMock).not.toHaveBeenCalled()
   })

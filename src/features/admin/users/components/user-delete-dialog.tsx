@@ -6,7 +6,7 @@ import { normalizeApiError } from '#/integrations/api/api-error'
 import { useDeleteAdminUserMutation } from '../api/users-mutations'
 import { getUserDisplayName } from '../lib/user-display'
 import { getUsersErrorMessageKey } from '../lib/user-errors'
-import type { User } from '#/integrations/api/generated/model'
+import type { User } from '#/integrations/api'
 
 type UserDeleteDialogProps = {
   readonly user: User | null

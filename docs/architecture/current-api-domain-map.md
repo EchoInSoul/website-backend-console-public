@@ -6,11 +6,11 @@
 >
 > 来源：`http://localhost:3001/api/v1/openapi.json`
 >
-> 快照日期：2026-12-16；后端基线：`b4b1666` 之后的管理员权限边界与 Session 管理接口精简变更（工作区同步）
+> 快照日期：2026-12-17；后端基线：`410bb4d` 之后的 API 契约与运行时校验对齐改动（工作区同步）
 >
 > 统计：26 paths / 36 HTTP operations / 5 tags；`components.schemas` 21；`securitySchemes` 1；未声明 `servers`
 >
-> 确认状态：2026-12-13 已完成 OpenAPI 安全契约补全；P0 已按后端实现确认，Cookie Session 和可选 CSRF Header 已写入契约；P1/P2 结果见 §7.4、§7.5；2026-12-16 同步管理员权限边界与 Session 管理接口精简（移除角色修改、管理员 Session 写接口与全站 Session 列表）后更新快照统计
+> 确认状态：2026-12-13 已完成 OpenAPI 安全契约补全；P0 已按后端实现确认，Cookie Session 和可选 CSRF Header 已写入契约；P1/P2 结果见 §7.4、§7.5；2026-12-16 同步管理员权限边界与 Session 管理接口精简；2026-12-17 完成 API 契约与运行时校验对齐（注册/登录/昵称/媒体查询参数）后更新快照
 
 ## 1. 当前接口覆盖
 
@@ -182,8 +182,8 @@ Login CSRF 的当前策略：
 - JSON 可解析；`openapi` 为 `3.1.0`；`info.version` 为 `1.0.0`。
 - 26 paths / 36 operations，与本文档统计一致。
 - `components.schemas` 21 个；`components.securitySchemes` 1 个（`sessionCookie`）；未声明 `servers`。
-- SHA256：`6f8b71f92e180d14909721587b255443f9317d7f66dbb984fddbddb0bc2098ba`。
-- 历史快照：2026-12-13 基线为 24 paths / 32 operations；2026-12-16 同步管理员批量操作、用户删除、头像专用接口与 settings schema 命名；本次再同步管理员权限边界与 Session 管理接口精简后更新为当前统计。
+- SHA256：`b806394ee9bb48feccfce415056ffcf5d0429ec130d9772e17153ebc341ee359`。
+- 历史快照：2026-12-13 基线为 24 paths / 32 operations；2026-12-16 同步管理员批量操作、用户删除、头像专用接口与 settings schema 命名；2026-12-16 再同步管理员权限边界与 Session 管理接口精简；2026-12-17 同步 API 契约与运行时校验对齐后更新为当前哈希与统计。
 
 ### 7.2 确认进度
 
@@ -286,29 +286,30 @@ Login CSRF 的当前策略：
 
 ### 7.4 P1 / P2 确认结果
 
-| 编号    | 结论                                                                                                                         |
-| ------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| API-007 | 已解决：当前 36 个操作均有唯一 `operationId`，包括 `headStorageObject`。                                                     |
-| API-008 | 已解决：`components.schemas` 已抽取 21 个模型，覆盖 User、Session、Media、Settings、错误响应等。                             |
-| API-009 | 已解决：错误响应统一引用 `ErrorResponse`；Health 503 保留 `HealthResponse`。                                                 |
-| API-010 | 已解决：不声明 `servers`，前端使用 `VITE_API_BASE_URL` 表示后端 Origin。                                                     |
-| API-011 | 部分解决：仍为 5 个 Tag，auth/account 都在 `user` 下；可按后续生成需要再拆。                                                 |
-| API-012 | 部分解决：状态写操作 status 已使用 enum；角色修改 API 与创建用户 role 字段已移除。                                           |
-| API-013 | 已确认不一致：register/login/reset 请求体为宽 `string`；admin 创建用户有 email/nickname/password 约束；运行时 Zod 规则完整。 |
-| API-014 | 已解决：个人 Session 列表 `pageSize` 固定 20（`z.literal`）；admin/media 分页为正整数。                                      |
-| API-015 | 已解决：users、media、health 的时间戳均为 Unix 秒（`z.number().int().nonnegative()`）。                                      |
-| API-016 | 已确认不一致：OpenAPI 把 `createdFrom` / `createdTo` 描述为 `integer` 或 `null`；运行时查询为可选非负整数。                  |
-| API-017 | 已确认：Settings 响应为 `Record<string, unknown>`，OpenAPI 使用宽泛 `additionalProperties`。                                 |
-| API-018 | 已确认：PATCH Settings 请求体 `additionalProperties: true`，无 `oneOf`；运行时按 `target` 是否已知区分单项更新与分组更新。   |
-| API-019 | 已解决：Storage GET/HEAD 声明 binary、Range、206/416 和响应 Header；HEAD 无响应主体。                                        |
-| API-020 | 已确认：`storage_key` 是既定参数名；运行时用通配符接收路径，OpenAPI 登记为单参数。                                           |
-| API-021 | 已解决：503 响应的 `status` 为 `degraded`、`database.status` 为 `down`；枚举为 `ok` 或 `degraded`。                          |
-| API-022 | 已解决：`PATCH /user/me` 允许空对象；OpenAPI 未声明 `minProperties`，与运行时一致。                                          |
+| 编号    | 结论                                                                                                                                                                                                             |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| API-007 | 已解决：当前 36 个操作均有唯一 `operationId`，包括 `headStorageObject`。                                                                                                                                         |
+| API-008 | 已解决：`components.schemas` 已抽取 21 个模型，覆盖 User、Session、Media、Settings、错误响应等。                                                                                                                 |
+| API-009 | 已解决：错误响应统一引用 `ErrorResponse`；Health 503 保留 `HealthResponse`。                                                                                                                                     |
+| API-010 | 已解决：不声明 `servers`，前端使用 `VITE_API_BASE_URL` 表示后端 Origin。                                                                                                                                         |
+| API-011 | 部分解决：仍为 5 个 Tag，auth/account 都在 `user` 下；可按后续生成需要再拆。                                                                                                                                     |
+| API-012 | 部分解决：状态写操作 status 已使用 enum；角色修改 API 与创建用户 role 字段已移除。                                                                                                                               |
+| API-013 | 已解决（2026-12-17）：OpenAPI 补齐注册 email/nickname 与登录 email 长度约束；昵称 Unicode pattern、密码 24 字节、trim/域名归一化等不可表达规则由 Shared Validation 与 Backend 运行时保持一致，详见契约规范 §15。 |
+| API-014 | 已解决：个人 Session 列表 `pageSize` 固定 20（`z.literal`）；admin/media 分页为正整数。                                                                                                                          |
+| API-015 | 已解决：users、media、health 的时间戳均为 Unix 秒（`z.number().int().nonnegative()`）。                                                                                                                          |
+| API-016 | 已解决（2026-12-17）：`createdFrom` / `createdTo` / `minSize` / `maxSize` OpenAPI 已改为 optional integer，不再 nullable；生成 Model 与运行时查询一致。                                                          |
+| API-017 | 已确认：Settings 响应为 `Record<string, unknown>`，OpenAPI 使用宽泛 `additionalProperties`。                                                                                                                     |
+| API-018 | 已确认：PATCH Settings 请求体 `additionalProperties: true`，无 `oneOf`；运行时按 `target` 是否已知区分单项更新与分组更新。                                                                                       |
+| API-019 | 已解决：Storage GET/HEAD 声明 binary、Range、206/416 和响应 Header；HEAD 无响应主体。                                                                                                                            |
+| API-020 | 已确认：`storage_key` 是既定参数名；运行时用通配符接收路径，OpenAPI 登记为单参数。                                                                                                                               |
+| API-021 | 已解决：503 响应的 `status` 为 `degraded`、`database.status` 为 `down`；枚举为 `ok` 或 `degraded`。                                                                                                              |
+| API-022 | 已解决：`PATCH /user/me` 允许空对象；OpenAPI 未声明 `minProperties`，与运行时一致。                                                                                                                              |
 
 说明：
 
 - P0 已确认并已写入 OpenAPI 契约；Auth / CSRF 已进入实现。
 - API-003 已确认登录/注册不要求 CSRF；登录响应返回后续写请求所需 Token。后端未提供显式 Login CSRF Token，剩余风险见 §7.3。
+- 2026-12-17 契约对齐：API-013、API-016 已解决；头像 2 MiB 服务端限制、批量 `ids` `uniqueItems: true` 与媒体/头像上传描述已同步；Settings API-017/API-018 仍作为明确例外（D-005），后续单独设计。
 - 仍未解决或保留的字段级问题必须继续保持“未知”，不得通过前端猜测补齐字段、错误码或安全配置。
 
 ### 7.5 2026-12-13 契约补全结果（历史记录）
@@ -321,5 +322,5 @@ Login CSRF 的当前策略：
 - 429 覆盖全部 32 个操作；405 覆盖 31 个非 Health 操作；415/413 覆盖 11 个带请求体操作。
 - Settings 与 Media/Storage 的缺失 403/404/503 等状态已补齐。
 - Storage GET/HEAD 已声明 binary、Range、206/416 和响应 Header。
-- 仍保留的契约瑕疵：API-011 Tags 粒度、API-012/013/016/017/018/020 等字段级差异；API-003 Login CSRF 剩余风险由后端安全评审决定。
+- 仍保留的契约瑕疵：API-011 Tags 粒度、API-017/018 Settings 动态契约、API-020 storage_key 命名（既定接口语义）等；API-003 Login CSRF 剩余风险由后端安全评审决定。
 - 最终后端 HEAD `9cd3790`，Console HEAD `747c56d`。

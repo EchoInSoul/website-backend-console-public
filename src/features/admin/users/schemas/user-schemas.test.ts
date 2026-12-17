@@ -1,15 +1,21 @@
 import { describe, expect, it } from 'vitest'
+import { validateZodForm } from '#/lib/validation/form-schema'
 import {
   buildAdminUserProfilePatch,
+  createAdminUserFormMessageMapper,
   createAdminUserSchema,
   createEditAdminUserSchema,
   createResetAdminUserPasswordSchema,
+  createUpdateAdminUserProfilePatchSchema,
   createUpdateAdminUserStatusSchema,
   hasActualEmailChange,
 } from './user-schemas'
 import type { TFunction } from 'i18next'
 
+import type { z } from 'zod'
+
 const t = ((key: string) => key) as unknown as TFunction
+const messageMapper = createAdminUserFormMessageMapper(t)
 const createSchema = createAdminUserSchema(t)
 const editSchema = createEditAdminUserSchema(t)
 const resetSchema = createResetAdminUserPasswordSchema(t)
@@ -25,16 +31,51 @@ const validCreate = {
 function issuesFor(
   result:
     | { success: true }
-    | { success: false; error: { issues: { message: string }[] } },
+    | {
+        success: false
+        error: { issues: { message: string }[] }
+      },
 ) {
   return result.success ? [] : result.error.issues.map((issue) => issue.message)
 }
 
+function parseCreate(values: unknown) {
+  return validateZodForm(
+    createSchema,
+    values as z.input<typeof createSchema>,
+    messageMapper,
+  )
+}
+
+function parseEdit(values: unknown) {
+  return validateZodForm(
+    editSchema,
+    values as z.input<typeof editSchema>,
+    messageMapper,
+  )
+}
+
+function parseReset(values: unknown) {
+  return validateZodForm(
+    resetSchema,
+    values as z.input<typeof resetSchema>,
+    messageMapper,
+  )
+}
+
+function parseUpdateStatus(values: unknown) {
+  return validateZodForm(
+    updateStatusSchema,
+    values as z.input<typeof updateStatusSchema>,
+    messageMapper,
+  )
+}
+
 describe('admin user schemas', () => {
   it('accepts valid create payloads with selectable status', () => {
-    expect(createSchema.safeParse(validCreate).success).toBe(true)
+    expect(parseCreate(validCreate).success).toBe(true)
     expect(
-      createSchema.safeParse({
+      parseCreate({
         ...validCreate,
         status: 'disabled',
       }).success,
@@ -42,7 +83,7 @@ describe('admin user schemas', () => {
   })
 
   it('validates create email, nickname, password and status', () => {
-    const missing = createSchema.safeParse({
+    const missing = parseCreate({
       ...validCreate,
       email: '',
       nickname: '',
@@ -56,19 +97,19 @@ describe('admin user schemas', () => {
       ]),
     )
 
-    const invalidEmail = createSchema.safeParse({
+    const invalidEmail = parseCreate({
       ...validCreate,
       email: 'not-an-email',
     })
     expect(issuesFor(invalidEmail)).toContain('admin.users.form.emailInvalid')
 
-    const longEmail = createSchema.safeParse({
+    const longEmail = parseCreate({
       ...validCreate,
       email: `${'a'.repeat(250)}@b.co`,
     })
     expect(issuesFor(longEmail)).toContain('admin.users.form.emailTooLong')
 
-    const invalidNickname = createSchema.safeParse({
+    const invalidNickname = parseCreate({
       ...validCreate,
       nickname: 'a',
     })
@@ -76,7 +117,7 @@ describe('admin user schemas', () => {
       'admin.users.form.nicknameInvalid',
     )
 
-    const shortPassword = createSchema.safeParse({
+    const shortPassword = parseCreate({
       ...validCreate,
       password: 'Abc!',
     })
@@ -84,7 +125,7 @@ describe('admin user schemas', () => {
       'admin.users.form.passwordInvalid',
     )
 
-    const tooLongPassword = createSchema.safeParse({
+    const tooLongPassword = parseCreate({
       ...validCreate,
       password: `A${'b'.repeat(23)}!`,
     })
@@ -92,7 +133,7 @@ describe('admin user schemas', () => {
       'admin.users.form.passwordTooLong',
     )
 
-    const whitespacePassword = createSchema.safeParse({
+    const whitespacePassword = parseCreate({
       ...validCreate,
       password: 'Abc defg!',
     })
@@ -100,7 +141,7 @@ describe('admin user schemas', () => {
       'admin.users.form.passwordWhitespace',
     )
 
-    const wrongCharacters = createSchema.safeParse({
+    const wrongCharacters = parseCreate({
       ...validCreate,
       password: 'Abcdefg密!',
     })
@@ -108,7 +149,7 @@ describe('admin user schemas', () => {
       'admin.users.form.passwordType',
     )
 
-    const invalidStatus = createSchema.safeParse({
+    const invalidStatus = parseCreate({
       ...validCreate,
       status: 'deleted',
     })
@@ -116,45 +157,57 @@ describe('admin user schemas', () => {
   })
 
   it('validates status update payloads', () => {
-    expect(updateStatusSchema.safeParse({ status: 'active' }).success).toBe(
-      true,
+    expect(parseUpdateStatus({ status: 'active' }).success).toBe(true)
+    expect(parseUpdateStatus({ status: 'banned' }).success).toBe(true)
+    expect(issuesFor(parseUpdateStatus({ status: 'deleted' }))).toContain(
+      'admin.users.form.statusInvalid',
     )
-    expect(updateStatusSchema.safeParse({ status: 'banned' }).success).toBe(
-      true,
-    )
-    expect(
-      issuesFor(updateStatusSchema.safeParse({ status: 'deleted' })),
-    ).toContain('admin.users.form.statusInvalid')
   })
 
   it('validates edit fields and password confirmation', () => {
     expect(
-      editSchema.safeParse({
+      parseEdit({
         email: 'neo@example.com',
         nickname: 'Neo',
       }).success,
     ).toBe(true)
 
     expect(
-      resetSchema.safeParse({
+      parseReset({
         newPassword: 'Abcdefg!',
         confirmPassword: 'Abcdefg!',
       }).success,
     ).toBe(true)
 
-    const mismatch = resetSchema.safeParse({
+    const mismatch = parseReset({
       newPassword: 'Abcdefg!',
       confirmPassword: 'Different1!',
     })
     expect(issuesFor(mismatch)).toContain('admin.users.form.passwordMismatch')
 
-    const missingConfirm = resetSchema.safeParse({
+    const missingConfirm = parseReset({
       newPassword: 'Abcdefg!',
       confirmPassword: '',
     })
     expect(issuesFor(missingConfirm)).toContain(
       'admin.users.form.confirmPasswordMissing',
     )
+  })
+
+  it('restores the at-least-one-field patch semantics lost by Zod generation', () => {
+    const patchSchema = createUpdateAdminUserProfilePatchSchema()
+
+    expect(patchSchema.safeParse({}).success).toBe(false)
+    expect(patchSchema.safeParse({ email: 'neo@example.com' }).success).toBe(
+      true,
+    )
+    expect(patchSchema.safeParse({ nickname: 'Neo' }).success).toBe(true)
+    expect(
+      patchSchema.safeParse({
+        email: 'neo@example.com',
+        nickname: 'Neo',
+      }).success,
+    ).toBe(true)
   })
 
   it('builds profile patches with only changed fields', () => {

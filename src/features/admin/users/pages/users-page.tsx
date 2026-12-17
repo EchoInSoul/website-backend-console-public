@@ -33,7 +33,7 @@ import {
 } from '../lib/user-display'
 import { getUsersErrorMessageKey } from '../lib/user-errors'
 import type { UsersListSearch, UsersListStatus } from '../api/users-queries'
-import type { User } from '#/integrations/api/generated/model'
+import type { User } from '#/integrations/api'
 import type { ChangeEvent, ReactNode } from 'react'
 
 const SEARCH_DEBOUNCE_MS = 300

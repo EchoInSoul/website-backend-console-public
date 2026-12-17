@@ -6,6 +6,11 @@
  */
 
 export type LoginUserBody = {
+  /**
+     * Trimmed non-empty string of at most 254 characters; email format is not required for login.
+     * @minLength 1
+     * @maxLength 254
+     */
   email: string;
   /**
      * Non-empty string; maximum 24 UTF-8 bytes

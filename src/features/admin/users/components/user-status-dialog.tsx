@@ -1,5 +1,4 @@
 import { useEffect, useId, useMemo, useRef } from 'react'
-import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -29,9 +28,9 @@ import {
   USER_STATUS_OPTIONS,
 } from '../lib/user-display'
 import { getUsersErrorMessageKey } from '../lib/user-errors'
-import { createUpdateAdminUserStatusSchema } from '../schemas/user-schemas'
+import { createUpdateAdminUserStatusResolver } from '../schemas/user-schemas'
 import type { UpdateAdminUserStatusFormValues } from '../schemas/user-schemas'
-import type { User } from '#/integrations/api/generated/model'
+import type { User } from '#/integrations/api'
 
 type UserStatusDialogProps = {
   readonly user: User | null
@@ -50,9 +49,9 @@ export function UserStatusDialog({
   const submittingRef = useRef(false)
   const wasOpenRef = useRef(false)
   const lastUserIdRef = useRef<string | null>(null)
-  const formSchema = useMemo(() => createUpdateAdminUserStatusSchema(t), [t])
+  const resolver = useMemo(() => createUpdateAdminUserStatusResolver(t), [t])
   const form = useForm<UpdateAdminUserStatusFormValues>({
-    resolver: zodResolver(formSchema),
+    resolver,
     defaultValues: {
       status: 'active',
     },

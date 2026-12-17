@@ -5,6 +5,9 @@
  * OpenAPI spec version: 1.0.0
  */
 
+/**
+ * Optional; backend defaults to public when omitted
+ */
 export type UploadMediaBodyAccess = typeof UploadMediaBodyAccess[keyof typeof UploadMediaBodyAccess];
 
 

@@ -6,7 +6,7 @@ import { normalizeApiError } from '#/integrations/api/api-error'
 import { useBulkUpdateAdminUserStatusMutation } from '../api/users-mutations'
 import { getStatusActionLabelKey, getStatusLabelKey } from '../lib/user-display'
 import { getUsersErrorMessageKey } from '../lib/user-errors'
-import type { UserStatus } from '#/integrations/api/generated/model'
+import type { UserStatus } from '#/integrations/api'
 
 type UserBulkStatusDialogProps = {
   readonly ids: readonly string[]

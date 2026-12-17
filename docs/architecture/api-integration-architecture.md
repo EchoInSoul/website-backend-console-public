@@ -104,11 +104,11 @@ openapi/
 快照基线：
 
 - 来源：`http://localhost:3001/api/v1/openapi.json`
-- 获取日期：2026-12-16
-- 后端基线：`b4b1666` 之后的管理员权限边界与 Session 管理接口精简变更（工作区同步）
+- 获取日期：2026-12-17
+- 后端基线：`410bb4d` 之后的 API 契约与运行时校验对齐改动（工作区同步）
 - 契约版本：OpenAPI 3.1.0 / `info.version` 1.0.0
 - 统计：26 paths / 36 operations
-- SHA256：`6f8b71f92e180d14909721587b255443f9317d7f66dbb984fddbddb0bc2098ba`
+- SHA256：`b806394ee9bb48feccfce415056ffcf5d0429ec130d9772e17153ebc341ee359`
 
 后续更新必须从后端正式契约同步，并同步更新来源、日期与校验记录；不得在前端手工编辑快照来掩盖后端问题。
 
@@ -127,22 +127,26 @@ openapi/
 
 ```text
 src/integrations/api/
-├── generated/              # Orval 生成，禁止手改
+├── generated/              # Orval 生成（Axios + TS Models），禁止手改
+├── generated-zod/          # Orval 生成（Zod API Schemas），禁止手改
+├── index.ts                # 公共契约入口（类型、枚举、ZodSchemas、helper）
+├── schema-helpers.ts       # requireApiField / requireAtLeastOneApiField
 ├── axios-instance.ts       # 手写 Axios 实例
 ├── orval-mutator.ts        # 手写 Orval mutator
 └── api-error.ts            # 手写错误归一化类型/辅助函数
 ```
 
-`orval.config.ts` 放项目根目录或约定的配置目录；必须保持生成代码目录与手写适配代码分离。
+`orval.config.ts` 与 `orval.zod.config.ts` 放项目根目录，必须保持两套生成目录与手写适配代码分离；两个配置分别通过 `ORVAL_OUTPUT_DIR` / `ORVAL_ZOD_OUTPUT_DIR` 支持临时目录校验。
 
 ### 4.4 生成代码管理
 
-- `src/integrations/api/generated/` 纳入 Git，保证生成结果可审查、CI 可比较 diff。
+- `src/integrations/api/generated/` 与 `src/integrations/api/generated-zod/` 纳入 Git，保证生成结果可审查、CI 可比较 diff。
 - 生成目录禁止手工修改；修复契约问题应修改后端 OpenAPI，前端映射放在生成目录之外。
-- ESLint 与 Prettier 忽略 `src/integrations/api/generated/**`，避免检查工具改写生成代码。
+- ESLint 与 Prettier 忽略两个生成目录，避免检查工具改写生成代码。
 - `openapi/backend.openapi.json` 是后端契约快照，不参与 Prettier 格式化，保持与后端输出一致。
-- `orval.config.ts` 必须纳入 TypeScript 类型检查范围（`tsconfig.json` 的 `include`）与 ESLint 检查范围。
-- `api:check` 必须重新生成到临时目录并与 committed generated 目录逐文件比较，发现过期生成代码时让 CI 失败。
+- `orval.config.ts` 与 `orval.zod.config.ts` 必须纳入 TypeScript 类型检查范围（`tsconfig.json` 的 `include`）与 ESLint 检查范围。
+- `api:generate` 依次生成 Axios / TypeScript 与 Zod 产物；`api:check` 在系统临时目录分别运行两套配置并与 committed 生成目录逐文件比较，发现新增、缺失、变化或意外文件时失败。
+- 生成行为验证以 Orval 8.53.0 为准：Zod 使用 `client: 'zod'`、`mode: 'single'`、`generateReusableSchemas`、`strict` 全位置启用与 Zod 4 target；已验证 `minProperties` 丢失、strict object、query default 等差异并记录在 [API 契约规范](../standards/api-contract-conventions.md#15-已验证的生成器差异与契约待办)。
 
 ## 5. Axios 传输层
 
@@ -347,12 +351,16 @@ Axios 层统一提供可识别的传输错误形态，但不能吞掉 HTTP 状�
 openapi/
 └── backend.openapi.json         # 后端契约快照（已建立）
 
-orval.config.ts                  # Orval 配置
+orval.config.ts                  # Axios / TS 生成配置
+orval.zod.config.ts              # Zod API Schema 生成配置
 
 src/
 ├── integrations/
 │   ├── api/
-│   │   ├── generated/            # Orval 生成，禁止手改
+│   │   ├── generated/            # Orval 生成（Axios + TS Models），禁止手改
+│   │   ├── generated-zod/        # Orval 生成（API Zod Schemas），禁止手改
+│   │   ├── index.ts              # 公共契约入口
+│   │   ├── schema-helpers.ts     # requireApiField / requireAtLeastOneApiField
 │   │   ├── axios-instance.ts     # 手写
 │   │   ├── orval-mutator.ts      # 手写
 │   │   └── api-error.ts          # 手写
@@ -381,7 +389,7 @@ src/
 - 时间戳是 Unix 秒还是毫秒。
 - 媒体 Range 响应的确切 Header 和 Content-Type。
 - 项目、任务、成员等未来尚未实现的 API。
-- Orval 最终 `mode`、Tag 拆分粒度和准确版本配置。
+- Orval 最终 `mode`、Tag 拆分粒度和准确版本配置（当前已验证配置固定为 `orval.config.ts` 的 `axios-functions` + `tags-split` 与 `orval.zod.config.ts` 的 Zod 4 single 输出）。
 - TanStack Query 默认 staleTime、gcTime、retry 的具体数值。
 
 这些内容必须从后端实际实现或后续明确决策中获得，禁止凭猜测写成已确认规范。
